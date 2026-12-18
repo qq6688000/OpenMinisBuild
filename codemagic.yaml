@@ -1,0 +1,64 @@
+workflows:
+  pv-rebuild-code2:
+    name: 全景分屏重制 RootHide FAT 云编译
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      xcode: 16.4
+      vars:
+        THEOS: /Users/builder/theos-pv-r567
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: pv-rebuild-native-entry-20261218
+          include: true
+          source: true
+    scripts:
+      - name: 准备固定 Theos 工具链
+        script: |
+          set -euo pipefail
+          mkdir -p dist
+          xcodebuild -version | tee dist/xcode-version.txt
+          xcrun clang --version | tee dist/apple-clang-version.txt
+          brew install ldid dpkg gnu-tar ripgrep
+          rm -rf "$THEOS"
+          git clone --no-checkout https://github.com/theos/theos.git "$THEOS"
+          git -C "$THEOS" fetch --depth 1 origin 8167f59de02fd32cf45b16bfcb1330dfa5c9974c
+          git -C "$THEOS" checkout --detach FETCH_HEAD
+          git -C "$THEOS" submodule update --init --recursive --depth 1
+      - name: 编译并打包 RootHide FAT
+        script: |
+          set -euo pipefail
+          export PATH="$THEOS/bin:$PATH"
+          export THEOS_PACKAGE_ARCH=iphoneos-arm64e
+          export THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
+          make package FINALPACKAGE=1 2>&1 | tee dist/build.log
+          set -- packages/*.deb
+          test "$#" = 1 && test -f "$1"
+          python3 重打RootHide包.py "$1" "$1"
+          test "$(dpkg-deb -f "$1" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$1" Version)" = '0.1.1-1+roothide1'
+      - name: 静态验收与证据
+        script: |
+          set -euo pipefail
+          set -- packages/*.deb
+          test "$#" = 1 && test -f "$1"
+          DEB="$1"
+          dpkg-deb -I "$DEB" > dist/package-info.txt
+          dpkg-deb -c "$DEB" > dist/package-files.txt
+          dpkg-deb -f "$DEB" > dist/package-fields.txt
+          VERIFY_DIR="$(mktemp -d)"
+          dpkg-deb -x "$DEB" "$VERIFY_DIR"
+          if strings "$VERIFY_DIR/var/jb/Library/MobileSubstrate/DynamicLibraries/PVRebuild.dylib" | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then exit 1; fi
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          deb=next(pathlib.Path('packages').glob('*.deb'))
+          report={'package':deb.name,'version':subprocess.check_output(['dpkg-deb','-f',str(deb),'Version'],text=True).strip(),'architecture':subprocess.check_output(['dpkg-deb','-f',str(deb),'Architecture'],text=True).strip(),'sha256':hashlib.sha256(deb.read_bytes()).hexdigest(),'device_runtime_tested':False}
+          pathlib.Path('dist/构建验收.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+          pathlib.Path('dist/SHA256SUMS').write_text(report['sha256']+'  '+deb.name+'\n')
+          pathlib.Path('dist/'+deb.name).write_bytes(deb.read_bytes())
+          PY
+    artifacts:
+      - dist/**
+      - packages/*.deb
