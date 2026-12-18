@@ -48,13 +48,14 @@ void PVLog(NSString *stage) {
    static NSArray<NSString *> *paths;static dispatch_once_t pathsOnce;
    dispatch_once(&pathsOnce,^{
     // R5.23: the collection path must not depend on dladdr path spelling.
-    NSMutableArray<NSString *> *candidates=[NSMutableArray arrayWithObject:@"/var/mobile/Containers/Data/Application/4B20BD0D-C60D-4A4F-A758-6F58A5900E16/Documents/PVPairPrototype-stages.log"];Dl_info info={0};
+    NSMutableArray<NSString *> *candidates=[NSMutableArray arrayWithArray:@[@"/var/mobile/Library/PVRebuild/stages.log",@"/var/mobile/Containers/Data/Application/4B20BD0D-C60D-4A4F-A758-6F58A5900E16/Documents/PVPairPrototype-stages.log"]];Dl_info info={0};
     void *address=ptrauth_strip((void *)&PVLog,ptrauth_key_function_pointer);
     if(dladdr(address,&info)&&info.dli_fname){
      const char *base=strstr(info.dli_fname,"/Library/MobileSubstrate/DynamicLibraries/");
      if(base){NSString *prefix=[[NSString alloc] initWithBytes:info.dli_fname length:(NSUInteger)(base-info.dli_fname) encoding:NSUTF8StringEncoding];
       if(prefix){
        [candidates addObject:@"/var/mobile/Containers/Data/Application/4B20BD0D-C60D-4A4F-A758-6F58A5900E16/Documents/PVPairPrototype/stages.log"];
+       [candidates addObject:[prefix stringByAppendingString:@"/mobile/Library/PVRebuild/stages.log"]];
        [candidates addObject:[prefix stringByAppendingString:@"/Library/PVPairPrototype/stages.log"]];
        [candidates addObject:[prefix stringByAppendingString:@"/var/mobile/Library/PVPairPrototype/stages.log"]];
       }}
@@ -482,7 +483,7 @@ static void PVRegisterDarwinActions(void) {
 %ctor {
  @autoreleasepool {
   if([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]){
-   PVLog(@"v012-constructor-loaded");
+   PVLog(@"v014-constructor-loaded");
    PVRegisterDarwinActions();
    {
     NSUserDefaults *pvprefs=[[NSUserDefaults alloc] initWithSuiteName:@"com.minis.pv.rebuild"];
@@ -497,6 +498,7 @@ static void PVRegisterDarwinActions(void) {
    %init;
    dispatch_async(dispatch_get_main_queue(),^{
     PVNativeEntryInstallHooks();
+    PVLog([NSString stringWithFormat:@"v014-native-entry-hooks-installed=%d", PVNativeEntryHooksReady()?1:0]);
    PVObserver=[PVBootstrapObserver new];
     NSNotificationCenter *c=NSNotificationCenter.defaultCenter;
     for(NSString *name in @[UIApplicationDidFinishLaunchingNotification,UIApplicationDidBecomeActiveNotification,UISceneDidActivateNotification,UIApplicationProtectedDataDidBecomeAvailable])
