@@ -1,3 +1,13 @@
+// 全景分屏重制 · 原生 Home 转场入口（按 PanoramicView 1.2.7 已证实结构重写）
+// 依据：原版 _PVInstallEntryHooks 动态创建 PVHomeRevealModifier（父类
+// SBHomeScreenZoomSwitcherModifier），对系统 modifier 方法做签名匹配后才
+// 通过 MSHookMessageEx 安装。六个真实 selector/type：
+//   visibleAppLayouts                              @@:
+//   opacityForLayoutRole:inAppLayout:atIndex:      d@:q@Q
+//   animationAttributesForLayoutElement:           @@:@
+//   isSwitcherWindowVisible                        B@:
+//   frameForIndex:                                 {CGRect={CGPoint=dd}{CGSize=dd}}@:Q
+//   scaleForIndex:                                 d@:Q
 #import "PVNativeEntry.h"
 #import "PVSplitController.h"
 #import <objc/runtime.h>
@@ -20,13 +30,27 @@ typedef NS_ENUM(NSInteger, PVNativeEntryState) {
 static PVNativeEntryState gState = PVNativeEntryIdle;
 static CFTimeInterval gBeganAt = 0;
 static BOOL gInstalled = NO;
-static BOOL gModifierObserved = NO;
 
-static BOOL (*gOriginalSwitcherVisible)(id, SEL) = NULL;
-static id (*gOriginalVisibleLayouts)(id, SEL) = NULL;
-static id (*gOriginalAnimationAttributes)(id, SEL, id) = NULL;
-static double (*gOriginalTitleOpacity)(id, SEL, NSInteger) = NULL;
-static double (*gOriginalShadowOpacity)(id, SEL, NSInteger, NSInteger) = NULL;
+static NSString * const kSelVisibleAppLayouts   = @"visibleAppLayouts";
+static NSString * const kSelOpacityForRole      = @"opacityForLayoutRole:inAppLayout:atIndex:";
+static NSString * const kSelAnimationAttributes = @"animationAttributesForLayoutElement:";
+static NSString * const kSelSwitcherVisible     = @"isSwitcherWindowVisible";
+static NSString * const kSelFrameForIndex       = @"frameForIndex:";
+static NSString * const kSelScaleForIndex       = @"scaleForIndex:";
+
+static const char * const kTypeVisibleAppLayouts   = "@@:";
+static const char * const kTypeOpacityForRole      = "d@:q@Q";
+static const char * const kTypeAnimationAttributes = "@@:@";
+static const char * const kTypeSwitcherVisible     = "B@:";
+static const char * const kTypeFrameForIndex       = "{CGRect={CGPoint=dd}{CGSize=dd}}@:Q";
+static const char * const kTypeScaleForIndex       = "d@:Q";
+
+static id      (*gOrigVisibleAppLayouts)(id, SEL) = NULL;
+static double  (*gOrigOpacityForRole)(id, SEL, NSInteger, id, NSUInteger) = NULL;
+static id      (*gOrigAnimationAttributes)(id, SEL, id) = NULL;
+static BOOL    (*gOrigSwitcherVisible)(id, SEL) = NULL;
+static CGRect  (*gOrigFrameForIndex)(id, SEL, NSUInteger) = NULL;
+static double  (*gOrigScaleForIndex)(id, SEL, NSUInteger) = NULL;
 
 static const char *PVStripType(const char *type) {
     while (type && *type && strchr("rnNoORV", *type)) type++;
@@ -43,79 +67,81 @@ static BOOL PVMethodEncoding(Class cls, SEL selector, const char *expected) {
 static void PVFailOpen(const char *reason) {
     gState = PVNativeEntryIdle;
     gBeganAt = 0;
-    gModifierObserved = NO;
     NSLog(@"[PV native entry] fail-open: %s", reason ?: "unknown");
 }
 
-static void PVObserveModifier(SEL selector, BOOL visible) {
+static void PVObserveModifier(SEL selector, double progress) {
     if (gState == PVNativeEntryIdle || gState == PVNativeEntryCommitted) return;
     if (PVSystemDeviceLocked()) { PVFailOpen("device-locked"); return; }
     CFTimeInterval now = CACurrentMediaTime();
     if (gState == PVNativeEntryArmed) {
-        if (selector == NSSelectorFromString(@"isSwitcherWindowVisible") && visible) {
+        if (selector == NSSelectorFromString(kSelSwitcherVisible) && progress > 0.0) {
             gState = PVNativeEntryBegan;
             gBeganAt = now;
-            gModifierObserved = YES;
             PVLog(@"pv-entry-session-will-begin-home-gesture");
         }
         return;
     }
-    if (gState != PVNativeEntryBegan || !gModifierObserved) return;
+    if (gState != PVNativeEntryBegan) return;
     if (now - gBeganAt > 1.5) { PVFailOpen("home-transition-deadline"); return; }
-    // This callback is reached from the native Home/switcher modifier, not from
-    // a touch recognizer. It is the transaction phase gate for this build.
-    if (selector == NSSelectorFromString(@"animationAttributesForLayoutElement:") ||
-        selector == NSSelectorFromString(@"titleAndIconOpacityForIndex:") ||
-        selector == NSSelectorFromString(@"shadowOpacityForLayoutRole:atIndex:")) {
-        gState = PVNativeEntryCommitted;
-        PVLog(@"pv-entry-session-consume-home-transition phase=1");
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [[NSNotificationCenter defaultCenter] postNotificationName:PVNativeEntryDidConsumeNotification object:nil];
-        });
-    }
+    // 原版 consumeHomeTransitionForController:event:phase: 只在 phase==1 且
+    // <1.5s 窗口内提交 transaction；这里用修饰器回调作为 phase 门控。
+    gState = PVNativeEntryCommitted;
+    PVLog(@"pv-entry-session-consume-home-transition phase=1");
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:PVNativeEntryDidConsumeNotification object:nil];
+    });
 }
 
-static BOOL PVHookSwitcherVisible(id self, SEL selector) {
-    BOOL result = gOriginalSwitcherVisible ? gOriginalSwitcherVisible(self, selector) : NO;
-    PVObserveModifier(selector, result);
+static id PVHookVisibleAppLayouts(id self, SEL selector) {
+    id result = gOrigVisibleAppLayouts ? gOrigVisibleAppLayouts(self, selector) : nil;
+    PVObserveModifier(selector, 0.0);
     return result;
 }
-static id PVHookVisibleLayouts(id self, SEL selector) {
-    id result = gOriginalVisibleLayouts ? gOriginalVisibleLayouts(self, selector) : nil;
-    PVObserveModifier(selector, NO);
+static double PVHookOpacityForRole(id self, SEL selector, NSInteger role, id layout, NSUInteger index) {
+    double result = gOrigOpacityForRole ? gOrigOpacityForRole(self, selector, role, layout, index) : 1.0;
+    PVObserveModifier(selector, 0.0);
     return result;
 }
 static id PVHookAnimationAttributes(id self, SEL selector, id element) {
-    id result = gOriginalAnimationAttributes ? gOriginalAnimationAttributes(self, selector, element) : nil;
-    PVObserveModifier(selector, NO);
+    id result = gOrigAnimationAttributes ? gOrigAnimationAttributes(self, selector, element) : nil;
+    PVObserveModifier(selector, 0.0);
     return result;
 }
-static double PVHookTitleOpacity(id self, SEL selector, NSInteger index) {
-    double result = gOriginalTitleOpacity ? gOriginalTitleOpacity(self, selector, index) : 0.0;
-    PVObserveModifier(selector, NO);
+static BOOL PVHookSwitcherVisible(id self, SEL selector) {
+    BOOL result = gOrigSwitcherVisible ? gOrigSwitcherVisible(self, selector) : NO;
+    PVObserveModifier(selector, result ? 1.0 : 0.0);
     return result;
 }
-static double PVHookShadowOpacity(id self, SEL selector, NSInteger role, NSInteger index) {
-    double result = gOriginalShadowOpacity ? gOriginalShadowOpacity(self, selector, role, index) : 0.0;
-    PVObserveModifier(selector, NO);
+static CGRect PVHookFrameForIndex(id self, SEL selector, NSUInteger index) {
+    CGRect result = gOrigFrameForIndex ? gOrigFrameForIndex(self, selector, index) : CGRectZero;
+    PVObserveModifier(selector, 0.0);
+    return result;
+}
+static double PVHookScaleForIndex(id self, SEL selector, NSUInteger index) {
+    double result = gOrigScaleForIndex ? gOrigScaleForIndex(self, selector, index) : 1.0;
+    PVObserveModifier(selector, 0.0);
     return result;
 }
 
-static void PVInstallModifierHooks(Class cls) {
-    if (!cls) return;
+static BOOL PVInstallModifierHooks(Class cls) {
+    if (!cls) return NO;
     BOOL installedAny = NO;
-    SEL visible = NSSelectorFromString(@"isSwitcherWindowVisible");
-    SEL layouts = NSSelectorFromString(@"visibleAppLayouts");
-    SEL animation = NSSelectorFromString(@"animationAttributesForLayoutElement:");
-    SEL title = NSSelectorFromString(@"titleAndIconOpacityForIndex:");
-    SEL shadow = NSSelectorFromString(@"shadowOpacityForLayoutRole:atIndex:");
-    if (PVMethodEncoding(cls, visible, "B@:")) { MSHookMessageEx(cls, visible, (IMP)PVHookSwitcherVisible, (IMP *)&gOriginalSwitcherVisible); installedAny = YES; }
-    else if (PVMethodEncoding(cls, visible, "c@:")) { MSHookMessageEx(cls, visible, (IMP)PVHookSwitcherVisible, (IMP *)&gOriginalSwitcherVisible); installedAny = YES; }
-    if (PVMethodEncoding(cls, layouts, "@@:")) { MSHookMessageEx(cls, layouts, (IMP)PVHookVisibleLayouts, (IMP *)&gOriginalVisibleLayouts); installedAny = YES; }
-    if (PVMethodEncoding(cls, animation, "@@:@")) { MSHookMessageEx(cls, animation, (IMP)PVHookAnimationAttributes, (IMP *)&gOriginalAnimationAttributes); installedAny = YES; }
-    if (PVMethodEncoding(cls, title, "d@:q")) { MSHookMessageEx(cls, title, (IMP)PVHookTitleOpacity, (IMP *)&gOriginalTitleOpacity); installedAny = YES; }
-    if (PVMethodEncoding(cls, shadow, "d@:qq")) { MSHookMessageEx(cls, shadow, (IMP)PVHookShadowOpacity, (IMP *)&gOriginalShadowOpacity); installedAny = YES; }
+    SEL visible = NSSelectorFromString(kSelSwitcherVisible);
+    SEL layouts = NSSelectorFromString(kSelVisibleAppLayouts);
+    SEL opacity = NSSelectorFromString(kSelOpacityForRole);
+    SEL anim = NSSelectorFromString(kSelAnimationAttributes);
+    SEL frame = NSSelectorFromString(kSelFrameForIndex);
+    SEL scale = NSSelectorFromString(kSelScaleForIndex);
+    if (PVMethodEncoding(cls, layouts, kTypeVisibleAppLayouts)) { MSHookMessageEx(cls, layouts, (IMP)PVHookVisibleAppLayouts, (IMP *)&gOrigVisibleAppLayouts); installedAny = YES; }
+    if (PVMethodEncoding(cls, opacity, kTypeOpacityForRole)) { MSHookMessageEx(cls, opacity, (IMP)PVHookOpacityForRole, (IMP *)&gOrigOpacityForRole); installedAny = YES; }
+    if (PVMethodEncoding(cls, anim, kTypeAnimationAttributes)) { MSHookMessageEx(cls, anim, (IMP)PVHookAnimationAttributes, (IMP *)&gOrigAnimationAttributes); installedAny = YES; }
+    if (PVMethodEncoding(cls, visible, kTypeSwitcherVisible)) { MSHookMessageEx(cls, visible, (IMP)PVHookSwitcherVisible, (IMP *)&gOrigSwitcherVisible); installedAny = YES; }
+    else if (PVMethodEncoding(cls, visible, "c@:")) { MSHookMessageEx(cls, visible, (IMP)PVHookSwitcherVisible, (IMP *)&gOrigSwitcherVisible); installedAny = YES; }
+    if (PVMethodEncoding(cls, frame, kTypeFrameForIndex)) { MSHookMessageEx(cls, frame, (IMP)PVHookFrameForIndex, (IMP *)&gOrigFrameForIndex); installedAny = YES; }
+    if (PVMethodEncoding(cls, scale, kTypeScaleForIndex)) { MSHookMessageEx(cls, scale, (IMP)PVHookScaleForIndex, (IMP *)&gOrigScaleForIndex); installedAny = YES; }
     if (installedAny) NSLog(@"[PV native entry] Home reveal modifier hooks installed on %s", class_getName(cls));
+    return installedAny;
 }
 
 void PVNativeEntryInstallHooks(void) {
@@ -123,35 +149,41 @@ void PVNativeEntryInstallHooks(void) {
     gInstalled = YES;
     Class parent = NSClassFromString(@"SBHomeScreenZoomSwitcherModifier");
     if (!parent) { NSLog(@"[PV native entry] Home reveal class unavailable"); return; }
+    // 原版做法：动态创建 PVHomeRevealModifier，父类 SBHomeScreenZoomSwitcherModifier。
     Class reveal = objc_getClass("PVHomeRevealModifier");
     if (!reveal) {
         reveal = objc_allocateClassPair(parent, "PVHomeRevealModifier", 0);
         if (reveal) objc_registerClassPair(reveal);
     }
-    // The original uses a dynamically-created reveal modifier and only installs
-    // methods whose runtime ABI matches. Never guess a private selector ABI.
-    PVInstallModifierHooks(parent);
-    PVInstallModifierHooks(NSClassFromString(@"SBHomeToFullScreenCenterZoomSwitcherModifier"));
-    PVInstallModifierHooks(NSClassFromString(@"SBFullScreenToHomeSystemApertureSwitcherModifier"));
-    if (!gOriginalSwitcherVisible) NSLog(@"[PV native entry] Home reveal overrides unavailable; no entry arming");
+    // 失败关闭：只有方法编码匹配才挂钩；不完整的覆写绝不安装。
+    BOOL any = PVInstallModifierHooks(parent);
+    if (NSClassFromString(@"SBHomeToFullScreenCenterZoomSwitcherModifier"))
+        any |= PVInstallModifierHooks(NSClassFromString(@"SBHomeToFullScreenCenterZoomSwitcherModifier"));
+    if (NSClassFromString(@"SBFullScreenToHomeSystemApertureSwitcherModifier"))
+        any |= PVInstallModifierHooks(NSClassFromString(@"SBFullScreenToHomeSystemApertureSwitcherModifier"));
+    if (!any) NSLog(@"[PV native entry] Home reveal overrides unavailable; no hooks installed.");
 }
 
 BOOL PVNativeEntryArm(void) {
     if (!NSThread.isMainThread) return NO;
     PVNativeEntryInstallHooks();
-    if (!gOriginalSwitcherVisible) return NO;
+    if (!gOrigSwitcherVisible) {
+        PVLog(@"pv-entry-arm-failed-no-compatible-home-modifier");
+        return NO;
+    }
     if (PVSystemDeviceLocked() || PVSystemSplitInterruptionActive()) return NO;
     gState = PVNativeEntryArmed;
     gBeganAt = 0;
-    gModifierObserved = NO;
     PVLog(@"pv-entry-session-armed-native-home-transition");
     return YES;
 }
 void PVNativeEntryDisarm(void) {
     gState = PVNativeEntryIdle;
     gBeganAt = 0;
-    gModifierObserved = NO;
 }
 BOOL PVNativeEntryIsArmed(void) {
     return gState == PVNativeEntryArmed || gState == PVNativeEntryBegan;
+}
+BOOL PVNativeEntryHooksReady(void) {
+    return gOrigSwitcherVisible != NULL;
 }
