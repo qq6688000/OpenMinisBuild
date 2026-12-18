@@ -38,7 +38,7 @@ workflows:
           test "$#" = 1 && test -f "$1"
           python3 重打RootHide包.py "$1" "$1"
           test "$(dpkg-deb -f "$1" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$1" Version)" = '0.1.2-1+roothide1'
+          test "$(dpkg-deb -f "$1" Version)" = '0.1.3-1+roothide1'
       - name: 静态验收与证据
         script: |
           set -euo pipefail
