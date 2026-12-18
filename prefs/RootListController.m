@@ -1,6 +1,7 @@
 // 全景分屏重制 设置面板控制器
 // 只依赖 Preferences/UIKit，负责：读写偏好、转发动作给 SpringBoard、复制诊断。
-#import <Preferences/PSListController.h>
+#import <UIKit/UIKit.h>
+#import "include/PSListController.h"
 #import <UIKit/UIKit.h>
 #include <notify.h>
 #include <sys/utsname.h>
