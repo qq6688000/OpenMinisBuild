@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 BUNDLE_NAME = PVRebuildPrefs
 PVRebuildPrefs_FILES = RootListController.m
 PVRebuildPrefs_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -I$(CURDIR)/include
-PVRebuildPrefs_LDFLAGS = -F$(CURDIR)/include -framework Preferences
+PVRebuildPrefs_LDFLAGS = $(CURDIR)/include/Preferences/Preferences.tbd
 PVRebuildPrefs_INSTALL_PATH = /Library/PreferenceBundles
 
 include $(THEOS_MAKE_PATH)/bundle.mk
