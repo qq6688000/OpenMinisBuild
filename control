@@ -1,0 +1,9 @@
+Package: com.minis.pv.rebuild
+Name: 全景分屏重制
+Version: 0.1.16-1+roothide1
+Architecture: iphoneos-arm64e
+Description: SpringBoard split-screen rebuilt around PanoramicView 1.2.7 native gesture takeover and scene keep-alive gate.
+Maintainer: Minis
+Author: Minis
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.7000) | ellekit, preferenceloader, firmware (>= 15.0)
