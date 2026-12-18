@@ -217,6 +217,7 @@ void PVNativeEntryInstallHooks(void) {
     PVInstallOriginalEntryHooks();
 }
 
+static int PVArmedRetries = 0;
 BOOL PVNativeEntryArm(void) {
     if (!NSThread.isMainThread) return NO;
     PVNativeEntryInstallHooks();
@@ -224,7 +225,17 @@ BOOL PVNativeEntryArm(void) {
         PVLog(@"pv-entry-arm-failed-no-compatible-home-modifier");
         return NO;
     }
-    if (PVSystemDeviceLocked() || PVSystemSplitInterruptionActive()) return NO;
+    if (PVSystemDeviceLocked() || PVSystemSplitInterruptionActive()) {
+        PVLog([NSString stringWithFormat:@"pv-entry-arm-deferred locked=%d interruption=%d", PVSystemDeviceLocked()?1:0, PVSystemSplitInterruptionActive()?1:0]);
+        if (PVArmedRetries < 100) {
+            PVArmedRetries++;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                if (!PVNativeEntryIsArmed()) PVNativeEntryArm();
+            });
+        }
+        return NO;
+    }
+    PVArmedRetries = 0;
     gState = PVNativeEntryArmed;
     gBeganAt = 0;
     PVLog(@"pv-entry-session-armed-native-home-transition");
