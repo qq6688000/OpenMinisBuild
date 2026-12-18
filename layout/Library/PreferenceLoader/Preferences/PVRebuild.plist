@@ -5,11 +5,13 @@
     <key>entry</key>
     <dict>
         <key>bundle</key>
-        <string>PVRebuildPrefs.bundle</string>
-        <key>cell</key>
-        <string>PSLinkCell</string>
+        <string>PVRebuildPrefs</string>
+        <key>detail</key>
+        <string>PVRebuildRootListController</string>
         <key>icon</key>
-        <string>PVRebuild.png</string>
+        <string>icon.png</string>
+        <key>isController</key>
+        <true/>
         <key>label</key>
         <string>全景分屏重制</string>
     </dict>
