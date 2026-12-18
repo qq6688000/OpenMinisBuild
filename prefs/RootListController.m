@@ -57,8 +57,22 @@ static void PVPostAction(const char *name) {
     NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:PVDomain];
     [report appendFormat:@"启用: %@\n", [prefs objectForKey:@"enabled"] ?: @"(默认 1)"];
     [report appendFormat:@"调试日志: %@\n", [prefs objectForKey:@"debugLog"] ?: @"(默认 0)"];
-    NSString *dylib = @"/var/jb/Library/MobileSubstrate/DynamicLibraries/PVRebuild.dylib";
-    BOOL present = [[NSFileManager defaultManager] fileExistsAtPath:dylib];
+    // RootHide 的根视图因进程而异；/var/jb 是前台 App 的符号视图，在本进程常
+    // 不存在。按 libroot 的 jbroot 路径、真实容器路径两处都查。
+    NSMutableArray *candidates = [NSMutableArray array];
+    [candidates addObjectsFromArray:@[
+        @"/Library/MobileSubstrate/DynamicLibraries/PVRebuild.dylib",
+        @"/var/jb/Library/MobileSubstrate/DynamicLibraries/PVRebuild.dylib"]];
+    NSString *exePath = [NSBundle mainBundle].executablePath; // .../.jbroot-XXXX/... 视图
+    NSString *jbPrefix = nil;
+    NSRange rng = [exePath rangeOfString:@"/Applications/"];
+    if (rng.location != NSNotFound) jbPrefix = [exePath substringToIndex:rng.location];
+    if (jbPrefix.length) [candidates addObject:[jbPrefix stringByAppendingString:@"/Library/MobileSubstrate/DynamicLibraries/PVRebuild.dylib"]];
+    NSString *dylib = nil;
+    for (NSString *candidate in candidates) { if ([[NSFileManager defaultManager] fileExistsAtPath:candidate]) { dylib = candidate; break; } }
+    BOOL present = (dylib != nil);
+    if (!present) dylib = candidates.firstObject;
+    [report appendFormat:@"dylib 候选路径: %@\n", [candidates componentsJoinedByString:@" | "]];
     [report appendFormat:@"dylib 文件: %@ (%@)\n", present ? @"存在" : @"缺失", dylib];
     NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:dylib error:nil];
     if (attrs) [report appendFormat:@"dylib 大小: %@\n", attrs[NSFileSize]];
