@@ -157,10 +157,6 @@ static void (*gOrigFSGBegan)(id, SEL, id) = NULL;
 static void (*gOrigFSGChanged)(id, SEL, id) = NULL;
 static void (*gOrigFSGEnded)(id, SEL, id) = NULL;
 
-static void PVHGStateLog(const char *tag, id event) {
-    PVLog([NSString stringWithFormat:@"pv143-hg-%s event=%@", tag, event]);
-}
-
 static id PVHookHGHandleGestureEvent(id self, SEL sel, id event) {
     id result = gOrigHGHandleGestureEvent ? gOrigHGHandleGestureEvent(self, sel, event) : nil;
     if (gState == PVNativeEntryArmed || gState == PVNativeEntryBegan) {
