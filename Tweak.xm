@@ -392,6 +392,11 @@ static void PVTryUI(void) {
  [PVWindow.rootViewController.view setNeedsLayout];
  [PVWindow.rootViewController.view layoutIfNeeded];
  PVLog([NSString stringWithFormat:@"window-ready hidden=%d bounds=%@",PVWindow.hidden,NSStringFromCGRect(PVWindow.bounds)]);
+ // v0.1.5: 原版上滑入口：窗口就绪后自动 arm 系统 Home 手势入口，无需悬浮球/按钮
+ if(!PVNativeEntryIsArmed()){
+  BOOL armed=PVNativeEntryArm();
+  PVLog([NSString stringWithFormat:@"v015-auto-arm native-entry=%d",armed?1:0]);
+ }
  // R5.34: bootstrap only publishes the floating button. Never auto-open a
  // picker or auto-arm an App A -> Home transition without a user's tap.
 }
@@ -498,7 +503,7 @@ static void PVRegisterDarwinActions(void) {
    %init;
    dispatch_async(dispatch_get_main_queue(),^{
     PVNativeEntryInstallHooks();
-    PVLog([NSString stringWithFormat:@"v014-native-entry-hooks-installed=%d", PVNativeEntryHooksReady()?1:0]);
+    PVLog([NSString stringWithFormat:@"v015-native-entry-hooks-installed=%d", PVNativeEntryHooksReady()?1:0]);
    PVObserver=[PVBootstrapObserver new];
     NSNotificationCenter *c=NSNotificationCenter.defaultCenter;
     for(NSString *name in @[UIApplicationDidFinishLaunchingNotification,UIApplicationDidBecomeActiveNotification,UISceneDidActivateNotification,UIApplicationProtectedDataDidBecomeAvailable])
