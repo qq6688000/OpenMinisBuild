@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>items</key>
+    <array>
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
+            <string>入口</string>
+            <key>footerText</key>
+            <string>开启后由 SpringBoard 内的插件负责加载原生 Home 转场入口。关闭等于停用本插件。</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>label</key>
+            <string>启用插件</string>
+            <key>key</key>
+            <string>enabled</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.minis.pv.rebuild</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSSwitchCell</string>
+            <key>label</key>
+            <string>写入调试日志</string>
+            <key>key</key>
+            <string>debugLog</string>
+            <key>default</key>
+            <true/>
+            <key>defaults</key>
+            <string>com.minis.pv.rebuild</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
+            <string>操作</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSButtonCell</string>
+            <key>label</key>
+            <string>打开分屏面板</string>
+            <key>action</key>
+            <string>openSplitPanel</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSButtonCell</string>
+            <key>label</key>
+            <string>结束当前分屏</string>
+            <key>action</key>
+            <string>stopSplit</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSButtonCell</string>
+            <key>label</key>
+            <string>重启桌面</string>
+            <key>action</key>
+            <string>respring</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSGroupCell</string>
+            <key>label</key>
+            <string>诊断</string>
+            <key>footerText</key>
+            <string>点“复制诊断”会把版本、dylib 是否安装、日志尾部一起复制到剪贴板，粘贴给我即可定位问题。</string>
+        </dict>
+        <dict>
+            <key>cell</key>
+            <string>PSButtonCell</string>
+            <key>label</key>
+            <string>复制诊断</string>
+            <key>action</key>
+            <string>copyDiagnostics</string>
+        </dict>
+    </array>
+</dict>
+</plist>
