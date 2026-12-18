@@ -9,6 +9,7 @@
 #include <ptrauth.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <spawn.h>
 #include <string.h>
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -415,6 +416,19 @@ static void PVNoteSceneHostAlign(UIView *container,UIView *host) {
  if(now-last<2.0)return;last=now;
  PVLog([NSString stringWithFormat:@"r521-scene-host-align container=%@ host=%@",NSStringFromClass(container.class),NSStringFromClass(host.class)]);
 }
+// iOS 上 system() 被标记不可用，改用 posix_spawn 调 killall。
+extern char **environ;
+static void PVRespringNow(void) {
+ pid_t pid = 0;
+ char *argv[] = {(char *)"/usr/bin/killall", (char *)"SpringBoard", NULL};
+ int rc = posix_spawn(&pid, "/usr/bin/killall", NULL, NULL, argv, environ);
+ if (rc != 0) {
+  char *argv9[] = {(char *)"/usr/bin/killall", (char *)"-9", (char *)"SpringBoard", NULL};
+  posix_spawn(&pid, "/usr/bin/killall", NULL, NULL, argv9, environ);
+ }
+ PVLog(@"respring-spawned");
+}
+
 // v0.1.2: Settings 面板通过 Darwin 通知驱动 SpringBoard 侧动作。
 static void PVOpenPanelRequest(void) {
  PVRequest(@"panel-request");
@@ -431,7 +445,7 @@ static void PVDarwinAction(CFNotificationCenterRef center, void *observer, CFStr
   PVLog([@"darwin-action:" stringByAppendingString:action]);
   if([action isEqualToString:@"openPanel"]){PVOpenPanelRequest();}
   else if([action isEqualToString:@"stopPair"]){if([PVWindow.rootViewController respondsToSelector:@selector(stopPair)])[(PVSplitController *)PVWindow.rootViewController stopPair];}
-  else if([action isEqualToString:@"respring"]){system("killall -9 SpringBoard");}
+  else if([action isEqualToString:@"respring"]){PVRespringNow();}
  });
 }
 
