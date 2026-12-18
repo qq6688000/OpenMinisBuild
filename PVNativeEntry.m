@@ -14,6 +14,7 @@
 #import <objc/message.h>
 #import <dlfcn.h>
 #import <QuartzCore/QuartzCore.h>
+#import <UIKit/UIKit.h>
 #include <string.h>
 
 extern void MSHookMessageEx(Class cls, SEL sel, IMP imp, IMP *result);
@@ -75,7 +76,9 @@ static void PVObserveModifier(SEL selector, double progress) {
     if (PVSystemDeviceLocked()) { PVFailOpen("device-locked"); return; }
     CFTimeInterval now = CACurrentMediaTime();
     if (gState == PVNativeEntryArmed) {
-        if (selector == NSSelectorFromString(kSelSwitcherVisible) && progress > 0.0) {
+        // 原版：系统 Home 手势进入 PV 会话时 willBeginHomeGesture 触发；
+        // 这里以 SBHomeGestureSwitcherModifier 的 handleGestureEvent: 作为开始。
+        if (selector == NSSelectorFromString(@"handleGestureEvent:") || selector == NSSelectorFromString(@"_inMultitaskingForLocation:translation:")) {
             gState = PVNativeEntryBegan;
             gBeganAt = now;
             PVLog(@"pv-entry-session-will-begin-home-gesture");
@@ -144,6 +147,59 @@ static BOOL PVInstallModifierHooks(Class cls) {
     return installedAny;
 }
 
+
+// ---- 原版 hook 表（_PVInstallHooks 表 0xf4c60 起）中与上滑入口相关的类方法 ----
+// 这些是原版真正挂的系统方法（由原版二进制 hook 表直接确认）。
+// 注意：不擅改方法类型；MSHookMessageEx 不需要 type 匹配。
+static id (*gOrigHGHandleGestureEvent)(id, SEL, id) = NULL;
+static BOOL (*gOrigHGInMultitasking)(id, SEL, CGPoint, CGPoint) = NULL;
+static void (*gOrigFSGBegan)(id, SEL, id) = NULL;
+static void (*gOrigFSGChanged)(id, SEL, id) = NULL;
+static void (*gOrigFSGEnded)(id, SEL, id) = NULL;
+
+static void PVHGStateLog(const char *tag, id event) {
+    PVLog([NSString stringWithFormat:@"pv143-hg-%s event=%@", tag, event]);
+}
+
+static id PVHookHGHandleGestureEvent(id self, SEL sel, id event) {
+    id result = gOrigHGHandleGestureEvent ? gOrigHGHandleGestureEvent(self, sel, event) : nil;
+    if (gState == PVNativeEntryArmed || gState == PVNativeEntryBegan) {
+        PVObserveModifier(sel, 0.0);
+    }
+    return result;
+}
+static BOOL PVHookHGInMultitasking(id self, SEL sel, CGPoint location, CGPoint translation) {
+    BOOL result = gOrigHGInMultitasking ? gOrigHGInMultitasking(self, sel, location, translation) : NO;
+    if (gState == PVNativeEntryArmed) PVObserveModifier(sel, 0.0);
+    return result;
+}
+static void PVHookFSGBegan(id self, SEL sel, id gesture) {
+    if (gOrigFSGBegan) gOrigFSGBegan(self, sel, gesture);
+    if (gState == PVNativeEntryArmed) PVObserveModifier(sel, 1.0);
+}
+static void PVHookFSGChanged(id self, SEL sel, id gesture) {
+    if (gOrigFSGChanged) gOrigFSGChanged(self, sel, gesture);
+}
+static void PVHookFSGEnded(id self, SEL sel, id gesture) {
+    if (gOrigFSGEnded) gOrigFSGEnded(self, sel, gesture);
+}
+
+static void PVInstallOriginalEntryHooks(void) {
+    Class cls;
+    cls = NSClassFromString(@"SBHomeGestureSwitcherModifier");
+    if (cls) {
+        MSHookMessageEx(cls, NSSelectorFromString(@"handleGestureEvent:"), (IMP)PVHookHGHandleGestureEvent, (IMP *)&gOrigHGHandleGestureEvent);
+        MSHookMessageEx(cls, NSSelectorFromString(@"_inMultitaskingForLocation:translation:"), (IMP)PVHookHGInMultitasking, (IMP *)&gOrigHGInMultitasking);
+    }
+    cls = NSClassFromString(@"SBFluidSwitcherGestureManager");
+    if (cls) {
+        MSHookMessageEx(cls, NSSelectorFromString(@"_handleSwitcherPanGestureBegan:"), (IMP)PVHookFSGBegan, (IMP *)&gOrigFSGBegan);
+        MSHookMessageEx(cls, NSSelectorFromString(@"_handleSwitcherPanGestureChanged:"), (IMP)PVHookFSGChanged, (IMP *)&gOrigFSGChanged);
+        MSHookMessageEx(cls, NSSelectorFromString(@"_handleSwitcherPanGestureEnded:"), (IMP)PVHookFSGEnded, (IMP *)&gOrigFSGEnded);
+    }
+    PVLog([NSString stringWithFormat:@"pv143-original-entry-hooks installed clsHG=%d clsFSG=%d", NSClassFromString(@"SBHomeGestureSwitcherModifier")!=nil, NSClassFromString(@"SBFluidSwitcherGestureManager")!=nil]);
+}
+
 void PVNativeEntryInstallHooks(void) {
     if (gInstalled || ![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
     gInstalled = YES;
@@ -162,12 +218,13 @@ void PVNativeEntryInstallHooks(void) {
     if (NSClassFromString(@"SBFullScreenToHomeSystemApertureSwitcherModifier"))
         any |= PVInstallModifierHooks(NSClassFromString(@"SBFullScreenToHomeSystemApertureSwitcherModifier"));
     if (!any) NSLog(@"[PV native entry] Home reveal overrides unavailable; no hooks installed.");
+    PVInstallOriginalEntryHooks();
 }
 
 BOOL PVNativeEntryArm(void) {
     if (!NSThread.isMainThread) return NO;
     PVNativeEntryInstallHooks();
-    if (!gOrigSwitcherVisible) {
+    if (!gOrigSwitcherVisible && !gOrigHGHandleGestureEvent) {
         PVLog(@"pv-entry-arm-failed-no-compatible-home-modifier");
         return NO;
     }
@@ -185,5 +242,5 @@ BOOL PVNativeEntryIsArmed(void) {
     return gState == PVNativeEntryArmed || gState == PVNativeEntryBegan;
 }
 BOOL PVNativeEntryHooksReady(void) {
-    return gOrigSwitcherVisible != NULL;
+    return gOrigSwitcherVisible != NULL || gOrigHGHandleGestureEvent != NULL;
 }
