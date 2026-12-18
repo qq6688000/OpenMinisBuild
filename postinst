@@ -1,0 +1,8 @@
+#!/bin/sh
+# Restart only after dpkg has configured this package.
+case "$1" in
+ configure)
+  (sleep 2; killall -HUP SpringBoard >/dev/null 2>&1 || killall SpringBoard >/dev/null 2>&1) </dev/null >/dev/null 2>&1 &
+  ;;
+esac
+exit 0
