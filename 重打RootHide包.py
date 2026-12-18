@@ -17,21 +17,14 @@ with tempfile.TemporaryDirectory(prefix='pv-rh-package-') as temp:
     control_root.mkdir(); data_root.mkdir()
     subprocess.run(['dpkg-deb', '-e', str(source), str(control_root)], check=True)
     subprocess.run(['dpkg-deb', '-x', str(source), str(data_root)], check=True)
-    # RootHide bootstrap payloads live below /var/jb in the package archive.
-    jb = data_root / 'var' / 'jb'
-    jb.mkdir(parents=True, exist_ok=True)
-    for item in list(data_root.iterdir()):
-        if item.name == 'var':
-            continue
-        shutil.move(str(item), str(jb / item.name))
-    varroot = data_root / 'var'
-    for item in list(varroot.iterdir()):
-        if item.name != 'jb':
-            shutil.move(str(item), str(jb / item.name))
+    # RootHide: dpkg installs into the jailbreak root; keep payload at the root
+    # paths (Library/, var/mobile/) exactly like the working R5.86.10 package and
+    # the original PanoramicView package. Do NOT move payload under var/jb.
+    jb = data_root
     control_path = control_root / 'control'
     fields = control_path.read_text().splitlines()
     fields = [line for line in fields if not line.lower().startswith('installed-size:')]
-    size_kib = (sum(p.stat().st_size for p in jb.rglob('*') if p.is_file()) + 1023) // 1024
+    size_kib = (sum(p.stat().st_size for p in data_root.rglob('*') if p.is_file()) + 1023) // 1024
     fields.append(f'Installed-Size: {size_kib}')
     control_path.write_text('\n'.join(fields) + '\n', encoding='utf-8', newline='\n')
     for name in ('postinst', 'postrm', 'preinst', 'prerm'):
