@@ -1,0 +1,7 @@
+#!/bin/sh
+# R5.22: make sure the freshly installed dylib actually runs. The installer
+# finishes writing the package, then SpringBoard restarts with the new code.
+if [ "$1" = "install" ] || [ "$1" = "upgrade" ]; then
+  (sleep 1; killall -HUP SpringBoard >/dev/null 2>&1 || killall SpringBoard >/dev/null 2>&1) >/dev/null 2>&1 &
+fi
+exit 0
