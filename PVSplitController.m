@@ -553,7 +553,7 @@ static NSString * const PVLauncherPositionYKey=@"com.82flex.pvprototype.launcher
  [self.launcher addTarget:self action:@selector(launcherInteractionEnded:) forControlEvents:UIControlEventTouchUpInside|UIControlEventTouchUpOutside|UIControlEventTouchCancel];
  UIPanGestureRecognizer *launcherPan=[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(dragLauncher:)];
  launcherPan.cancelsTouchesInView=YES;launcherPan.maximumNumberOfTouches=1;[self.launcher addGestureRecognizer:launcherPan];
- [self.view addSubview:self.launcher];[self scheduleLauncherFade];
+ [self.view addSubview:self.launcher];self.launcher.hidden=YES;self.launcher.userInteractionEnabled=NO;[self scheduleLauncherFade];
  NSNotificationCenter *notifications=NSNotificationCenter.defaultCenter;
  for(NSString *name in @[UIKeyboardWillShowNotification,UIKeyboardWillChangeFrameNotification,UIKeyboardDidChangeFrameNotification,UIKeyboardWillHideNotification,UIKeyboardDidHideNotification,UIKeyboardDidShowNotification])
   [notifications addObserver:self selector:@selector(keyboardFrameChanged:) name:name object:nil];
@@ -1330,7 +1330,7 @@ static BOOL PVRegionHostsKeyboard(UIView *region) {
  [self clearSwapCovers];[self releaseOrientationGeometryForReason:@"minimize-pair"];
  self.rotationActivityGraceUntil=0;self.rotationActivityGraceSerial++;
  [self.sessionA pauseForSystemInterruption];[self.sessionB pauseForSystemInterruption];[self stopKeyboardPoll];
- self.split.hidden=YES;self.configuration.hidden=YES;self.launcher.hidden=NO;[self scheduleLauncherFade];
+ self.split.hidden=YES;self.configuration.hidden=YES;self.launcher.hidden=YES;[self scheduleLauncherFade];
  [self.launcher setTitle:@"⚽️" forState:UIControlStateNormal];self.launcher.accessibilityLabel=@"恢复分屏";
  self.launcher.layer.cornerRadius=24;PVSetOverlayKeyFocus(NO);PVSetSplitPresentationActive(NO);
  [self.view setNeedsLayout];PVLog(@"r525-home-minimize-native-scenes-retained-on-launcher");
@@ -1407,7 +1407,7 @@ static BOOL PVRegionHostsKeyboard(UIView *region) {
   [self stopPair];[self openPanel];return;
  }
  self.systemInterruptionPending=NO;self.systemOverlaySuspended=NO;self.suspendedByHome=NO;
- self.split.hidden=NO;self.launcher.hidden=NO;[self scheduleLauncherFade];[self.launcher setTitle:@"⚽️" forState:UIControlStateNormal];self.launcher.accessibilityLabel=@"打开 PV 分屏设置";
+ self.split.hidden=NO;self.launcher.hidden=YES;[self scheduleLauncherFade];[self.launcher setTitle:@"⚽️" forState:UIControlStateNormal];self.launcher.accessibilityLabel=@"打开 PV 分屏设置";
  PVSetSplitPresentationActive(YES);PVSetOverlayKeyFocus(NO);[self.view setNeedsLayout];[self rearmKeyboardPromotionIfPhysicallyHidden];[self scheduleKeyboardPoll];
  PVLog(home?@"r525-home-resume-hosting-confirmed":@"r525-system-overlay-resume-hosting-confirmed");
 }
@@ -1562,7 +1562,7 @@ static BOOL PVRegionHostsKeyboard(UIView *region) {
  self.configuration.hidden=NO;self.launcher.hidden=YES;[self cancelLauncherFade];PVSetOverlayKeyFocus(NO);
  [self.view setNeedsLayout];PVLog(@"r5-configuration-open");
 }
-- (void)closePanel {[self stopPair];self.configuration.hidden=YES;self.launcher.hidden=NO;[self scheduleLauncherFade];PVSetOverlayKeyFocus(NO);}
+- (void)closePanel {[self stopPair];self.configuration.hidden=YES;self.launcher.hidden=YES;[self scheduleLauncherFade];PVSetOverlayKeyFocus(NO);}
 - (void)chooseA {[self chooseRegion:0];}
 - (void)chooseB {[self chooseRegion:1];}
 - (void)chooseRegion:(NSInteger)region {
@@ -1687,7 +1687,7 @@ static BOOL PVRegionHostsKeyboard(UIView *region) {
 - (void)pv_beginPairAfterNativeEntry {
  [self stopPair];NSUInteger generation=++self.generation;self.active=YES;self.starting=YES;
  PVSetSplitPresentationActive(YES);
- self.split.hidden=NO;self.configuration.hidden=YES;self.launcher.hidden=NO;[self scheduleLauncherFade];self.startButton.enabled=NO;PVLog(@"r518-launcher-kept-during-split");
+ self.split.hidden=NO;self.configuration.hidden=YES;self.launcher.hidden=YES;[self scheduleLauncherFade];self.startButton.enabled=NO;PVLog(@"r518-launcher-kept-during-split");
  PVSetOverlayKeyFocus(NO);[self setNeedsStatusBarAppearanceUpdate];[self.view setNeedsLayout];[self.view layoutIfNeeded];
  self.sessionA=[[PVSplitSession alloc] initWithBundleID:self.bundleIDs[0]];
  self.sessionB=[[PVSplitSession alloc] initWithBundleID:self.bundleIDs[1]];
@@ -1748,7 +1748,7 @@ static BOOL PVRegionHostsKeyboard(UIView *region) {
  PVSetSplitPresentationActive(NO);
  self.sessionA.failureHandler=nil;self.sessionB.failureHandler=nil;self.sessionA.interruptionHandler=nil;self.sessionB.interruptionHandler=nil;
  [self.sessionA stop];[self.sessionB stop];self.sessionA=nil;self.sessionB=nil;
- self.split.hidden=YES;self.launcher.hidden=NO;[self scheduleLauncherFade];[self.launcher setTitle:@"⚽️" forState:UIControlStateNormal];self.launcher.accessibilityLabel=@"打开 PV 分屏设置";self.startButton.enabled=YES;
+ self.split.hidden=YES;self.launcher.hidden=YES;[self scheduleLauncherFade];[self.launcher setTitle:@"⚽️" forState:UIControlStateNormal];self.launcher.accessibilityLabel=@"打开 PV 分屏设置";self.startButton.enabled=YES;
  PVSetOverlayKeyFocus(NO);[self setNeedsStatusBarAppearanceUpdate];PVLog(@"r5-pair-stop-restore-requested");
 }
 - (void)focusRegion:(NSInteger)region {
