@@ -13,6 +13,10 @@ new = '@loader_path/.jbroot/usr/lib/libsubstrate.dylib'
 deps = subprocess.check_output(['otool', '-L', str(p)], text=True)
 if old in deps:
     subprocess.run(['install_name_tool', '-change', old, new, str(p)], check=True)
+# RootHide 约定：install_name 也走 @loader_path/.jbroot，避免被按绝对路径解析失败。
+subprocess.run(['install_name_tool', '-id',
+                '@loader_path/.jbroot/Library/MobileSubstrate/DynamicLibraries/' + p.name,
+                str(p)], check=True)
 subprocess.run(['ldid', '-Hsha256', '-S', str(p)], check=True)
 logs = stage / 'var/mobile/Library/PVRebuild'
 logs.mkdir(parents=True, exist_ok=True)

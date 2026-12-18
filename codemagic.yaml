@@ -38,7 +38,7 @@ workflows:
           test "$#" = 1 && test -f "$1"
           python3 重打RootHide包.py "$1" "$1"
           test "$(dpkg-deb -f "$1" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$1" Version)" = '0.1.1-1+roothide1'
+          test "$(dpkg-deb -f "$1" Version)" = '0.1.2-1+roothide1'
       - name: 静态验收与证据
         script: |
           set -euo pipefail
@@ -50,6 +50,11 @@ workflows:
           dpkg-deb -f "$DEB" > dist/package-fields.txt
           VERIFY_DIR="$(mktemp -d)"
           dpkg-deb -x "$DEB" "$VERIFY_DIR"
+          test -f "$VERIFY_DIR/var/jb/Library/PreferenceBundles/PVRebuildPrefs.bundle/PVRebuildPrefs"
+          test -f "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/PVRebuild.plist"
+          test -f "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/PVRebuild@2x.png"
+          lipo -info "$VERIFY_DIR/var/jb/Library/PreferenceBundles/PVRebuildPrefs.bundle/PVRebuildPrefs" | tee dist/panel-lipo.txt
+          lipo -info "$VERIFY_DIR/var/jb/Library/PreferenceBundles/PVRebuildPrefs.bundle/PVRebuildPrefs" | rg -q 'arm64e'
           if strings "$VERIFY_DIR/var/jb/Library/MobileSubstrate/DynamicLibraries/PVRebuild.dylib" | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then exit 1; fi
           python3 - <<'PY'
           import hashlib,json,pathlib,subprocess

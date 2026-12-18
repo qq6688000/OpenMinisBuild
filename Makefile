@@ -2,6 +2,8 @@ ARCHS = arm64 arm64e
 TARGET = iphone:clang:latest:15.0
 INSTALL_TARGET_PROCESSES = SpringBoard
 
+SUBPROJECTS += prefs
+
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = PVRebuild
 PVRebuild_FILES = Tweak.xm PVNativeEntry.m PVSplitController.m PVAppCatalog.m PVSplitSession.m PVKeyboardPlacement.m

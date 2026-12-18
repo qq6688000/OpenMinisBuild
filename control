@@ -1,6 +1,6 @@
 Package: com.minis.pv.rebuild
 Name: 全景分屏重制
-Version: 0.1.1-1+roothide1
+Version: 0.1.2-1+roothide1
 Architecture: iphoneos-arm64e
 Description: SpringBoard split-screen entry rebuilt around PanoramicView's native Home transition session.
 Maintainer: Minis

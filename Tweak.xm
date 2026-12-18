@@ -8,6 +8,7 @@
 #include <math.h>
 #include <ptrauth.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -414,6 +415,35 @@ static void PVNoteSceneHostAlign(UIView *container,UIView *host) {
  if(now-last<2.0)return;last=now;
  PVLog([NSString stringWithFormat:@"r521-scene-host-align container=%@ host=%@",NSStringFromClass(container.class),NSStringFromClass(host.class)]);
 }
+// v0.1.2: Settings 面板通过 Darwin 通知驱动 SpringBoard 侧动作。
+static void PVOpenPanelRequest(void) {
+ PVRequest(@"panel-request");
+ dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)(1.5*NSEC_PER_SEC)),dispatch_get_main_queue(),^{
+  if([PVWindow.rootViewController respondsToSelector:@selector(openPanel)]){[(PVSplitController *)PVWindow.rootViewController openPanel];PVLog(@"panel-opened-by-settings");}
+  else PVLog(@"panel-open-skipped-window-missing");
+ });
+}
+
+static void PVDarwinAction(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef info) {
+ if(!name)return;
+ NSString *action=[[(__bridge NSString *)name copy] substringFromIndex:[@"com.minis.pv.rebuild/" length]];
+ dispatch_async(dispatch_get_main_queue(),^{
+  PVLog([@"darwin-action:" stringByAppendingString:action]);
+  if([action isEqualToString:@"openPanel"]){PVOpenPanelRequest();}
+  else if([action isEqualToString:@"stopPair"]){if([PVWindow.rootViewController respondsToSelector:@selector(stopPair)])[(PVSplitController *)PVWindow.rootViewController stopPair];}
+  else if([action isEqualToString:@"respring"]){system("killall -9 SpringBoard");}
+ });
+}
+
+static void PVRegisterDarwinActions(void) {
+ static dispatch_once_t once;dispatch_once(&once,^{
+  CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,PVDarwinAction,CFSTR("com.minis.pv.rebuild/openPanel"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+  CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,PVDarwinAction,CFSTR("com.minis.pv.rebuild/stopPair"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+  CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,PVDarwinAction,CFSTR("com.minis.pv.rebuild/respring"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+  PVLog(@"darwin-actions-registered");
+ });
+}
+
 %hook _UISceneLayerHostContainerView
 - (void)_adjustHostViewFrameAlignment:(UIView *)host {
  PVNoteSceneHostAlign((UIView *)self,host);
@@ -438,7 +468,12 @@ static void PVNoteSceneHostAlign(UIView *container,UIView *host) {
 %ctor {
  @autoreleasepool {
   if([NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]){
-   PVLog(@"constructor-loaded-apple-arm64e");
+   PVLog(@"v012-constructor-loaded");
+   PVRegisterDarwinActions();
+   {
+    NSUserDefaults *pvprefs=[[NSUserDefaults alloc] initWithSuiteName:@"com.minis.pv.rebuild"];
+    if([pvprefs objectForKey:@"enabled"]&&![pvprefs boolForKey:@"enabled"]){PVLog(@"v012-disabled-by-prefs");return;}
+   }
    PVLog(@"r529-native-edges-and-scene-state-loaded");
    PVLog(@"r530-primary-window-scene-selection-loaded");
    PVLog(@"r558-scene-presentation-orientation-loaded version=0.1.0-67+roothide1 scene-geometry-disabled");
