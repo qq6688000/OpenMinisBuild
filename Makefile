@@ -14,3 +14,5 @@ include $(THEOS_MAKE_PATH)/tweak.mk
 
 after-stage::
 	python3 "$(CURDIR)/fix_roothide.py" "$(THEOS_STAGING_DIR)"
+
+include $(THEOS_MAKE_PATH)/aggregate.mk
