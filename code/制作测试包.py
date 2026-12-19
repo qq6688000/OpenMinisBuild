@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, plistlib, shutil, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-版本 = "1.9.0-iphone-test5"
+版本 = "1.9.0-iphone-test6"
 包名 = "com.besiktasliseba.macstatusbaranddock.iphone.test"
 补丁 = {
     "MacStatusBar.dylib": {"arm64e": (0x4C68, bytes.fromhex("1a008052"), bytes.fromhex("3a008052")),
@@ -196,7 +196,7 @@ def main() -> None:
         if 探针.exists():
             (stage / "var/jb/Library/MobileSubstrate/DynamicLibraries/probe.dylib").write_bytes(探针.read_bytes())
             (stage / "var/jb/Library/MobileSubstrate/DynamicLibraries/probe.plist").write_text(
-                '{ Filter = { Bundles = ( "com.apple.springboard" ); }; }\n', encoding="utf-8")
+                '{ Filter = { Bundles = ( "com.apple.springboard", "com.apple.Preferences" ); }; }\n', encoding="utf-8")
         patch_log = []
         dyn = stage / "var/jb/Library/MobileSubstrate/DynamicLibraries"
         for name, rules in 补丁.items():
