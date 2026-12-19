@@ -1,6 +1,6 @@
 workflows:
-  macstatusbar-iphone-test7-code3:
-    name: MacStatusBarAndDock iPhone test7 iPhone 状态栏探针包 v3
+  twinsplit-code3:
+    name: TwinSplit 双子分屏 iPhone 双切片
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -9,70 +9,63 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: macstatusbar-iphone-test7-20261219
+        - pattern: twinsplit-v020-20261220
           include: true
           source: true
     scripts:
-      - name: 准备打包工具
+      - name: 准备工具
         script: |
           set -euo pipefail
-          mkdir -p dist
-          xcodebuild -version | tee dist/苹果编译器版本.txt
+          mkdir -p dist packages
+          xcodebuild -version | tee dist/编译器版本.txt
           brew install dpkg ldid ripgrep
-      - name: 编译只读探针
+
+      - name: 编译 arm64 与 arm64e
         script: |
           set -euo pipefail
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=16.0 -isysroot "$SDK" \
-            -fobjc-arc -O2 -Wall -dynamiclib -framework Foundation -framework UIKit \
-            -o /tmp/probe-arm64.dylib code/探针.m
-          xcrun --sdk iphoneos clang -arch arm64e -mios-version-min=16.0 -isysroot "$SDK" \
-            -fobjc-arc -O2 -Wall -dynamiclib -framework Foundation -framework UIKit \
-            -o /tmp/probe-arm64e.dylib code/探针.m
-          lipo -create /tmp/probe-arm64.dylib /tmp/probe-arm64e.dylib -output code/probe.dylib
-          ldid -S code/probe.dylib
-          file code/probe.dylib
-      - name: 制作 RootHide 最小测试包
+          SRCS="code/Tweak.m code/TSLog.m code/TSSceneBridge.m code/TSPane.m code/TSSplitManager.m code/TSUI.m code/TSProbe.m"
+          for A in arm64 arm64e; do
+            echo "== 编译 $A"
+            xcrun --sdk iphoneos clang -arch $A -mios-version-min=16.0 -isysroot "$SDK" \
+              -fobjc-arc -O2 -Wall -Wno-unused-parameter -Wno-deprecated-declarations \
+              -dynamiclib -framework UIKit -framework Foundation -framework QuartzCore \
+              -framework CoreGraphics -lobjc \
+              -o /tmp/TwinSplit-$A.dylib $SRCS
+          done
+          lipo -create /tmp/TwinSplit-arm64.dylib /tmp/TwinSplit-arm64e.dylib -output code/TwinSplit.dylib
+          ldid -S code/TwinSplit.dylib
+          lipo -info code/TwinSplit.dylib | tee dist/架构.txt
+          python3 -c "
+import struct
+d=open('code/TwinSplit.dylib','rb').read()
+n=struct.unpack('>I',d[4:8])[0]
+for i in range(n):
+    ct,cs,off,size,al=struct.unpack('>5I',d[8+20*i:28+20*i])
+    print('slice %d cpu=%#x sub=%#x size=%d'%(i,ct,cs,size))
+" | tee dist/切片.txt
+
+      - name: 红线检查
         script: |
           set -euo pipefail
-          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test7.deb
-      - name: 三向验包与架构检查
+          if strings code/TwinSplit.dylib | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then
+            echo '!! 命中禁止的 first-responder selector' >&2
+            exit 1
+          fi
+          echo 'first-responder selector = 0'
+
+      - name: 打包 deb
         script: |
           set -euo pipefail
-          mkdir -p dist
-          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test7.deb
-          test -f "$DEB"
-          dpkg-deb -I "$DEB" > dist/包信息.txt
-          dpkg-deb -c "$DEB" > dist/包文件清单.txt
-          dpkg-deb -f "$DEB" > dist/包字段.txt
-          test "$(dpkg-deb -f "$DEB" Package)" = 'com.besiktasliseba.macstatusbaranddock.iphone.test'
-          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test7'
+          python3 code/制作分屏包.py code/TwinSplit.dylib 0.2.0-1+roothide1 \
+            packages/com.minis.twinsplit_0.2.0-1+roothide1_iphoneos-arm64e.deb
+          DEB=$(ls packages/*.deb)
+          dpkg-deb -I "$DEB" | tee dist/包信息.txt
+          dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
           test "$(dpkg-deb -f "$DEB" Architecture)" = 'iphoneos-arm64e'
-          VERIFY_DIR=$(mktemp -d)
-          dpkg-deb -x "$DEB" "$VERIFY_DIR"
-          for M in "$VERIFY_DIR/var/jb/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib" "$VERIFY_DIR/var/jb/Library/MobileSubstrate/DynamicLibraries/MacDock.dylib" "$VERIFY_DIR/var/jb/usr/lib/MacStatusBarAndDock/MacStatusBarCore.dylib" "$VERIFY_DIR/var/jb/usr/lib/MacStatusBarAndDock/DockMagnification.dylib"; do
-            test -f "$M"
-            if strings "$M" | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then
-              echo '禁止的 first-responder selector' >&2; exit 1
-            fi
-          done
-          for P in "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/MacStatusBarPrefs.plist" "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/DockMagnificationPrefs.plist"; do
-            test -f "$P"
-            plutil -lint "$P"
-          done
-          for P in "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/MacStatusBarPrefs.plist" "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/DockMagnificationPrefs.plist"; do
-            plutil -extract entry.bundle raw -o - "$P" | rg -q '^(MacStatusBarPrefs|DockMagnificationPrefs)$'
-          done
-          for B in "$VERIFY_DIR/var/jb/Library/PreferenceBundles/MacStatusBarPrefs.bundle" "$VERIFY_DIR/var/jb/Library/PreferenceBundles/DockMagnificationPrefs.bundle"; do
-            test "$(stat -f %Lp "$B/$(basename "$B" .bundle)")" = '755'
-          done
-          for B in "$VERIFY_DIR/var/jb/Library/PreferenceBundles/MacStatusBarPrefs.bundle" "$VERIFY_DIR/var/jb/Library/PreferenceBundles/DockMagnificationPrefs.bundle"; do
-            for I in icon.png icon@2x.png icon@3x.png; do test -f "$B/$I"; done
-            plutil -p "$B/Info.plist" | rg 'CFBundleIconFile|CFBundleIconFiles'
-          done
-          python3 code/校验测试包.py "$DEB" dist/构建验收.json
-          sha256sum "$DEB" | tee dist/SHA256SUMS
           cp "$DEB" dist/
+          sha256sum dist/*.deb | tee dist/SHA256SUMS
+
     artifacts:
       - packages/*.deb
       - dist/**
