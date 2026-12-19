@@ -80,8 +80,8 @@ static void 采集(void) {
 __attribute__((constructor)) static void 探针入口(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         @try { 采集(); } @catch (NSException *异常) {
-            [NSString stringWithFormat:@"探针异常 %@\n", 异常.reason]
-                writeToFile:探针路径 atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+            NSString *异常文本 = [NSString stringWithFormat:@"探针异常 %@\n", 异常.reason];
+            [异常文本 writeToFile:探针路径 atomically:YES encoding:NSUTF8StringEncoding error:NULL];
         }
     });
 }
