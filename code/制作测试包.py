@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, plistlib, shutil, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-版本 = "1.9.0-iphone-test4"
+版本 = "1.9.0-iphone-test5"
 包名 = "com.besiktasliseba.macstatusbaranddock.iphone.test"
 补丁 = {
     "MacStatusBar.dylib": {"arm64e": (0x4C68, bytes.fromhex("1a008052"), bytes.fromhex("3a008052")),
@@ -191,6 +191,12 @@ def main() -> None:
         # iPhone 移植：把状态栏核心强行注入 SpringBoard（原包只注入 iPad 的 pointeruid/dasd）
         (stage / "var/jb/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.plist").write_text(
             '{ Filter = { Bundles = ( "com.apple.springboard", "com.apple.UIKit" ); Executables = ( "pointeruid", "dasd" ); }; }\n', encoding="utf-8")
+        # 可选：只读探针（云构建先编译，再打进包）
+        探针 = Path(__file__).resolve().parent / "probe.dylib"
+        if 探针.exists():
+            (stage / "var/jb/Library/MobileSubstrate/DynamicLibraries/probe.dylib").write_bytes(探针.read_bytes())
+            (stage / "var/jb/Library/MobileSubstrate/DynamicLibraries/probe.plist").write_text(
+                '{ Filter = { Bundles = ( "com.apple.springboard" ); }; }\n', encoding="utf-8")
         patch_log = []
         dyn = stage / "var/jb/Library/MobileSubstrate/DynamicLibraries"
         for name, rules in 补丁.items():
