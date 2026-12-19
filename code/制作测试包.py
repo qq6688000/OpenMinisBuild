@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, plistlib, shutil, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-版本 = "1.9.0-iphone-test6"
+版本 = "1.9.0-iphone-test7"
 包名 = "com.besiktasliseba.macstatusbaranddock.iphone.test"
 补丁 = {
     "MacStatusBar.dylib": {"arm64e": (0x4C68, bytes.fromhex("1a008052"), bytes.fromhex("3a008052")),
