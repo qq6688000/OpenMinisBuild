@@ -1,6 +1,6 @@
 workflows:
-  macstatusbar-iphone-test6-code3:
-    name: MacStatusBarAndDock iPhone test6 iPhone 状态栏探针包 v2
+  macstatusbar-iphone-test7-code3:
+    name: MacStatusBarAndDock iPhone test7 iPhone 状态栏探针包 v3
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -9,7 +9,7 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: macstatusbar-iphone-test6-20261219
+        - pattern: macstatusbar-iphone-test7-20261219
           include: true
           source: true
     scripts:
@@ -35,18 +35,18 @@ workflows:
       - name: 制作 RootHide 最小测试包
         script: |
           set -euo pipefail
-          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test6.deb
+          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test7.deb
       - name: 三向验包与架构检查
         script: |
           set -euo pipefail
           mkdir -p dist
-          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test6.deb
+          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test7.deb
           test -f "$DEB"
           dpkg-deb -I "$DEB" > dist/包信息.txt
           dpkg-deb -c "$DEB" > dist/包文件清单.txt
           dpkg-deb -f "$DEB" > dist/包字段.txt
           test "$(dpkg-deb -f "$DEB" Package)" = 'com.besiktasliseba.macstatusbaranddock.iphone.test'
-          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test6'
+          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test7'
           test "$(dpkg-deb -f "$DEB" Architecture)" = 'iphoneos-arm64e'
           VERIFY_DIR=$(mktemp -d)
           dpkg-deb -x "$DEB" "$VERIFY_DIR"
