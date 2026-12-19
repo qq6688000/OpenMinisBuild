@@ -1,0 +1,51 @@
+workflows:
+  macstatusbar-iphone-test1-code2:
+    name: MacStatusBarAndDock iPhone 最小验证包
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: 16.4
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: macstatusbar-iphone-test1-20261219
+          include: true
+          source: true
+    scripts:
+      - name: 准备打包工具
+        script: |
+          set -euo pipefail
+          mkdir -p dist
+          xcodebuild -version | tee dist/苹果编译器版本.txt
+          brew install dpkg ldid ripgrep
+      - name: 制作 RootHide 最小测试包
+        script: |
+          set -euo pipefail
+          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test1.deb
+      - name: 三向验包与架构检查
+        script: |
+          set -euo pipefail
+          mkdir -p dist
+          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test1.deb
+          test -f "$DEB"
+          dpkg-deb -I "$DEB" > dist/包信息.txt
+          dpkg-deb -c "$DEB" > dist/包文件清单.txt
+          dpkg-deb -f "$DEB" > dist/包字段.txt
+          test "$(dpkg-deb -f "$DEB" Package)" = 'com.besiktasliseba.macstatusbaranddock.iphone.test'
+          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test1'
+          test "$(dpkg-deb -f "$DEB" Architecture)" = 'iphoneos-arm64e'
+          VERIFY_DIR=$(mktemp -d)
+          dpkg-deb -x "$DEB" "$VERIFY_DIR"
+          for M in "$VERIFY_DIR/var/jb/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib" "$VERIFY_DIR/var/jb/Library/MobileSubstrate/DynamicLibraries/MacDock.dylib" "$VERIFY_DIR/var/jb/usr/lib/MacStatusBarAndDock/MacStatusBarCore.dylib" "$VERIFY_DIR/var/jb/usr/lib/MacStatusBarAndDock/DockMagnification.dylib"; do
+            test -f "$M"
+            if strings "$M" | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then
+              echo '禁止的 first-responder selector' >&2; exit 1
+            fi
+          done
+          python3 code/校验测试包.py "$DEB" dist/构建验收.json
+          sha256sum "$DEB" | tee dist/SHA256SUMS
+          cp "$DEB" dist/
+    artifacts:
+      - packages/*.deb
+      - dist/**
