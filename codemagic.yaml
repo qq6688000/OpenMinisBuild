@@ -1,6 +1,6 @@
 workflows:
-  macstatusbar-iphone-test4-code3:
-    name: MacStatusBarAndDock iPhone test4 SpringBoard 注入验证包
+  macstatusbar-iphone-test5-code3:
+    name: MacStatusBarAndDock iPhone test5 iPhone 状态栏探针包
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -9,7 +9,7 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: macstatusbar-iphone-test4-20261219
+        - pattern: macstatusbar-iphone-test5-20261219
           include: true
           source: true
     scripts:
@@ -19,21 +19,30 @@ workflows:
           mkdir -p dist
           xcodebuild -version | tee dist/苹果编译器版本.txt
           brew install dpkg ldid ripgrep
+      - name: 编译只读探针
+        script: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 -isysroot "$SDK" \
+            -fobjc-arc -O2 -Wall -dynamiclib -framework Foundation -framework UIKit \
+            -o code/probe.dylib code/探针.m
+          ldid -S code/probe.dylib
+          file code/probe.dylib
       - name: 制作 RootHide 最小测试包
         script: |
           set -euo pipefail
-          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test4.deb
+          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test5.deb
       - name: 三向验包与架构检查
         script: |
           set -euo pipefail
           mkdir -p dist
-          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test4.deb
+          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test5.deb
           test -f "$DEB"
           dpkg-deb -I "$DEB" > dist/包信息.txt
           dpkg-deb -c "$DEB" > dist/包文件清单.txt
           dpkg-deb -f "$DEB" > dist/包字段.txt
           test "$(dpkg-deb -f "$DEB" Package)" = 'com.besiktasliseba.macstatusbaranddock.iphone.test'
-          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test4'
+          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test5'
           test "$(dpkg-deb -f "$DEB" Architecture)" = 'iphoneos-arm64e'
           VERIFY_DIR=$(mktemp -d)
           dpkg-deb -x "$DEB" "$VERIFY_DIR"
