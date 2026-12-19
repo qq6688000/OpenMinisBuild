@@ -1,6 +1,6 @@
 workflows:
-  macstatusbar-iphone-test1-code2:
-    name: MacStatusBarAndDock iPhone 最小验证包
+  macstatusbar-iphone-test2-code3:
+    name: MacStatusBarAndDock iPhone 面板修复验证包
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -9,7 +9,7 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: macstatusbar-iphone-test1-20261219
+        - pattern: macstatusbar-iphone-test2-20261219
           include: true
           source: true
     scripts:
@@ -22,18 +22,18 @@ workflows:
       - name: 制作 RootHide 最小测试包
         script: |
           set -euo pipefail
-          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test1.deb
+          python3 code/制作测试包.py 输入包.deb packages/MacStatusBarAndDock-1.9.0-iphone-test2.deb
       - name: 三向验包与架构检查
         script: |
           set -euo pipefail
           mkdir -p dist
-          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test1.deb
+          DEB=packages/MacStatusBarAndDock-1.9.0-iphone-test2.deb
           test -f "$DEB"
           dpkg-deb -I "$DEB" > dist/包信息.txt
           dpkg-deb -c "$DEB" > dist/包文件清单.txt
           dpkg-deb -f "$DEB" > dist/包字段.txt
           test "$(dpkg-deb -f "$DEB" Package)" = 'com.besiktasliseba.macstatusbaranddock.iphone.test'
-          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test1'
+          test "$(dpkg-deb -f "$DEB" Version)" = '1.9.0-iphone-test2'
           test "$(dpkg-deb -f "$DEB" Architecture)" = 'iphoneos-arm64e'
           VERIFY_DIR=$(mktemp -d)
           dpkg-deb -x "$DEB" "$VERIFY_DIR"
@@ -42,6 +42,14 @@ workflows:
             if strings "$M" | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then
               echo '禁止的 first-responder selector' >&2; exit 1
             fi
+          done
+          for P in "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/MacStatusBarPrefs.plist" "$VERIFY_DIR/var/jb/Library/PreferenceLoader/Preferences/DockMagnificationPrefs.plist"; do
+            test -f "$P"
+            plutil -lint "$P"
+          done
+          for B in "$VERIFY_DIR/var/jb/Library/PreferenceBundles/MacStatusBarPrefs.bundle" "$VERIFY_DIR/var/jb/Library/PreferenceBundles/DockMagnificationPrefs.bundle"; do
+            for I in icon.png icon@2x.png icon@3x.png; do test -f "$B/$I"; done
+            plutil -p "$B/Info.plist" | rg 'CFBundleIconFile|CFBundleIconFiles'
           done
           python3 code/校验测试包.py "$DEB" dist/构建验收.json
           sha256sum "$DEB" | tee dist/SHA256SUMS

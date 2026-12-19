@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """从原始 Rootful 包制作 RootHide iPhone 最小验证包。"""
 from __future__ import annotations
-import argparse, hashlib, json, os, shutil, struct, subprocess, tempfile
+import argparse, hashlib, json, os, plistlib, shutil, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-版本 = "1.9.0-iphone-test1"
+版本 = "1.9.0-iphone-test2"
 包名 = "com.besiktasliseba.macstatusbaranddock.iphone.test"
 补丁 = {
     "MacStatusBar.dylib": {"arm64e": (0x4C68, bytes.fromhex("1a008052"), bytes.fromhex("3a008052")),
@@ -107,7 +107,7 @@ Architecture: iphoneos-arm64e
 Maintainer: Local Test Build
 Section: Tweaks
 Priority: optional
-Depends: firmware (>= 15.0), mobilesubstrate | org.coolstar.libhooker | ellekit
+Depends: firmware (>= 15.0), mobilesubstrate | org.coolstar.libhooker | ellekit, preferenceloader
 Description: iPhone minimum validation build for MacStatusBar&Dock.
  This package only enables the base status bar core and Dock magnification.
 """, encoding="utf-8")
@@ -126,6 +126,44 @@ exit 0
 """, encoding="utf-8")
     for name in ("postinst", "prerm", "postrm"):
         (control / name).chmod(0o755)
+
+
+
+def 写PNG图标(path: Path, size: int) -> None:
+    raw = bytearray()
+    for y in range(size):
+        raw.append(0)
+        for x in range(size):
+            edge = min(x, y, size - 1 - x, size - 1 - y) < max(2, size // 30)
+            dock = size * 3 // 5 <= y <= size * 4 // 5 and size // 5 <= x <= size * 4 // 5
+            raw.extend((24, 108, 220, 255) if edge else ((245, 248, 255, 255) if dock else (55, 145, 240, 255)))
+    def chunk(kind: bytes, payload: bytes) -> bytes:
+        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff)
+    png = b"\\x89PNG\\r\\n\\x1a\\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
+def 写面板资源(stage: Path) -> None:
+    pref = stage / "var/jb/Library/PreferenceLoader/Preferences"
+    pref.mkdir(parents=True, exist_ok=True)
+    entries = {
+        "MacStatusBarPrefs.plist": ("MacStatusBarPrefs.bundle", "MSBRootListController", "Mac状态栏"),
+        "DockMagnificationPrefs.plist": ("DockMagnificationPrefs.bundle", "DMRootListController", "程序坞放大"),
+    }
+    for filename, (bundle, detail, label) in entries.items():
+        (pref / filename).write_text("""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>entry</key><dict><key>bundle</key><string>%s</string><key>cell</key><string>PSLinkCell</string><key>detail</key><string>%s</string><key>icon</key><string>icon.png</string><key>isController</key><true/><key>label</key><string>%s</string></dict></dict></plist>
+""" % (bundle, detail, label), encoding="utf-8")
+    for bundle in ("MacStatusBarPrefs.bundle", "DockMagnificationPrefs.bundle"):
+        b = stage / "var/jb/Library/PreferenceBundles" / bundle
+        for filename, size in (("icon.png", 60), ("icon@2x.png", 120), ("icon@3x.png", 180)):
+            写PNG图标(b / filename, size)
+        info = b / "Info.plist"
+        obj = plistlib.loads(info.read_bytes())
+        obj["CFBundleIconFile"] = "icon.png"
+        obj["CFBundleIconFiles"] = ["icon.png", "icon@2x.png", "icon@3x.png"]
+        info.write_bytes(plistlib.dumps(obj, fmt=plistlib.FMT_XML, sort_keys=False))
 
 
 def main() -> None:
@@ -148,6 +186,7 @@ def main() -> None:
                 dst.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dst)
         写控制文件(control)
         shutil.copytree(control, stage / "DEBIAN")
+        写面板资源(stage)
         patch_log = []
         dyn = stage / "var/jb/Library/MobileSubstrate/DynamicLibraries"
         for name, rules in 补丁.items():
