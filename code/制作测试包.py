@@ -158,8 +158,9 @@ def main() -> None:
         if not args.跳过签名:
             if shutil.which("ldid") is None:
                 raise RuntimeError("缺少ldid，云构建环境必须先安装它")
-            for name in ("MacStatusBar.dylib", "MacDock.dylib"):
-                sh("ldid", "-S", str(dyn / name))
+            for name in ("MacStatusBar.dylib", "MacDock.dylib", "MacStatusBarCore.dylib", "DockMagnification.dylib"):
+                sign_path = dyn / name if name in ("MacStatusBar.dylib", "MacDock.dylib") else stage / "var/jb/usr/lib/MacStatusBarAndDock" / name
+                sh("ldid", "-S", str(sign_path))
         (stage / "var/jb/苹果状态栏测试补丁记录.json").write_text(json.dumps({"版本": 版本, "补丁": patch_log, "范围": "仅基础状态栏核心与DockMagnification", "设备运行验证": False}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         args.输出包.parent.mkdir(parents=True, exist_ok=True)
         if args.输出包.exists(): args.输出包.unlink()
