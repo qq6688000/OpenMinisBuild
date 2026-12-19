@@ -14,10 +14,27 @@ static NSArray<NSString *> *输出路径(void) {
     ];
 }
 
+// 第四通道：直接写进 iSH 的 rootfs（Minis 沙盒容器内），这样助手不用挂载也能读到。
+static void 写共享副本(NSString *文本) {
+    NSFileManager *文件管理器 = [NSFileManager defaultManager];
+    NSString *根 = @"/private/var/mobile/Containers/Data/Application";
+    NSArray<NSString *> *容器们 = [文件管理器 contentsOfDirectoryAtPath:根 error:NULL];
+    for (NSString *容器 in 容器们) {
+        NSString *目标目录 = [根 stringByAppendingPathComponent:容器];
+        目标目录 = [目标目录 stringByAppendingPathComponent:@"Documents/alpine-rootfs/data/var/minis/attachments"];
+        BOOL 是目录 = NO;
+        if ([文件管理器 fileExistsAtPath:目标目录 isDirectory:&是目录] && 是目录) {
+            [文本 writeToFile:[目标目录 stringByAppendingPathComponent:@"探针结果.txt"]
+                   atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+        }
+    }
+}
+
 static void 写出(NSString *文本) {
     for (NSString *路径 in 输出路径()) {
         [文本 writeToFile:路径 atomically:YES encoding:NSUTF8StringEncoding error:NULL];
     }
+    写共享副本(文本);
 }
 
 static NSArray<NSString *> *按前缀找类(NSString *prefix) {
