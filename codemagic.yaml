@@ -36,14 +36,7 @@ workflows:
           lipo -create /tmp/TwinSplit-arm64.dylib /tmp/TwinSplit-arm64e.dylib -output code/TwinSplit.dylib
           ldid -S code/TwinSplit.dylib
           lipo -info code/TwinSplit.dylib | tee dist/架构.txt
-          python3 -c "
-import struct
-d=open('code/TwinSplit.dylib','rb').read()
-n=struct.unpack('>I',d[4:8])[0]
-for i in range(n):
-    ct,cs,off,size,al=struct.unpack('>5I',d[8+20*i:28+20*i])
-    print('slice %d cpu=%#x sub=%#x size=%d'%(i,ct,cs,size))
-" | tee dist/切片.txt
+          python3 code/切片检查.py code/TwinSplit.dylib | tee dist/切片.txt
 
       - name: 红线检查
         script: |
