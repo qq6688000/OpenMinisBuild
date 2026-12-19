@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, os, plistlib, shutil, struct, subprocess, tempfile, zlib
 from pathlib import Path
 
-版本 = "1.9.0-iphone-test2"
+版本 = "1.9.0-iphone-test3"
 包名 = "com.besiktasliseba.macstatusbaranddock.iphone.test"
 补丁 = {
     "MacStatusBar.dylib": {"arm64e": (0x4C68, bytes.fromhex("1a008052"), bytes.fromhex("3a008052")),
@@ -116,6 +116,7 @@ set -e
 JB=/var/jb
 mkdir -p "$JB/Library/MobileSubstrate/DynamicLibraries" "$JB/usr/lib/MacStatusBarAndDock"
 chmod 755 "$JB/Library/MobileSubstrate/DynamicLibraries" "$JB/usr/lib/MacStatusBarAndDock" 2>/dev/null || true
+chmod 755 "$JB/Library/PreferenceBundles/MacStatusBarPrefs.bundle/MacStatusBarPrefs" "$JB/Library/PreferenceBundles/DockMagnificationPrefs.bundle/DockMagnificationPrefs" "$JB/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib" "$JB/Library/MobileSubstrate/DynamicLibraries/MacDock.dylib" 2>/dev/null || true
 exit 0
 """, encoding="utf-8")
     (control / "prerm").write_text("""#!/bin/sh
@@ -147,8 +148,8 @@ def 写面板资源(stage: Path) -> None:
     pref = stage / "var/jb/Library/PreferenceLoader/Preferences"
     pref.mkdir(parents=True, exist_ok=True)
     entries = {
-        "MacStatusBarPrefs.plist": ("MacStatusBarPrefs.bundle", "MSBRootListController", "Mac状态栏"),
-        "DockMagnificationPrefs.plist": ("DockMagnificationPrefs.bundle", "DMRootListController", "程序坞放大"),
+        "MacStatusBarPrefs.plist": ("MacStatusBarPrefs", "MSBRootListController", "Mac状态栏"),
+        "DockMagnificationPrefs.plist": ("DockMagnificationPrefs", "DMRootListController", "程序坞放大"),
     }
     for filename, (bundle, detail, label) in entries.items():
         (pref / filename).write_text("""<?xml version="1.0" encoding="UTF-8"?>
