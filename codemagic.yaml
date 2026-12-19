@@ -23,7 +23,7 @@ workflows:
         script: |
           set -euo pipefail
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos clang -target arm64-apple-ios16.0 -isysroot "$SDK" \
+          xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=16.0 -isysroot "$SDK" \
             -fobjc-arc -O2 -Wall -dynamiclib -framework Foundation -framework UIKit \
             -o code/probe.dylib code/探针.m
           ldid -S code/probe.dylib
