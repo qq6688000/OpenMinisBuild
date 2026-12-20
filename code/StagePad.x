@@ -987,11 +987,27 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     return out;
 }
 
-// ---- Top/bottom divider (own draggable handle) ----
+// ---- Top/bottom divider (draggable handle) ----
 static __weak id gTPLastSwitcherVC = nil;
 static UIView *gTPDividerView = nil;
 static BOOL gTPDividerDragging = NO;
 static NSTimeInterval gTPLastSplitStamp = 0;
+static int gTPDividerRelayoutLogCount = 0;
+
+static id TPSwitcherVCFor(id owner) {
+    id vc = owner;
+    if (![vc isKindOfClass:[UIViewController class]]) {
+        @try {
+            if ([vc respondsToSelector:NSSelectorFromString(@"switcherViewController")]) {
+                vc = ((id (*)(id, SEL))objc_msgSend)(vc, NSSelectorFromString(@"switcherViewController"));
+            }
+            if (![vc isKindOfClass:[UIViewController class]] && [vc respondsToSelector:NSSelectorFromString(@"contentViewController")]) {
+                vc = ((id (*)(id, SEL))objc_msgSend)(vc, NSSelectorFromString(@"contentViewController"));
+            }
+        } @catch (__unused NSException *e) {}
+    }
+    return [vc isKindOfClass:[UIViewController class]] ? vc : nil;
+}
 
 @class TPDividerTarget;
 
@@ -1005,6 +1021,42 @@ static NSTimeInterval gTPLastSplitStamp = 0;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ t = [TPDividerTarget new]; });
     return t;
+}
+static void TPDividerPlaceInHost(UIView *host) {
+    if (!host || !gTPDividerView) return;
+    CGFloat W = host.bounds.size.width;
+    CGFloat H = host.bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return;
+    CGFloat gap = 8.0;
+    CGFloat totalH = H - gap;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
+    gTPDividerView.center = CGPointMake(W / 2.0, totalH * ratio + gap / 2.0);
+}
+static void TPDividerTriggerRelayout(void) {
+    id vc = gTPLastSwitcherVC;
+    if (!vc) {
+        UIResponder *r = [gTPDividerView isKindOfClass:[UIResponder class]] ? (UIResponder *)gTPDividerView : nil;
+        while (r && ![r isKindOfClass:[UIViewController class]]) r = r.nextResponder;
+        if ([r isKindOfClass:[UIViewController class]]) vc = r;
+    }
+    BOOL fired = NO;
+    if (vc) {
+        SEL sel = NSSelectorFromString(@"_updateLayoutWithCompletion:");
+        if ([vc respondsToSelector:sel]) {
+            @try { ((void (*)(id, SEL, id))objc_msgSend)(vc, sel, nil); fired = YES; } @catch (__unused NSException *e) {}
+        }
+        if ([vc isKindOfClass:[UIViewController class]]) {
+            UIView *vv = ((UIViewController *)vc).view;
+            @try { [vv setNeedsLayout]; } @catch (__unused NSException *e) {}
+            @try { [vv layoutIfNeeded]; } @catch (__unused NSException *e) {}
+        }
+    }
+    if (gTPDividerRelayoutLogCount < 12) {
+        gTPDividerRelayoutLogCount++;
+        StagePadLog(@"topBottom divider relayout fired=%d vc=%@ ratio=%.3f", fired, vc ? NSStringFromClass([vc class]) : @"nil", gTPTopBottomRatio);
+    }
 }
 - (void)handlePan:(UIPanGestureRecognizer *)g {
     UIView *v = g.view;
@@ -1025,47 +1077,39 @@ static NSTimeInterval gTPLastSplitStamp = 0;
     if (r < 0.10) r = 0.10;
     if (r > 0.90) r = 0.90;
     gTPTopBottomRatio = r;
-    // reposition divider immediately
-    v.center = CGPointMake(host.bounds.size.width / 2.0, (H - gap) * r + gap / 2.0);
+    TPDividerPlaceInHost(host);
     if (g.state == UIGestureRecognizerStateEnded || g.state == UIGestureRecognizerStateCancelled) {
         gTPDividerDragging = NO;
         [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
         StagePadLog(@"topBottom divider drag end ratio=%.3f", r);
     }
-    // ask switcher VC to relayout with the new ratio
-    id vc = gTPLastSwitcherVC;
-    if (vc) {
-        SEL sel = NSSelectorFromString(@"_updateLayoutWithCompletion:");
-        if ([vc respondsToSelector:sel]) {
-            @try { ((void (*)(id, SEL, id))objc_msgSend)(vc, sel, nil); } @catch (__unused NSException *e) {}
-        }
-        @try { [vc setNeedsLayout]; } @catch (__unused NSException *e) {}
-    }
-    [host.superview setNeedsLayout];
-    [host setNeedsLayout];
+    TPDividerTriggerRelayout();
 }
 @end
 
 static UIView *TPDividerHostFor(id owner) {
     if (!owner) return nil;
-    id vc = nil;
     @try {
-        if ([owner respondsToSelector:NSSelectorFromString(@"switcherViewController")]) {
-            vc = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"switcherViewController"));
-        }
-        if (![vc isKindOfClass:[UIViewController class]] &&
-            [owner respondsToSelector:NSSelectorFromString(@"contentViewController")]) {
-            vc = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"contentViewController"));
+        id svc = TPSwitcherVCFor(owner);
+        if (svc) {
+            UIView *v = ((UIViewController *)svc).view;
+            if (v) return v;
         }
     } @catch (__unused NSException *e) {}
-    if ([vc isKindOfClass:[UIViewController class]]) {
-        UIView *v = ((UIViewController *)vc).view;
-        if (v) return v;
-    }
+    @try {
+        if ([owner respondsToSelector:NSSelectorFromString(@"contentView")]) {
+            id cv = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"contentView"));
+            if ([cv isKindOfClass:[UIView class]]) return (UIView *)cv;
+        }
+    } @catch (__unused NSException *e) {}
     @try {
         if ([owner respondsToSelector:NSSelectorFromString(@"switcherWindow")]) {
             id w = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"switcherWindow"));
-            if ([w isKindOfClass:[UIWindow class]]) return ((UIWindow *)w);
+            if ([w isKindOfClass:[UIWindow class]]) {
+                UIWindow *win = (UIWindow *)w;
+                if (win.rootViewController.view) return win.rootViewController.view;
+                return win;
+            }
         }
     } @catch (__unused NSException *e) {}
     if ([owner isKindOfClass:[UIViewController class]]) return ((UIViewController *)owner).view;
@@ -1081,38 +1125,40 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
         dispatch_async(dispatch_get_main_queue(), ^{ TPUpdateDivider(wvc, bounds); });
         return;
     }
+    id svc = TPSwitcherVCFor(vc);
+    if (svc) gTPLastSwitcherVC = svc;
     UIView *host = TPDividerHostFor(vc);
     if (!host) {
         static int hostFailLogs = 0;
         if (hostFailLogs < 6) { hostFailLogs++; StagePadLog(@"topBottom divider host missing owner=%@", NSStringFromClass([vc class])); }
         return;
     }
-    gTPLastSwitcherVC = ([vc isKindOfClass:[UIViewController class]]) ? vc : nil;
     gTPLastSplitStamp = [NSProcessInfo processInfo].systemUptime;
     CGFloat W = host.bounds.size.width > 0 ? host.bounds.size.width : bounds.size.width;
     CGFloat H = host.bounds.size.height > 0 ? host.bounds.size.height : bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return;
-    CGFloat gap = 8.0;
-    CGFloat totalH = H - gap;
-    CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
-    CGFloat seamY = totalH * ratio + gap / 2.0;
     if (!gTPDividerView) {
         UIView *d = [[UIView alloc] initWithFrame:CGRectZero];
-        d.backgroundColor = [UIColor colorWithWhite:0.15 alpha:0.55];
-        d.layer.cornerRadius = 5.0;
-        d.layer.borderWidth = 1.0;
-        d.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.6].CGColor;
+        d.backgroundColor = [UIColor clearColor];
         d.userInteractionEnabled = YES;
+        UIView *bar = [[UIView alloc] initWithFrame:CGRectZero];
+        bar.tag = 0x54504242;
+        bar.backgroundColor = [UIColor colorWithWhite:0.15 alpha:0.55];
+        bar.layer.cornerRadius = 5.0;
+        bar.layer.borderWidth = 1.0;
+        bar.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.6].CGColor;
+        bar.userInteractionEnabled = NO;
+        [d addSubview:bar];
         UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:[TPDividerTarget shared] action:@selector(handlePan:)];
         [d addGestureRecognizer:pan];
         gTPDividerView = d;
     }
     CGFloat dw = W * 0.42;
     if (dw < 80.0) dw = 80.0;
-    gTPDividerView.bounds = CGRectMake(0, 0, dw, 10.0);
-    gTPDividerView.center = CGPointMake(W / 2.0, seamY);
+    gTPDividerView.bounds = CGRectMake(0, 0, W, 26.0);
+    UIView *bar = [gTPDividerView viewWithTag:0x54504242];
+    if (bar) bar.frame = CGRectMake((W - dw) / 2.0, 8.0, dw, 10.0);
+    TPDividerPlaceInHost(host);
     if (gTPDividerView.superview != host) {
         [gTPDividerView removeFromSuperview];
         [host addSubview:gTPDividerView];
