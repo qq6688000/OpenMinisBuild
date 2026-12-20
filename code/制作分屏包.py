@@ -33,8 +33,10 @@ PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 POSTINST = """#!/bin/sh
-echo '[双子分屏] 已安装，重载 SpringBoard 生效'
-if command -v sbreload >/dev/null 2>&1; then sbreload; fi
+echo '[双子分屏] 安装完成，请按需手动注销。'
+exit 0
+"""
+POSTRM = """#!/bin/sh
 exit 0
 """
 
@@ -84,6 +86,7 @@ def member(name, data):
 def ctl_fn(t):
     add_bytes(t, "./control", CONTROL.encode())
     add_bytes(t, "./postinst", POSTINST.encode(), 0o755)
+    add_bytes(t, "./postrm", POSTRM.encode(), 0o755)
 
 
 def data_fn(t):
