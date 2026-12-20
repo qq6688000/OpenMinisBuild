@@ -57,24 +57,19 @@ static void ts_install_hooks(void) {
 __attribute__((constructor)) static void TwinSplitInit(void) {
     if (strcmp(getprogname(), "SpringBoard") != 0) return;
 
-    TSLog(@"=== TwinSplit %s loading ===", TS_VERSION);
-
-    if (TSIsDisabled()) {
-        TSLog(@"safe mode: disabled file present, skipping");
-        return;
-    }
-    if (!TSBootTick()) {
-        TSLog(@"safe mode: too many bad starts, disabling");
-        return;
-    }
-
-    @try { ts_install_hooks(); }
-    @catch (NSException *e) { TSLog(@"hook setup rejected %@", e.name); return; }
-    TSLog(@"hooks installed, scheduling UI");
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        @try { TSDumpAPISurface(); } @catch (NSException *e) { TSLog(@"probe exception %@", e.reason); }
-    });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        @try { TSInstallUI(); } @catch (NSException *e) { TSLog(@"UI setup rejected %@", e.name); }
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            @try {
+                TSLog(@"=== TwinSplit %s loading ===", TS_VERSION);
+                // 启动计数/停用标记的磁盘访问不占用 SpringBoard 主线程。
+                if (TSIsDisabled() || !TSBootTick()) {
+                    TSLog(@"safe mode: skipping activation"); return;
+                }
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    @try { ts_install_hooks(); TSInstallUI(); }
+                    @catch (NSException *e) { TSLog(@"setup rejected %@", e.name); }
+                });
+            } @catch (NSException *e) { TSLog(@"startup rejected %@", e.name); }
+        }
     });
 }
