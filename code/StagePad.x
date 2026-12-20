@@ -10,6 +10,7 @@
 #include <stdbool.h>
 #include <unistd.h>
 #include <dispatch/dispatch.h>
+#include <stdarg.h>
 
 // #define DEBUG_LOG_IDIOM
 #ifdef DEBUG_LOG_IDIOM
@@ -19,6 +20,24 @@
 #endif
 
 static TPPrefsObserver* pref;
+
+static void StagePadLog(NSString *fmt, ...) {
+    static dispatch_queue_t q;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ q = dispatch_queue_create("com.minis.stagepad.log", DISPATCH_QUEUE_SERIAL); });
+    va_list ap; va_start(ap, fmt);
+    NSString *msg = [[NSString alloc] initWithFormat:fmt arguments:ap];
+    va_end(ap);
+    NSString *line = [NSString stringWithFormat:@"[%@] %@\n", [NSDate date], msg];
+    dispatch_async(q, ^{
+        NSString *dir = @"/var/mobile/Library/StagePad";
+        [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *path = [dir stringByAppendingPathComponent:@"stages.log"];
+        NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:path];
+        if (!fh) { [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil]; fh = [NSFileHandle fileHandleForWritingAtPath:path]; }
+        if (fh) { [fh seekToEndOfFile]; [fh writeData:[line dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
+    });
+}
 
 typedef NS_ENUM(NSInteger, TPWindowingMode) {
     TPWindowingModeOff = 0,
@@ -293,6 +312,7 @@ static uint16_t forcePadIdiom = 0;
     if (!isControlCenterStageManagerEnabled()) {
         return %orig;
     }
+    StagePadLog(@"windowManagementStyle pref.mode=%ld topBottom=%d", (long)pref.windowingMode, pref.topBottomSplit);
 
     switch (windowingMode()) {
         case TPWindowingModeOff:
@@ -534,6 +554,53 @@ static uint16_t forcePadIdiom = 0;
 %end
 %end
 
+
+%group TPStageManagerAppSwitcherDefaultsHooks
+%hook SBAppSwitcherDefaults
+- (BOOL)medusaMultitaskingEnabled {
+    if (!isControlCenterStageManagerEnabled()) return %orig;
+    switch (windowingMode()) {
+        case TPWindowingModeOff: return NO;
+        case TPWindowingModeSplitView:
+        case TPWindowingModeStageManager: return YES;
+        default: return %orig;
+    }
+}
+- (BOOL)chamoisWindowingEnabled {
+    if (!isControlCenterStageManagerEnabled()) return %orig;
+    switch (windowingMode()) {
+        case TPWindowingModeOff:
+        case TPWindowingModeSplitView: return NO;
+        case TPWindowingModeStageManager: return YES;
+        default: return %orig;
+    }
+}
+%end
+%end
+
+%group TPStageManagerAppMedusaHooks
+%hook SBApplication
+- (BOOL)isMedusaCapable {
+    return isWindowingModeOff() ? %orig :
+        (pref.forceEnableMedusaForLandscapeOnlyApps ||
+        (self.info.supportedInterfaceOrientations & UIInterfaceOrientationMaskPortrait) != 0);
+}
+%end
+%end
+
+%group TPStageManagerSplitViewModeHooks
+%hook SBSwitcherController
+- (BOOL)isChamoisWindowingUIEnabled {
+    if (pref.topBottomSplit) return NO;
+    return %orig;
+}
+- (void)setChamoisWindowingUIEnabled:(BOOL)enabled {
+    if (pref.topBottomSplit) enabled = NO;
+    %orig(enabled);
+}
+%end
+%end
+
 %group TPStageManagerSideHooks
 %hook SBSwitcherModifier
 - (BOOL)isRTLEnabled {
@@ -757,6 +824,10 @@ static uint16_t forcePadIdiom = 0;
     }
     return isWindowingEnabledByControlCenter();
 }
+- (BOOL)isMedusaCapable {
+    if (isWindowingModeOff()) return %orig;
+    return YES;
+}
 %end
 
 %hook SBFloatingDockController
@@ -840,7 +911,7 @@ static BOOL isMedusaCapabilityProperty(CFStringRef property) {
 
 static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
     return (isEnhancedMultitaskingProperty(property) && !isWindowingModeOff()) ||
-        (isMedusaCapabilityProperty(property) && isStageManagerMode());
+        (isMedusaCapabilityProperty(property) && !isWindowingModeOff());
 }
 
 %hookf(bool, MGGetBoolAnswer, CFStringRef property) {
@@ -869,6 +940,11 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 }
 %end
 
+static BOOL canInstallStageManagerSplitViewModeHook(void) {
+    Class c = objc_getClass("SBSwitcherController");
+    return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
+}
+
 %ctor {
     pref = [TPPrefsObserver new];
     %init;
@@ -884,6 +960,27 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
     }
     if (canInstallStageManagerCapabilityHooks()) {
         %init(TPStageManagerCapabilityHooks);
+        StagePadLog(@"capability hooks installed (full gate)");
+    } else {
+        Class defaultsCls = objc_getClass("SBAppSwitcherDefaults");
+        if (defaultsCls && class_getInstanceMethod(defaultsCls, @selector(medusaMultitaskingEnabled)) && class_getInstanceMethod(defaultsCls, @selector(chamoisWindowingEnabled))) {
+            %init(TPStageManagerAppSwitcherDefaultsHooks);
+            StagePadLog(@"AppSwitcherDefaults hooks installed (fallback gate)");
+        } else {
+            StagePadLog(@"AppSwitcherDefaults hooks NOT installed defaultsCls=%d", defaultsCls != Nil);
+        }
+        Class appCls = objc_getClass("SBApplication");
+        if (appCls && class_getInstanceMethod(appCls, @selector(isMedusaCapable))) {
+            %init(TPStageManagerAppMedusaHooks);
+            StagePadLog(@"SBApplication medusa hooks installed (fallback gate)");
+        }
+    }
+    if (pref) StagePadLog(@"ctor pref topBottomSplit=%d windowingMode=%ld cc=%d", pref.topBottomSplit, (long)pref.windowingMode, isControlCenterStageManagerEnabled());
+    if (canInstallStageManagerSplitViewModeHook()) {
+        %init(TPStageManagerSplitViewModeHooks);
+        StagePadLog(@"SplitView mode hooks installed");
+    } else {
+        StagePadLog(@"SplitView mode hooks NOT installed");
     }
     if (canInstallStageManagerSideHooks()) {
         %init(TPStageManagerSideHooks);
