@@ -1,45 +1,62 @@
 workflows:
-  twinsplit-edge-code3:
-    name: 双子分屏 v0.3.3-3 原生场景承载修订
-    max_build_duration: 35
+  cardmerge-root-hide-code3:
+    name: 卡片合流 0.1.0 RootHide Theos
+    max_build_duration: 45
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
     scripts:
-      - name: 准备工具
+      - name: 准备 Theos 与打包工具
         script: |
           set -euo pipefail
-          mkdir -p dist packages
-          xcodebuild -version | tee dist/编译器版本.txt
-          brew install dpkg ldid ripgrep
-      - name: 编译并逐片签名
+          brew install dpkg ldid libarchive ripgrep
+          export THEOS="$HOME/theos"
+          if [ ! -f "$THEOS/makefiles/common.mk" ]; then
+            git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+          fi
+          export PATH="$(brew --prefix libarchive)/bin:$PATH"
+          xcodebuild -version | tee dist-编译器版本.txt
+          test -f "$THEOS/makefiles/common.mk"
+      - name: Theos 编译与标准打包
         script: |
           set -euo pipefail
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          SRCS="code/Tweak.m code/TSLog.m code/TSSceneBridge.m code/TSPane.m code/TSSplitManager.m code/TSUI.m code/TSProbe.m"
-          for A in arm64 arm64e; do
-            xcrun --sdk iphoneos clang -arch "$A" -mios-version-min=16.0 -isysroot "$SDK" \
-              -fobjc-arc -O2 -Wall -Werror=incomplete-implementation -Wno-unused-parameter -Wno-deprecated-declarations \
-              -dynamiclib -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -lobjc \
-              -Wl,-install_name,/Library/MobileSubstrate/DynamicLibraries/TwinSplit.dylib \
-              -o "/tmp/TwinSplit-$A.dylib" $SRCS
-            ldid -S "/tmp/TwinSplit-$A.dylib"
-            codesign -dvv "/tmp/TwinSplit-$A.dylib" 2>&1 | tee "dist/签名-$A.txt"
-          done
-          lipo -create /tmp/TwinSplit-arm64.dylib /tmp/TwinSplit-arm64e.dylib -output code/TwinSplit.dylib
-          lipo -info code/TwinSplit.dylib | tee dist/架构.txt
-          python3 code/切片检查.py code/TwinSplit.dylib | tee dist/切片.txt
-      - name: 打包及安装红线回归
+          export THEOS="$HOME/theos"
+          export PATH="$(brew --prefix libarchive)/bin:$PATH"
+          cd code
+          make clean
+          make package FINALPACKAGE=1
+          cd ..
+          mkdir -p dist
+          printf '%s\n' 'make package FINALPACKAGE=1' > dist/构建命令.txt
+      - name: 包结构与红线核验
         script: |
           set -euo pipefail
-          DEB=packages/com.minis.twinsplit_0.3.3-3+roothide1_iphoneos-arm64e.deb
-          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.3-3+roothide1 "$DEB"
-          python3 code/验收安装包.py "$DEB" dist/验收.json
+          export PATH="$(brew --prefix libarchive)/bin:$PATH"
+          DEB=$(rg --files -uuu code/packages | rg '\.deb$' | head -n 1)
+          [ -n "$DEB" ] || { echo '未生成 deb'; exit 1; }
+          mkdir -p dist /tmp/cardmerge-package
+          ar -t "$DEB" | tee dist/ar成员.txt
+          python3 - "$DEB" <<'PY'
+          import subprocess,sys
+          expected=["debian-binary","control.tar.gz","data.tar.gz"]
+          got=subprocess.check_output(["ar","-t",sys.argv[1]],text=True).splitlines()
+          if got != expected: raise SystemExit("ar 成员不符: "+repr(got))
+          PY
           dpkg-deb -I "$DEB" | tee dist/包信息.txt
           dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
-          dpkg-deb -f "$DEB" | tee dist/包字段.txt
-          cp "$DEB" dist/
-          shasum -a 256 "$DEB" | tee dist/SHA256SUMS
+          dpkg-deb -f "$DEB" Package Name Version Architecture Depends Installed-Size | tee dist/包字段.txt
+          dpkg-deb -x "$DEB" /tmp/cardmerge-package
+          DYLIB=$(rg --files -uuu /tmp/cardmerge-package | rg '/CardMerge\.dylib$' | head -n 1)
+          [ -n "$DYLIB" ] || { echo '包内缺少 CardMerge.dylib'; exit 1; }
+          HITS=$(strings "$DYLIB" | rg -c 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
+          HITS=${HITS:-0}
+          echo "first_responder_hits=$HITS" | tee dist/红线检查.txt
+          [ "$HITS" = 0 ] || { echo '命中 first-responder selector'; exit 1; }
+          ldid -S "$DYLIB"
+          ldid -I "$DYLIB" > dist/签名信息.txt 2>&1 || codesign -dvv "$DYLIB" > dist/签名信息.txt 2>&1
+          lipo -info "$DYLIB" | tee dist/真实架构.txt
+          lipo -info "$DYLIB" | rg 'arm64e' >/dev/null || { echo '缺少 arm64e slice'; exit 1; }
+          shasum -a 256 "$DEB" | tee dist/SHA256SUMS.txt
     artifacts:
-      - packages/*.deb
+      - code/packages/*.deb
       - dist/**
