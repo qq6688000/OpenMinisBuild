@@ -57,7 +57,7 @@ typedef struct {
 
 static TPWindowingMode windowingMode() {
     if (pref.topBottomSplit) {
-        return TPWindowingModeSplitView;
+        return TPWindowingModeStageManager;
     }
     switch (pref.windowingMode) {
         case TPWindowingModeOff:
@@ -88,6 +88,62 @@ static BOOL isStageManagerMode() {
 
 static BOOL isStageManagerActive() {
     return isControlCenterStageManagerEnabled() && isStageManagerMode();
+}
+
+static BOOL preferTopBottomSplit(void) {
+    return pref && pref.topBottomSplit;
+}
+
+// Top/bottom two-window stage: when exactly two windows share a stage,
+// stack them vertically and give each one half the stage height.
+static id TPTopBottomApply(id model) {
+    if (!preferTopBottomSplit() || !model) return model;
+    SEL itemsSel = NSSelectorFromString(@"items");
+    SEL centerSel = NSSelectorFromString(@"centerForItem:");
+    SEL setCenterSel = NSSelectorFromString(@"setCenter:forItem:");
+    SEL setSizeSel = NSSelectorFromString(@"setSize:forItem:");
+    if (![model respondsToSelector:itemsSel] || ![model respondsToSelector:centerSel]) return model;
+    if (![model respondsToSelector:setCenterSel] || ![model respondsToSelector:setSizeSel]) {
+        if ([model respondsToSelector:@selector(mutableCopy)]) {
+            id mut = [model mutableCopy];
+            if (mut && [mut respondsToSelector:setCenterSel] && [mut respondsToSelector:setSizeSel]) model = mut;
+            else return model;
+        } else {
+            return model;
+        }
+    }
+    id raw = ((id (*)(id, SEL))objc_msgSend)(model, itemsSel);
+    NSArray *list = nil;
+    if ([raw isKindOfClass:[NSArray class]]) list = raw;
+    else if ([raw isKindOfClass:[NSOrderedSet class]]) list = [(NSOrderedSet *)raw array];
+    else if ([raw isKindOfClass:[NSSet class]]) list = [(NSSet *)raw allObjects];
+    if (list.count != 2) return model;
+    CGRect bounds = CGRectZero;
+    SEL cbSel = NSSelectorFromString(@"containerBounds");
+    if ([model respondsToSelector:cbSel]) bounds = ((CGRect (*)(id, SEL))objc_msgSend)(model, cbSel);
+    if (CGRectIsEmpty(bounds)) {
+        SEL saSel = NSSelectorFromString(@"stageArea");
+        if ([model respondsToSelector:saSel]) bounds = ((CGRect (*)(id, SEL))objc_msgSend)(model, saSel);
+    }
+    if (CGRectIsEmpty(bounds) || bounds.size.width <= 0 || bounds.size.height <= 0) return model;
+    CGFloat gap = 8.0;
+    CGFloat halfH = floor((bounds.size.height - gap) / 2.0);
+    if (halfH < 100.0) return model;
+    CGFloat midX = CGRectGetMidX(bounds);
+    CGFloat topY = bounds.origin.y + halfH / 2.0;
+    CGFloat bottomY = bounds.origin.y + bounds.size.height - halfH / 2.0;
+    CGSize half = CGSizeMake(bounds.size.width, halfH);
+    for (NSUInteger i = 0; i < 2; i++) {
+        id item = list[i];
+        CGPoint c = CGPointMake(midX, i == 0 ? topY : bottomY);
+        ((void (*)(id, SEL, CGSize, id))objc_msgSend)(model, setSizeSel, half, item);
+        ((void (*)(id, SEL, CGPoint, id))objc_msgSend)(model, setCenterSel, c, item);
+        SEL compactSel = NSSelectorFromString(@"setCompactedCenter:forItem:");
+        if ([model respondsToSelector:compactSel]) ((void (*)(id, SEL, CGPoint, id))objc_msgSend)(model, compactSel, c, item);
+    }
+    static int logged = 0;
+    if (logged < 8) { logged++; StagePadLog(@"topBottom layout applied items=2 bounds=%@ half=%@", NSStringFromCGRect(bounds), NSStringFromCGSize(half)); }
+    return model;
 }
 
 static BOOL shouldUseRightStageManagerSide() {
@@ -304,6 +360,21 @@ static uint16_t forcePadIdiom = 0;
     %orig;
     forcePadIdiom--;
 }
+%end
+
+%group TPTopBottomSplitLayoutHooks
+%hook SBChamoisOverlappingController
+- (id)_modelByPerformingAutoLayoutForModel:(id)m chamoisLayoutAttributes:(id)a draggingItem:(id)d modelBeforeDragging:(id)b floatingDockHeight:(double)dock bounds:(CGRect)r screenScale:(double)sc prefersStripHidden:(BOOL)sh prefersDockHidden:(BOOL)dh stageInset:(UIEdgeInsets)inset {
+    id out = %orig;
+    @try { out = TPTopBottomApply(out); } @catch (__unused NSException *e) {}
+    return out;
+}
+- (id)modelForPreferredModel:(id)m initialStageFrame:(CGRect)f layoutAttributes:(id)a draggingItem:(id)d modelBeforeDragging:(id)b {
+    id out = %orig;
+    @try { out = TPTopBottomApply(out); } @catch (__unused NSException *e) {}
+    return out;
+}
+%end
 %end
 
 %group TPStageManagerSwitcherHook
@@ -940,6 +1011,13 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 }
 %end
 
+static BOOL canInstallTopBottomLayoutHooks(void) {
+    Class c = objc_getClass("SBChamoisOverlappingController");
+    if (c && class_getInstanceMethod(c, @selector(_modelByPerformingAutoLayoutForModel:chamoisLayoutAttributes:draggingItem:modelBeforeDragging:floatingDockHeight:bounds:screenScale:prefersStripHidden:prefersDockHidden:stageInset:))) return YES;
+    if (c && class_getInstanceMethod(c, @selector(modelForPreferredModel:initialStageFrame:layoutAttributes:draggingItem:modelBeforeDragging:))) return YES;
+    return NO;
+}
+
 static BOOL canInstallStageManagerSplitViewModeHook(void) {
     Class c = objc_getClass("SBSwitcherController");
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
@@ -977,10 +1055,20 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     }
     if (pref) StagePadLog(@"ctor pref topBottomSplit=%d windowingMode=%ld cc=%d", pref.topBottomSplit, (long)pref.windowingMode, isControlCenterStageManagerEnabled());
     if (canInstallStageManagerSplitViewModeHook()) {
-        %init(TPStageManagerSplitViewModeHooks);
-        StagePadLog(@"SplitView mode hooks installed");
+        if (!preferTopBottomSplit()) {
+            %init(TPStageManagerSplitViewModeHooks);
+            StagePadLog(@"SplitView mode hooks installed");
+        } else {
+            StagePadLog(@"SplitView mode hooks skipped (topBottomSplit)");
+        }
     } else {
         StagePadLog(@"SplitView mode hooks NOT installed");
+    }
+    if (canInstallTopBottomLayoutHooks()) {
+        %init(TPTopBottomSplitLayoutHooks);
+        StagePadLog(@"topBottom layout hooks installed");
+    } else {
+        StagePadLog(@"topBottom layout hooks NOT installed");
     }
     if (canInstallStageManagerSideHooks()) {
         %init(TPStageManagerSideHooks);
