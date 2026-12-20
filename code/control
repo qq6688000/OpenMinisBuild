@@ -1,8 +1,8 @@
-Package: com.minis.cardmerge
-Name: 卡片合流
-Version: 0.1.2+roothide1
+Package: com.minis.stagepad
+Name: StagePad 台前调度
+Version: 0.1.0+roothide1
 Architecture: iphoneos-arm64e
-Description: SpringBoard switcher-card drag pairing prototype with dual-scene presentation.
+Description: Enables native iPadOS-style Stage Manager windows on iPhone.
 Maintainer: Minis
 Author: Minis
 Section: Tweaks
