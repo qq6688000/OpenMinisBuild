@@ -97,86 +97,6 @@ static BOOL preferTopBottomSplit(void) {
 
 // Top/bottom two-window stage: when exactly two windows share a stage,
 // stack them vertically and give each one half the stage height.
-static id TPTopBottomApply(id model) {
-    if (!preferTopBottomSplit() || !model) return model;
-    SEL itemsSel = NSSelectorFromString(@"items");
-    SEL centerSel = NSSelectorFromString(@"centerForItem:");
-    SEL setCenterSel = NSSelectorFromString(@"setCenter:forItem:");
-    SEL setSizeSel = NSSelectorFromString(@"setSize:forItem:");
-    if (![model respondsToSelector:itemsSel] || ![model respondsToSelector:centerSel]) return model;
-    if (![model respondsToSelector:setCenterSel] || ![model respondsToSelector:setSizeSel]) {
-        if ([model respondsToSelector:@selector(mutableCopy)]) {
-            id mut = [model mutableCopy];
-            if (mut && [mut respondsToSelector:setCenterSel] && [mut respondsToSelector:setSizeSel]) model = mut;
-            else return model;
-        } else {
-            return model;
-        }
-    }
-    id raw = ((id (*)(id, SEL))objc_msgSend)(model, itemsSel);
-    NSArray *list = nil;
-    if ([raw isKindOfClass:[NSArray class]]) list = raw;
-    else if ([raw isKindOfClass:[NSOrderedSet class]]) list = [(NSOrderedSet *)raw array];
-    else if ([raw isKindOfClass:[NSSet class]]) list = [(NSSet *)raw allObjects];
-    if (list.count != 2) return model;
-    CGRect bounds = CGRectZero;
-    SEL cbSel = NSSelectorFromString(@"containerBounds");
-    if ([model respondsToSelector:cbSel]) bounds = ((CGRect (*)(id, SEL))objc_msgSend)(model, cbSel);
-    if (CGRectIsEmpty(bounds)) {
-        SEL saSel = NSSelectorFromString(@"stageArea");
-        if ([model respondsToSelector:saSel]) bounds = ((CGRect (*)(id, SEL))objc_msgSend)(model, saSel);
-    }
-    if (CGRectIsEmpty(bounds) || bounds.size.width <= 0 || bounds.size.height <= 0) return model;
-    CGFloat gap = 8.0;
-    CGFloat halfH = floor((bounds.size.height - gap) / 2.0);
-    if (halfH < 100.0) return model;
-    CGFloat midX = CGRectGetMidX(bounds);
-    CGFloat topY = bounds.origin.y + halfH / 2.0;
-    CGFloat bottomY = bounds.origin.y + bounds.size.height - halfH / 2.0;
-    CGSize half = CGSizeMake(bounds.size.width, halfH);
-    for (NSUInteger i = 0; i < 2; i++) {
-        id item = list[i];
-        CGPoint c = CGPointMake(midX, i == 0 ? topY : bottomY);
-        ((void (*)(id, SEL, CGSize, id))objc_msgSend)(model, setSizeSel, half, item);
-        ((void (*)(id, SEL, CGPoint, id))objc_msgSend)(model, setCenterSel, c, item);
-        SEL compactSel = NSSelectorFromString(@"setCompactedCenter:forItem:");
-        if ([model respondsToSelector:compactSel]) ((void (*)(id, SEL, CGPoint, id))objc_msgSend)(model, compactSel, c, item);
-    }
-    static int logged = 0;
-    if (logged < 8) { logged++; StagePadLog(@"topBottom layout applied items=2 bounds=%@ half=%@", NSStringFromCGRect(bounds), NSStringFromCGSize(half)); }
-    return model;
-}
-
-static CGRect TPTopBottomTransformFrame(CGRect orig, NSInteger role, id switcher) {
-    if (!preferTopBottomSplit() || CGRectIsEmpty(orig)) return orig;
-    CGRect screen = [UIScreen mainScreen].bounds;
-    if (CGRectIsEmpty(screen)) return orig;
-    CGFloat W = screen.size.width, H = screen.size.height;
-    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return orig;
-    if (orig.size.width >= W - 1.0 && orig.size.height >= H - 1.0) return orig;
-    BOOL rolePrimary = (role == 1);
-    BOOL roleSide = (role == 2);
-    if (!rolePrimary && !roleSide) return orig;
-    CGFloat m = rolePrimary ? orig.origin.x : (W - (orig.origin.x + orig.size.width));
-    if (m < 0) m = 0;
-    if (m > 80) m = 0;
-    CGFloat w = orig.size.width;
-    CGFloat t = orig.origin.y;
-    if (t < 0) t = 0;
-    CGFloat h = orig.size.height;
-    CGFloat g = W - 2*m - 2*w;
-    if (g < 0 || g > 80) g = 8.0;
-    CGFloat spanW = W - 2*m;
-    CGFloat halfH = floor((h - g) / 2.0);
-    if (halfH < 80.0) halfH = floor((H - 2*t - g) / 2.0);
-    if (halfH < 80.0) return orig;
-    CGFloat y = rolePrimary ? t : (t + halfH + g);
-    CGRect out = CGRectMake(m, y, spanW, halfH);
-    static int logged = 0;
-    if (logged < 16) { logged++; StagePadLog(@"topBottom frame role=%ld orig=%@ -> %@", (long)role, NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
-    return out;
-}
-
 static BOOL shouldUseRightStageManagerSide() {
     return isStageManagerMode() && pref.stageManagerSide == TPStageManagerSideRight;
 }
@@ -1025,28 +945,6 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
     }
     return %orig;
 }
-%end
-
-static BOOL canInstallTopBottomLayoutHooks(void) {
-    Class c = objc_getClass("SBChamoisOverlappingController");
-    if (c && class_getInstanceMethod(c, @selector(_modelByPerformingAutoLayoutForModel:chamoisLayoutAttributes:draggingItem:modelBeforeDragging:floatingDockHeight:bounds:screenScale:prefersStripHidden:prefersDockHidden:stageInset:))) return YES;
-    if (c && class_getInstanceMethod(c, @selector(modelForPreferredModel:initialStageFrame:layoutAttributes:draggingItem:modelBeforeDragging:))) return YES;
-    return NO;
-}
-
-static BOOL canInstallTopBottomFrameHook(void) {
-    Class c = objc_getClass("SBSwitcherController");
-    return c && class_getInstanceMethod(c, @selector(frameForItemWithRole:inMainAppLayout:interfaceOrientation:)) != NULL;
-}
-
-%group TPTopBottomFrameHooks
-%hook SBSwitcherController
-- (CGRect)frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
-    CGRect r = %orig;
-    @try { r = TPTopBottomTransformFrame(r, role, self); } @catch (__unused NSException *e) {}
-    return r;
-}
-%end
 %end
 
 static BOOL canInstallStageManagerSplitViewModeHook(void) {
