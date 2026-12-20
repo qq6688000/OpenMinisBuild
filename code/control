@@ -1,5 +1,5 @@
 Package: com.minis.cardmerge
-Name: 卡片合流
+Name: CardMerge
 Version: 0.1.0+roothide1
 Architecture: iphoneos-arm64e
 Description: SpringBoard switcher-card drag pairing prototype with dual-scene presentation.
@@ -7,4 +7,3 @@ Maintainer: Minis
 Author: Minis
 Section: Tweaks
 Depends: mobilesubstrate (>= 0.9.7000) | ellekit, firmware (>= 16.0)
-Installed-Size: 180
