@@ -1252,7 +1252,17 @@ static void TPDividerTriggerRelayout(void) {
         gTPDividerDragging = NO;
         [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
         StagePadLog(@"topBottom divider drag end ratio=%.3f", r);
-        TPDividerTriggerRelayout();
+        TPApplyCachedPaneFrames(host);
+        __weak UIView *weakHost = host;
+        for (NSNumber *delay in @[@0.05, @0.25, @0.6]) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                UIView *h = weakHost;
+                if (h && !gTPKeyboardFullScreen && !gTPDividerDragging) {
+                    TPApplyCachedPaneFrames(h);
+                    TPDividerPlaceInHost(h);
+                }
+            });
+        }
     }
 }
 @end
@@ -1304,6 +1314,10 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
         return;
     }
     gTPLastSplitStamp = [NSProcessInfo processInfo].systemUptime;
+    if (!gTPDividerDragging && !gTPKeyboardFullScreen) {
+        if (!gTPPaneTop || !gTPPaneBottom || gTPPaneHost != host) TPCachePaneContainers(host);
+        if (gTPPaneTop && gTPPaneBottom) TPApplyCachedPaneFrames(host);
+    }
     if (gTPKeyboardFullScreen && gTPPaneTop && gTPPaneBottom) {
         UIView *focused = (gTPKeyboardPane == 0) ? gTPPaneTop : gTPPaneBottom;
         CGRect fb = focused ? focused.frame : CGRectZero;
