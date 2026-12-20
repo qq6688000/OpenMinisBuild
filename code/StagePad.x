@@ -1009,48 +1009,6 @@ static id TPSwitcherVCFor(id owner) {
     return [vc isKindOfClass:[UIViewController class]] ? vc : nil;
 }
 
-
-static int gTPContainerLogs = 0;
-static void TPApplyContainerFrames(UIView *host) {
-    if (!host || !preferTopBottomSplit()) return;
-    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
-    if (W <= 1.0 || H <= 1.0) return;
-    CGFloat g = 8.0;
-    CGFloat totalH = H - g;
-    CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
-    CGFloat topH = floor(totalH * ratio);
-    if (topH < 60.0) topH = 60.0;
-    if (totalH - topH < 60.0) topH = totalH - 60.0;
-    NSMutableArray *arr = [NSMutableArray array];
-    NSMutableArray *stack = [NSMutableArray arrayWithObject:host];
-    NSUInteger guard = 0;
-    while (stack.count && guard++ < 4000) {
-        UIView *v = stack.lastObject; [stack removeLastObject];
-        for (UIView *sub in v.subviews) {
-            NSString *cn = NSStringFromClass([sub class]);
-            if ([cn rangeOfString:@"ItemContainer"].location != NSNotFound) [arr addObject:sub];
-            else [stack addObject:sub];
-        }
-    }
-    if (gTPContainerLogs < 8) { gTPContainerLogs++; StagePadLog(@"topBottom containers found=%lu host=%@", (unsigned long)arr.count, NSStringFromClass([host class])); }
-    if (arr.count < 2) return;
-    [arr sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
-        if (a.center.y < b.center.y) return NSOrderedAscending;
-        if (a.center.y > b.center.y) return NSOrderedDescending;
-        return NSOrderedSame;
-    }];
-    for (NSUInteger i = 0; i < 2; i++) {
-        UIView *c = arr[i];
-        CGRect target = (i == 0) ? CGRectMake(0, 0, W, topH) : CGRectMake(0, topH + g, W, totalH - topH);
-        @try {
-            CGRect local = [host convertRect:target toView:c.superview];
-            c.frame = local;
-        } @catch (__unused NSException *e) {}
-    }
-}
-
 @class TPDividerTarget;
 
 @interface TPDividerTarget : NSObject
@@ -1064,6 +1022,61 @@ static void TPApplyContainerFrames(UIView *host) {
     dispatch_once(&once, ^{ t = [TPDividerTarget new]; });
     return t;
 }
+static __weak UIView *gTPPaneTop = nil;
+static __weak UIView *gTPPaneBottom = nil;
+static __weak UIView *gTPPaneHost = nil;
+
+static void TPCollectContainers(UIView *host, NSMutableArray *out, NSUInteger depth) {
+    if (!host || depth > 12 || out.count > 24) return;
+    for (UIView *sub in host.subviews) {
+        NSString *cn = NSStringFromClass([sub class]);
+        if ([cn rangeOfString:@"ItemContainer"].location != NSNotFound) {
+            [out addObject:sub];
+        } else {
+            TPCollectContainers(sub, out, depth + 1);
+        }
+    }
+}
+
+static void TPCachePaneContainers(UIView *host) {
+    if (!host) return;
+    NSMutableArray *arr = [NSMutableArray array];
+    TPCollectContainers(host, arr, 0);
+    if (arr.count < 2) { gTPPaneTop = nil; gTPPaneBottom = nil; gTPPaneHost = nil; return; }
+    [arr sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+        if (a.center.y < b.center.y) return NSOrderedAscending;
+        if (a.center.y > b.center.y) return NSOrderedDescending;
+        return NSOrderedSame;
+    }];
+    gTPPaneTop = arr[0];
+    gTPPaneBottom = arr[1];
+    gTPPaneHost = host;
+}
+
+static void TPApplyCachedPaneFrames(UIView *host) {
+    if (!host || !preferTopBottomSplit()) return;
+    if (!gTPPaneTop || !gTPPaneBottom || gTPPaneHost != host || gTPPaneTop.superview == nil || gTPPaneBottom.superview == nil) {
+        TPCachePaneContainers(host);
+    }
+    if (!gTPPaneTop || !gTPPaneBottom) return;
+    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return;
+    CGFloat g = 8.0;
+    CGFloat totalH = H - g;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
+    CGFloat topH = floor(totalH * ratio);
+    if (topH < 60.0) topH = 60.0;
+    if (totalH - topH < 60.0) topH = totalH - 60.0;
+    @try {
+        CGRect t1 = [host convertRect:CGRectMake(0, 0, W, topH) toView:gTPPaneTop.superview];
+        CGRect t2 = [host convertRect:CGRectMake(0, topH + g, W, totalH - topH) toView:gTPPaneBottom.superview];
+        gTPPaneTop.frame = t1;
+        gTPPaneBottom.frame = t2;
+    } @catch (__unused NSException *e) {}
+}
+
 static void TPDividerPlaceInHost(UIView *host) {
     if (!host || !gTPDividerView) return;
     CGFloat W = host.bounds.size.width;
@@ -1120,13 +1133,16 @@ static void TPDividerTriggerRelayout(void) {
     if (r > 0.90) r = 0.90;
     gTPTopBottomRatio = r;
     TPDividerPlaceInHost(host);
-    TPApplyContainerFrames(host);
+    if (g.state == UIGestureRecognizerStateBegan) {
+        TPCachePaneContainers(host);
+    }
+    TPApplyCachedPaneFrames(host);
     if (g.state == UIGestureRecognizerStateEnded || g.state == UIGestureRecognizerStateCancelled) {
         gTPDividerDragging = NO;
         [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
         StagePadLog(@"topBottom divider drag end ratio=%.3f", r);
+        TPDividerTriggerRelayout();
     }
-    TPDividerTriggerRelayout();
 }
 @end
 
@@ -1186,10 +1202,9 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
         d.userInteractionEnabled = YES;
         UIView *bar = [[UIView alloc] initWithFrame:CGRectZero];
         bar.tag = 0x54504242;
-        bar.backgroundColor = [UIColor colorWithWhite:0.15 alpha:0.55];
-        bar.layer.cornerRadius = 5.0;
-        bar.layer.borderWidth = 1.0;
-        bar.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.6].CGColor;
+        bar.backgroundColor = [UIColor clearColor];
+        bar.layer.cornerRadius = 0.0;
+        bar.layer.borderWidth = 0.0;
         bar.userInteractionEnabled = NO;
         [d addSubview:bar];
         UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:[TPDividerTarget shared] action:@selector(handlePan:)];
