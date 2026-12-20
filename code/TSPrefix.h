@@ -8,7 +8,7 @@
 #import <objc/message.h>
 
 #ifndef TS_VERSION
-#define TS_VERSION "0.3.0"
+#define TS_VERSION "0.3.1-1"
 #endif
 
 #define TS_LOG_DIR   @"/var/mobile/Library/TwinSplit"

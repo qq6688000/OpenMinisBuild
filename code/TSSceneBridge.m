@@ -23,23 +23,30 @@ static void ts_registry_init(void) {
 
 + (NSString *)bundleIDForScene:(id)scene {
     id proc = TSMsg0(scene, "clientProcess");
-    NSString *bid = TSMsg1(proc, "bundleIdentifier", nil);
+    NSString *bid = TSMsg0(proc, "bundleIdentifier");
     if (!bid) bid = TSMsg0(proc, "applicationIdentifier");
     if (!bid) bid = TSMsg0(scene, "identifier");
     return bid;
 }
 
 + (id)frontmostApplication {
-    NSArray *classes = @[@"SBApplicationController", @"SBMainWorkspace", @"SBWorkspaceController"];
-    for (NSString *name in classes) {
-        Class C = NSClassFromString(name);
-        if (!C) continue;
-        id obj = TSMsg0(C, "sharedInstance");
-        if (!obj) obj = TSMsg0(C, "sharedController");
-        if (!obj) continue;
-        id app = TSMsg0(obj, "frontmostApplication");
-        if (!app) app = TSMsg0(obj, "frontmostApp");
-        if (app) return app;
+    @try {
+        // 不枚举并猜测后台应用；优先读取 SpringBoard 当前前台应用。
+        id sb = [UIApplication sharedApplication];
+        id direct = TSMsg0(sb, "_accessibilityFrontMostApplication");
+        if (direct) return direct;
+        NSArray *classes = @[@"SBUIController", @"SBApplicationController", @"SBMainWorkspace", @"SBWorkspaceController"];
+        for (NSString *name in classes) {
+            Class C = NSClassFromString(name);
+            if (!C) continue;
+            id obj = TSMsg0(C, "sharedInstance");
+            if (!obj) obj = TSMsg0(C, "sharedController");
+            id app = TSMsg0(obj, "frontmostApplication");
+            if (!app) app = TSMsg0(obj, "frontmostApp");
+            if (app) return app;
+        }
+    } @catch (NSException *e) {
+        TSLog(@"frontmost lookup exception: %@", e.name);
     }
     return nil;
 }
@@ -61,30 +68,24 @@ static void ts_registry_init(void) {
             NSString *bid = [self bundleIDForScene:scene];
             if (frontBid.length && [bid isEqualToString:frontBid]) return scene;
         }
-        for (id scene in all) {
-            NSString *bid = [self bundleIDForScene:scene];
-            if (bid.length && ![bid hasPrefix:@"com.apple.springboard"]) return scene;
-        }
+        // 无可靠前台身份时直接失败，不拿任意后台场景冒充当前应用。
     }
     return nil;
 }
 
 + (NSString *)frontmostBundleID {
-    id app = [self frontmostApplication];
-    NSString *bid = TSMsg0(app, "bundleIdentifier");
-    if (!bid) bid = TSMsg0(app, "applicationBundleIdentifier");
-    if (!bid) bid = TSMsg0(app, "bundleID");
-    if (bid.length && ![bid hasPrefix:@"com.apple.springboard"]) {
-        TSLog(@"frontmost application=%@", bid);
-        return bid;
+    @try {
+        id app = [self frontmostApplication];
+        for (NSString *name in @[@"bundleIdentifier", @"applicationBundleIdentifier", @"bundleID"]) {
+            id value = TSMsg0(app, name.UTF8String);
+            if ([value isKindOfClass:[NSString class]] && [value length] &&
+                ![value hasPrefix:@"com.apple.springboard"]) return value;
+        }
+    } @catch (NSException *e) {
+        TSLog(@"frontmost identity rejected: %@", e.name);
     }
-    id scene = [self frontmostScene];
-    bid = [self bundleIDForScene:scene];
-    if (bid.length && ![bid hasPrefix:@"com.apple.springboard"]) {
-        TSLog(@"frontmost scene=%@", bid);
-        return bid;
-    }
-    TSLog(@"frontmost application unresolved");
+    // 宁可提示识别失败，也不拿任意 scene 的 identifier 当 bundle ID。
+    TSLog(@"frontmost application unresolved; launch cancelled");
     return nil;
 }
 

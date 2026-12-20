@@ -1,17 +1,10 @@
 workflows:
   twinsplit-edge-code3:
-    name: TwinSplit v0.3.0 边缘拉出双切片
+    name: TwinSplit v0.3.1-1 边缘拉出双切片
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: twinsplit-v030-20261220
-          include: true
-          source: true
     scripts:
       - name: 准备工具
         script: |
@@ -28,7 +21,7 @@ workflows:
           for A in arm64 arm64e; do
             echo "== 编译 $A"
             xcrun --sdk iphoneos clang -arch $A -mios-version-min=16.0 -isysroot "$SDK" \
-              -fobjc-arc -O2 -Wall -Wno-unused-parameter -Wno-deprecated-declarations \
+              -fobjc-arc -O2 -Wall -Werror=incomplete-implementation -Wno-unused-parameter -Wno-deprecated-declarations \
               -dynamiclib -framework UIKit -framework Foundation -framework QuartzCore \
               -framework CoreGraphics -lobjc \
               -o /tmp/TwinSplit-$A.dylib $SRCS
@@ -50,8 +43,8 @@ workflows:
       - name: 打包 deb
         script: |
           set -euo pipefail
-          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.0-1+roothide1 \
-            packages/com.minis.twinsplit_0.3.0-1+roothide1_iphoneos-arm64e.deb
+          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.1-1+roothide1 \
+            packages/com.minis.twinsplit_0.3.1-1+roothide1_iphoneos-arm64e.deb
           DEB=$(ls packages/*.deb)
           dpkg-deb -I "$DEB" | tee dist/包信息.txt
           dpkg-deb -c "$DEB" | tee dist/包文件清单.txt

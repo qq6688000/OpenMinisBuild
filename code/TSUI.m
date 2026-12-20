@@ -9,9 +9,15 @@ static const NSInteger kVisibleApps = 8;
 
 @implementation TSEdgeWindow
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)event {
-    // 只有右侧 26pt 是触发区，其余区域完全穿透，不留悬浮按钮。
+    // 只有中部右侧 26pt 是触发区；分屏中和锁屏时整个窗口不接触摸。
+    if ([TSSplitManager shared].active) return NO;
+    @try {
+        id lock = TSMsg0(NSClassFromString(@"SBLockScreenManager"), "sharedInstance");
+        if (TSMsgB0(lock, "isUILocked")) return NO;
+    } @catch (__unused NSException *e) { return NO; }
     if (p.x < self.bounds.size.width - kEdgeCaptureWidth) return NO;
-    if (p.y < 72.0 || p.y > self.bounds.size.height - 72.0) return NO;
+    CGFloat mid = CGRectGetMidY(self.bounds);
+    if (p.y < mid - 100.0 || p.y > mid + 100.0) return NO;
     return [super pointInside:p withEvent:event];
 }
 @end
@@ -32,6 +38,9 @@ static const NSInteger kVisibleApps = 8;
 @property (nonatomic, assign) CGPoint startPoint;
 @property (nonatomic, assign) NSInteger selectedIndex;
 @property (nonatomic, assign) CGFloat pullDistance;
+@property (nonatomic, assign) NSInteger pageStart;
+@property (nonatomic, assign) NSInteger pageDirection;
+@property (nonatomic, strong) NSTimer *pageTimer;
 @end
 
 @implementation TSUI
@@ -82,9 +91,23 @@ static const NSInteger kVisibleApps = 8;
     pan.cancelsTouchesInView = NO;
     pan.delegate = self;
     [_root addGestureRecognizer:pan];
+    UITapGestureRecognizer *diagnostic = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(copyDiagnostics)];
+    diagnostic.numberOfTapsRequired = 2;
+    [_root addGestureRecognizer:diagnostic];
 
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged:) name:UIDeviceOrientationDidChangeNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged:) name:UISceneDidActivateNotification object:nil];
     [self layoutWindow];
     TSLog(@"edge launcher installed: invisible right-edge gesture, no handle/picker");
+}
+
+- (void)screenChanged:(NSNotification *)note {
+    [self clearDragUI];
+    for (UIGestureRecognizer *gr in _root.gestureRecognizers) {
+        gr.enabled = NO;
+        gr.enabled = YES;
+    }
+    [self layoutWindow];
 }
 
 - (void)layoutWindow {
@@ -110,7 +133,7 @@ static const NSInteger kVisibleApps = 8;
         if (!bid.length || [bid isEqualToString:origin]) continue;
         if ([bid hasPrefix:@"com.apple.springboard"]) continue;
         [out addObject:app];
-        if (out.count >= kVisibleApps) break;
+        // 保留完整候选；应用栈支持停留翻页。
     }
     return out;
 }
@@ -118,7 +141,10 @@ static const NSInteger kVisibleApps = 8;
 - (void)edgePan:(UIPanGestureRecognizer *)pan {
     CGPoint point = [pan locationInView:_root];
     if (pan.state == UIGestureRecognizerStateBegan) {
-        _startPoint = point;
+        [self clearDragUI];
+        CGPoint travel = [pan translationInView:_root];
+        _startPoint = CGPointMake(point.x - travel.x, point.y - travel.y);
+        _pageStart = 0;
         _pullDistance = 0;
         _originBundleID = [TSSceneBridge frontmostBundleID];
         _candidates = [self availableAppsExcluding:_originBundleID];
@@ -138,16 +164,36 @@ static const NSInteger kVisibleApps = 8;
         if (!_shelf) return;
         if (point.x > _root.bounds.size.width - 150.0) {
             [self selectCandidateAtY:point.y];
+            _pageDirection = point.y < CGRectGetMinY(_shelf.frame) + 18.0 ? -1 :
+                (point.y > CGRectGetMaxY(_shelf.frame) - 18.0 ? 1 : 0);
+        } else {
+            _pageDirection = 0;
+        }
+        if (_pageDirection && !_pageTimer) {
+            _pageTimer = [NSTimer scheduledTimerWithTimeInterval:0.65 target:self selector:@selector(pageShelf:) userInfo:nil repeats:YES];
+            [[NSRunLoop mainRunLoop] addTimer:_pageTimer forMode:NSRunLoopCommonModes];
+        } else if (!_pageDirection) {
+            [_pageTimer invalidate]; _pageTimer = nil;
         }
         [self updateDragAt:point];
         return;
     }
 
-    if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled) {
-        BOOL commit = _shelf && _selectedBundleID.length && _pullDistance > 145.0;
+    if (pan.state == UIGestureRecognizerStateCancelled || pan.state == UIGestureRecognizerStateFailed) {
+        TSLog(@"edge cancelled: cleanup only");
+        [self clearDragUI];
+        return;
+    }
+    if (pan.state == UIGestureRecognizerStateEnded) {
+        _pullDistance = MAX(0.0, _startPoint.x - point.x);
+        BOOL topHit = _topTarget && CGRectContainsPoint(_topTarget.frame, point);
+        BOOL bottomHit = _bottomTarget && CGRectContainsPoint(_bottomTarget.frame, point);
+        BOOL commit = _shelf && _selectedBundleID.length && _pullDistance > 145.0 && (topHit || bottomHit);
+        // 手势期间若前台应用发生变化则取消，不把后台应用误当当前应用。
+        if (commit && ![[TSSceneBridge frontmostBundleID] isEqualToString:_originBundleID]) commit = NO;
         NSString *origin = _originBundleID;
         NSString *second = _selectedBundleID;
-        BOOL secondOnTop = point.y < CGRectGetMidY(_root.bounds);
+        BOOL secondOnTop = topHit;
         TSLog(@"edge end pull=%.1f selected=%@ commit=%d target=%@", _pullDistance, second ?: @"<none>", commit, secondOnTop ? @"top" : @"bottom");
         [self clearDragUI];
         if (commit && origin.length && second.length && ![origin isEqualToString:second]) {
@@ -158,9 +204,28 @@ static const NSInteger kVisibleApps = 8;
     }
 }
 
+- (NSInteger)visibleRowCount {
+    NSInteger fit = MAX(1, (NSInteger)floor((_root.bounds.size.height - 196.0) / 52.0));
+    return MIN(kVisibleApps, fit);
+}
+
+- (void)pageShelf:(NSTimer *)timer {
+    NSInteger n = [self visibleRowCount];
+    NSInteger last = _candidates.count ? ((NSInteger)_candidates.count - 1) / n * n : 0;
+    NSInteger next = MAX(0, MIN(last, _pageStart + _pageDirection * n));
+    if (next == _pageStart || !_shelf) return;
+    _pageStart = next;
+    _selectedIndex = NSNotFound;
+    _selectedBundleID = nil;
+    [self showShelfAt:_startPoint.y];
+    TSLog(@"edge page=%ld", (long)(_pageStart / n + 1));
+}
+
 - (void)showShelfAt:(CGFloat)y {
+    [_shelf removeFromSuperview];
+    [_hint removeFromSuperview];
     CGRect b = _root.bounds;
-    NSInteger count = MIN((NSInteger)_candidates.count, kVisibleApps);
+    NSInteger count = MIN((NSInteger)_candidates.count - _pageStart, [self visibleRowCount]);
     CGFloat row = 52.0;
     CGFloat height = row * count + 12.0;
     CGFloat top = MAX(86.0, MIN(b.size.height - height - 86.0, y - height * 0.5));
@@ -177,7 +242,7 @@ static const NSInteger kVisibleApps = 8;
     [_root addSubview:_shelf];
 
     for (NSInteger i = 0; i < count; i++) {
-        NSDictionary *app = _candidates[i];
+        NSDictionary *app = _candidates[_pageStart + i];
         UIView *rowView = [[UIView alloc] initWithFrame:CGRectMake(6, 6 + i * row, 80, row - 2)];
         rowView.tag = 0x5300 + i;
         UIImage *icon = app[@"icon"];
@@ -199,7 +264,8 @@ static const NSInteger kVisibleApps = 8;
     }
 
     _hint = [[UILabel alloc] initWithFrame:CGRectMake(18, top - 42, b.size.width - 36, 30)];
-    _hint.text = @"拖过应用图标，再拖到上半屏或下半屏";
+    NSInteger n = [self visibleRowCount];
+    _hint.text = [NSString stringWithFormat:@"%ld/%ld 页 · 栈顶/底停留翻页 · 左拖放置", (long)(_pageStart / n + 1), (long)MAX(1, ((NSInteger)_candidates.count + n - 1) / n)];
     _hint.textAlignment = NSTextAlignmentCenter;
     _hint.textColor = [UIColor colorWithWhite:1 alpha:0.78];
     _hint.font = [UIFont systemFontOfSize:12 weight:UIFontWeightMedium];
@@ -213,14 +279,16 @@ static const NSInteger kVisibleApps = 8;
     if (!_shelf || !_candidates.count) return;
     CGFloat row = 52.0;
     CGFloat local = y - _shelf.frame.origin.y - 6.0;
-    NSInteger idx = (NSInteger)floor(local / row);
+    NSInteger localIndex = (NSInteger)floor(local / row);
+    if (localIndex < 0 || localIndex >= [self visibleRowCount]) return;
+    NSInteger idx = _pageStart + localIndex;
     if (idx < 0 || idx >= (NSInteger)_candidates.count) return;
     if (idx == _selectedIndex) return;
     _selectedIndex = idx;
     _selectedBundleID = _candidates[idx][@"bundleID"];
-    for (NSInteger i = 0; i < (NSInteger)_candidates.count; i++) {
+    for (NSInteger i = 0; i < [self visibleRowCount]; i++) {
         UIView *r = [_shelf viewWithTag:0x5300 + i];
-        r.backgroundColor = (i == idx) ? [UIColor colorWithRed:0.20 green:0.48 blue:0.95 alpha:0.72] : UIColor.clearColor;
+        r.backgroundColor = (_pageStart + i == idx) ? [UIColor colorWithRed:0.20 green:0.48 blue:0.95 alpha:0.72] : UIColor.clearColor;
         r.layer.cornerRadius = 14;
     }
     NSString *name = _candidates[idx][@"name"] ?: _selectedBundleID;
@@ -280,6 +348,11 @@ static const NSInteger kVisibleApps = 8;
 }
 
 - (void)clearDragUI {
+    [_pageTimer invalidate];
+    _pageTimer = nil;
+    _pageDirection = 0;
+    _originBundleID = nil;
+    _candidates = nil;
     [_shelf removeFromSuperview];
     [_ghost removeFromSuperview];
     [_topTarget removeFromSuperview];
@@ -292,6 +365,24 @@ static const NSInteger kVisibleApps = 8;
     _hint = nil;
     _selectedBundleID = nil;
     _selectedIndex = NSNotFound;
+}
+
+- (void)copyDiagnostics {
+    @try { TSDumpAPISurface(); } @catch (__unused NSException *e) {}
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSString *log = [NSString stringWithContentsOfFile:TS_LOG_FILE encoding:NSUTF8StringEncoding error:NULL] ?: @"暂无日志";
+        NSArray *lines = [log componentsSeparatedByString:@"\n"];
+        if (lines.count > 60) lines = [lines subarrayWithRange:NSMakeRange(lines.count - 60, 60)];
+        NSString *tail = [lines componentsJoinedByString:@"\n"];
+        NSString *pattern = @"(?im)^.*(?:token|password|authorization|udid|api[_-]?key).*$|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+        NSRegularExpression *redact = [NSRegularExpression regularExpressionWithPattern:pattern options:NSRegularExpressionCaseInsensitive error:NULL];
+        tail = [redact stringByReplacingMatchesInString:tail options:0 range:NSMakeRange(0, tail.length) withTemplate:@"[已脱敏]"];
+        NSString *report = [NSString stringWithFormat:@"双子分屏 %s\n系统 %@\n边缘入口诊断（未包含设备唯一标识）\n%@", TS_VERSION, [UIDevice currentDevice].systemVersion, tail];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [UIPasteboard generalPasteboard].string = report;
+            [self showHint:@"脱敏诊断已复制"];
+        });
+    });
 }
 
 - (void)showHint:(NSString *)text {
