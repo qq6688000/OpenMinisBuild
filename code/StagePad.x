@@ -1009,6 +1009,48 @@ static id TPSwitcherVCFor(id owner) {
     return [vc isKindOfClass:[UIViewController class]] ? vc : nil;
 }
 
+
+static int gTPContainerLogs = 0;
+static void TPApplyContainerFrames(UIView *host) {
+    if (!host || !preferTopBottomSplit()) return;
+    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return;
+    CGFloat g = 8.0;
+    CGFloat totalH = H - g;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
+    CGFloat topH = floor(totalH * ratio);
+    if (topH < 60.0) topH = 60.0;
+    if (totalH - topH < 60.0) topH = totalH - 60.0;
+    NSMutableArray *arr = [NSMutableArray array];
+    NSMutableArray *stack = [NSMutableArray arrayWithObject:host];
+    NSUInteger guard = 0;
+    while (stack.count && guard++ < 4000) {
+        UIView *v = stack.lastObject; [stack removeLastObject];
+        for (UIView *sub in v.subviews) {
+            NSString *cn = NSStringFromClass([sub class]);
+            if ([cn rangeOfString:@"ItemContainer"].location != NSNotFound) [arr addObject:sub];
+            else [stack addObject:sub];
+        }
+    }
+    if (gTPContainerLogs < 8) { gTPContainerLogs++; StagePadLog(@"topBottom containers found=%lu host=%@", (unsigned long)arr.count, NSStringFromClass([host class])); }
+    if (arr.count < 2) return;
+    [arr sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+        if (a.center.y < b.center.y) return NSOrderedAscending;
+        if (a.center.y > b.center.y) return NSOrderedDescending;
+        return NSOrderedSame;
+    }];
+    for (NSUInteger i = 0; i < 2; i++) {
+        UIView *c = arr[i];
+        CGRect target = (i == 0) ? CGRectMake(0, 0, W, topH) : CGRectMake(0, topH + g, W, totalH - topH);
+        @try {
+            CGRect local = [host convertRect:target toView:c.superview];
+            c.frame = local;
+        } @catch (__unused NSException *e) {}
+    }
+}
+
 @class TPDividerTarget;
 
 @interface TPDividerTarget : NSObject
@@ -1078,6 +1120,7 @@ static void TPDividerTriggerRelayout(void) {
     if (r > 0.90) r = 0.90;
     gTPTopBottomRatio = r;
     TPDividerPlaceInHost(host);
+    TPApplyContainerFrames(host);
     if (g.state == UIGestureRecognizerStateEnded || g.state == UIGestureRecognizerStateCancelled) {
         gTPDividerDragging = NO;
         [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
