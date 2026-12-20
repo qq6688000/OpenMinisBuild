@@ -1,90 +1,72 @@
 #import "TSPrefix.h"
 
-BOOL TSIsDisabled(void);
-BOOL TSBootTick(void);
-void TSResetSafeMode(void);
-void TSInstallUI(void);
-void TSDumpAPISurface(void);
+static id (*gCMOrigSettingsForScene)(id, SEL, id, id) = NULL;
+static BOOL gCMSceneHookInstalled = NO;
 
-static BOOL g_hooksInstalled = NO;
-
-// 早于 Objective-C 日志和场景初始化写入，区分“未注入”和“入口失败”。
-static void ts_early_marker(void) {
-    const char *prog = getprogname();
-    const char *name = prog ?: "<null>";
-    (void)mkdir(TS_LOG_DIR_C, 0755);
-    int fd = open(TS_LOG_DIR_C "/load.marker", O_WRONLY | O_CREAT | O_APPEND, 0644);
-    if (fd < 0) return;
-    char line[160];
-    int n = snprintf(line, sizeof(line), "process=%s pid=%d\\n", name, (int)getpid());
-    if (n > 0) (void)write(fd, line, (size_t)(n < (int)sizeof(line) ? n : (int)sizeof(line)));
-    close(fd);
+static id CMSettingsForScene(id self, SEL command, id scene, id proposed) {
+    id result = gCMOrigSettingsForScene ? gCMOrigSettingsForScene(self, command, scene, proposed) : proposed;
+    @try {
+        return [TSSceneBridge gateSettingsForScene:scene proposed:result];
+    } @catch (NSException *exception) {
+        TSLog(@"scene settings gate failed open: %@", exception.name);
+        return result;
+    }
 }
 
-// ---------------- hook: SBSceneManager -settingsForScene:proposedSettings: ----------------
-static id (*orig_settingsForScene)(id, SEL, id, id) = NULL;
-
-static id ts_settingsForScene(id self, SEL _cmd, id scene, id proposed) {
-    id result = orig_settingsForScene ? orig_settingsForScene(self, _cmd, scene, proposed) : proposed;
-    @try { return [TSSceneBridge gateSettingsForScene:scene proposed:result]; }
-    @catch (__unused NSException *e) { return result; }
-}
-
-// 已删除无作用的 FBScene 转发 hook 及快照拦截，缩小系统挂接面。
-
-static void ts_install_hook(Class cls, const char *selName, IMP newImp, IMP *origOut) {
-    if (!cls) return;
-    SEL sel = sel_registerName(selName);
-    Method m = class_getInstanceMethod(cls, sel);
-    if (!m) {
-        TSLog(@"hook miss %s %s", class_getName(cls), selName);
+static void CMInstallSceneGate(void) {
+    if (gCMSceneHookInstalled) return;
+    Class cls = NSClassFromString(@"SBSceneManager");
+    if (!cls) {
+        TSLog(@"SBSceneManager unavailable; scene gate not installed");
         return;
     }
-    NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(m)];
-    if (sig.numberOfArguments != 4 || *TSType(sig.methodReturnType) != '@' ||
-        *TSType([sig getArgumentTypeAtIndex:2]) != '@' ||
-        *TSType([sig getArgumentTypeAtIndex:3]) != '@') {
-        TSLog(@"hook signature rejected %s", selName); return;
+    SEL selector = sel_registerName("settingsForScene:proposedSettings:");
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!method) {
+        TSLog(@"scene settings selector unavailable");
+        return;
     }
-    if (origOut) *origOut = method_getImplementation(m);
-    // 若方法来自父类，在目标类新增覆盖，绝不修改父类方法体。
-    if (!class_addMethod(cls, sel, newImp, method_getTypeEncoding(m)))
-        class_replaceMethod(cls, sel, newImp, method_getTypeEncoding(m));
-    TSLog(@"hook ok %s %s type=%s", class_getName(cls), selName, method_getTypeEncoding(m));
-}
-
-static void ts_install_hooks(void) {
-    if (g_hooksInstalled) return;
-    g_hooksInstalled = YES;
-
-    Class sceneMgr = NSClassFromString(@"SBSceneManager");
-    if (sceneMgr) {
-        ts_install_hook(sceneMgr, "settingsForScene:proposedSettings:", (IMP)ts_settingsForScene, (IMP *)&orig_settingsForScene);
+    const char *encoding = method_getTypeEncoding(method);
+    NSMethodSignature *signature = [NSMethodSignature signatureWithObjCTypes:encoding];
+    if (!signature || signature.numberOfArguments != 4 || *TSType(signature.methodReturnType) != '@' ||
+        *TSType([signature getArgumentTypeAtIndex:2]) != '@' ||
+        *TSType([signature getArgumentTypeAtIndex:3]) != '@') {
+        TSLog(@"scene settings ABI rejected");
+        return;
+    }
+    IMP original = method_getImplementation(method);
+    if (class_addMethod(cls, selector, (IMP)CMSettingsForScene, encoding)) {
+        gCMOrigSettingsForScene = (id (*)(id, SEL, id, id))original;
     } else {
-        TSLog(@"no SBSceneManager");
+        gCMOrigSettingsForScene = (id (*)(id, SEL, id, id))class_replaceMethod(cls, selector, (IMP)CMSettingsForScene, encoding);
     }
-
-
+    gCMSceneHookInstalled = gCMOrigSettingsForScene != NULL;
+    TSLog(@"scene settings gate installed=%d", gCMSceneHookInstalled);
 }
 
-__attribute__((constructor)) static void TwinSplitInit(void) {
-    const char *prog = getprogname();
-    ts_early_marker();
-    if (!prog || (strcmp(prog, "SpringBoard") != 0 && strncmp(prog, "SpringBoard-", 12) != 0)) return;
+__attribute__((constructor)) static void CardMergeInitialize(void) {
+    const char *program = getprogname();
+    if (!program || strcmp(program, "SpringBoard") != 0) return;
 
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         @autoreleasepool {
             @try {
-                TSLog(@"=== TwinSplit %s loading process=%s ===", TS_VERSION, prog);
-                // 启动计数/停用标记的磁盘访问不占用 SpringBoard 主线程。
+                TSLog(@"=== 卡片合流 %s start process=%s ===", TS_VERSION, program);
                 if (TSIsDisabled() || !TSBootTick()) {
-                    TSLog(@"safe mode: skipping activation"); return;
+                    TSLog(@"safe mode active; hooks skipped");
+                    return;
                 }
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                    @try { ts_install_hooks(); TSInstallUI(); }
-                    @catch (NSException *e) { TSLog(@"setup rejected %@", e.name); }
+                    @try {
+                        CMInstallSceneGate();
+                        TSInstallCardMerge();
+                    } @catch (NSException *exception) {
+                        TSLog(@"delayed setup rejected %@", exception.name);
+                    }
                 });
-            } @catch (NSException *e) { TSLog(@"startup rejected %@", e.name); }
+            } @catch (NSException *exception) {
+                TSLog(@"startup rejected %@", exception.name);
+            }
         }
     });
 }
