@@ -12,7 +12,7 @@ workflows:
           brew install dpkg ldid libarchive ripgrep
           export THEOS="$HOME/theos"
           if [ ! -f "$THEOS/makefiles/common.mk" ]; then
-            git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+            git clone --depth 1 --recursive https://github.com/roothide/theos.git "$THEOS"
           fi
           export PATH="$(brew --prefix libarchive)/bin:$PATH"
           xcodebuild -version | tee dist-编译器版本.txt
