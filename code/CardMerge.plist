@@ -8,12 +8,6 @@
     <array>
       <string>com.apple.springboard</string>
     </array>
-    <key>Classes</key>
-    <array>
-      <string>SBSceneManager</string>
-      <string>SBFluidSwitcherItemContainerView</string>
-      <string>SBMainSwitcherItemContainerView</string>
-    </array>
   </dict>
 </dict>
 </plist>
