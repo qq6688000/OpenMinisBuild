@@ -12,6 +12,7 @@
     [self observeKey:@"TPWindowingMode"];
     [self observeKey:@"TPStageManagerSide"];
     [self observeKey:@"TPMirrorStageManagerSwitcher"];
+    [self observeKey:@"TPTopBottomSplit"];
     // Fetch keys
     [self observeValueForKeyPath:nil ofObject:nil change:nil context:nil];
     return self;
@@ -38,5 +39,6 @@ keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)contex
     self.stageManagerSide = [defaults integerForKey:@"TPStageManagerSide"];
     id mirrorStageManagerSwitcher = [defaults objectForKey:@"TPMirrorStageManagerSwitcher"];
     self.mirrorStageManagerSwitcher = mirrorStageManagerSwitcher ? [mirrorStageManagerSwitcher boolValue] : YES;
+    self.topBottomSplit = [defaults boolForKey:@"TPTopBottomSplit"];
 }
 @end
