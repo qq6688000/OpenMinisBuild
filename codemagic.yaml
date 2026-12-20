@@ -46,8 +46,8 @@ workflows:
           dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
           dpkg-deb -f "$DEB" Package Name Version Architecture Depends Installed-Size | tee dist/包字段.txt
           dpkg-deb -x "$DEB" /tmp/cardmerge-package
-          DYLIB=$(rg --files -uuu /tmp/cardmerge-package | rg '/CardMerge\.dylib$' | head -n 1)
-          [ -n "$DYLIB" ] || { echo '包内缺少 CardMerge.dylib'; exit 1; }
+          DYLIB=$(rg --files -uuu /tmp/cardmerge-package | rg '/StagePad\.dylib$' | head -n 1)
+          [ -n "$DYLIB" ] || { echo '包内缺少 StagePad.dylib'; exit 1; }
           HITS=$(strings "$DYLIB" | rg -c 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
           HITS=${HITS:-0}
           echo "first_responder_hits=$HITS" | tee dist/红线检查.txt
