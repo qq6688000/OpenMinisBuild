@@ -24,10 +24,10 @@ workflows:
           export PATH="$(brew --prefix libarchive)/bin:$PATH"
           cd code
           make clean
-          make package FINALPACKAGE=1
+          make package FINALPACKAGE=1 THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
           cd ..
           mkdir -p dist
-          printf '%s\n' 'make package FINALPACKAGE=1' > dist/构建命令.txt
+          printf '%s\n' 'make package FINALPACKAGE=1 THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip' > dist/构建命令.txt
       - name: 包结构与红线核验
         script: |
           set -euo pipefail
