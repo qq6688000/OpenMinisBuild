@@ -947,6 +947,50 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 }
 %end
 
+static CGRect TPTopBottomTransformFrame(CGRect orig, NSInteger role, id switcher) {
+    if (!preferTopBottomSplit() || CGRectIsEmpty(orig)) return orig;
+    CGRect screen = [UIScreen mainScreen].bounds;
+    if (CGRectIsEmpty(screen)) return orig;
+    CGFloat W = screen.size.width, H = screen.size.height;
+    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return orig;
+    if (orig.size.width >= W - 1.0 && orig.size.height >= H - 1.0) return orig;
+    BOOL rolePrimary = (role == 1);
+    BOOL roleSide = (role == 2);
+    if (!rolePrimary && !roleSide) return orig;
+    CGFloat m = rolePrimary ? orig.origin.x : (W - (orig.origin.x + orig.size.width));
+    if (m < 0) m = 0;
+    if (m > 80) m = 0;
+    CGFloat t = orig.origin.y;
+    if (t < 0) t = 0;
+    CGFloat h = orig.size.height;
+    CGFloat g = W - 2*m - 2*(orig.size.width);
+    if (g < 0 || g > 80) g = 8.0;
+    CGFloat spanW = W - 2*m;
+    CGFloat halfH = floor((h - g) / 2.0);
+    if (halfH < 80.0) halfH = floor((H - 2*t - g) / 2.0);
+    if (halfH < 80.0) return orig;
+    CGFloat y = rolePrimary ? t : (t + halfH + g);
+    CGRect out = CGRectMake(m, y, spanW, halfH);
+    static int logged = 0;
+    if (logged < 16) { logged++; StagePadLog(@"topBottom frame role=%ld orig=%@ -> %@", (long)role, NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
+    return out;
+}
+
+static BOOL canInstallTopBottomFrameHook(void) {
+    Class c = objc_getClass("SBSwitcherController");
+    return c && class_getInstanceMethod(c, @selector(frameForItemWithRole:inMainAppLayout:interfaceOrientation:)) != NULL;
+}
+
+%group TPTopBottomFrameHooks
+%hook SBSwitcherController
+- (CGRect)frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
+    CGRect r = %orig;
+    @try { r = TPTopBottomTransformFrame(r, role, self); } @catch (__unused NSException *e) {}
+    return r;
+}
+%end
+%end
+
 static BOOL canInstallStageManagerSplitViewModeHook(void) {
     Class c = objc_getClass("SBSwitcherController");
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
