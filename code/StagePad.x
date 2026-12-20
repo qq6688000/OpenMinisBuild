@@ -11,6 +11,7 @@
 #include <stdbool.h>
 #include <unistd.h>
 #include <dispatch/dispatch.h>
+#include <stdarg.h>
 
 // #define DEBUG_LOG_IDIOM
 #ifdef DEBUG_LOG_IDIOM
@@ -870,6 +871,25 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 }
 %end
 
+
+
+static void StagePadLog(NSString *fmt, ...) {
+    static dispatch_queue_t q;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ q = dispatch_queue_create("com.minis.stagepad.log", DISPATCH_QUEUE_SERIAL); });
+    va_list ap; va_start(ap, fmt);
+    NSString *msg = [[NSString alloc] initWithFormat:fmt arguments:ap];
+    va_end(ap);
+    NSString *line = [NSString stringWithFormat:@"[%@] %@\n", [NSDate date], msg];
+    dispatch_async(q, ^{
+        NSString *dir = @"/var/mobile/Library/StagePad";
+        [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *path = [dir stringByAppendingPathComponent:@"stages.log"];
+        NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:path];
+        if (!fh) { [[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil]; fh = [NSFileHandle fileHandleForWritingAtPath:path]; }
+        if (fh) { [fh seekToEndOfFile]; [fh writeData:[line dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
+    });
+}
 
 // ===================== Top/Bottom Split View (0.4.0, based on 0.2.0) =====================
 static BOOL TPIsSplitLayout(id layout) {
