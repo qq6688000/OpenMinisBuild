@@ -1079,11 +1079,13 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
 - (id)handleGestureEvent:(id)event {
     if (pref.topBottomSplit) {
         @try {
+            id selfObj = (id)self;
             NSInteger phase = (NSInteger)((NSInteger (*)(id, SEL))objc_msgSend)(event, NSSelectorFromString(@"phase"));
             CGPoint tr = ((CGPoint (*)(id, SEL))objc_msgSend)(event, NSSelectorFromString(@"translationInContainerView"));
             CGFloat H = 0.0;
-            if ([self respondsToSelector:NSSelectorFromString(@"switcherViewBounds")]) {
-                CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(self, NSSelectorFromString(@"switcherViewBounds"));
+            SEL boundsSel = NSSelectorFromString(@"switcherViewBounds");
+            if ([selfObj respondsToSelector:boundsSel]) {
+                CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(selfObj, boundsSel);
                 H = sb.size.height;
             }
             if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
