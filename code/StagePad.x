@@ -1020,17 +1020,6 @@ static id TPSwitcherVCFor(id owner) {
 
 @class TPDividerTarget;
 
-@interface TPDividerTarget : NSObject
-+ (instancetype)shared;
-- (void)handlePan:(UIPanGestureRecognizer *)g;
-@end
-@implementation TPDividerTarget
-+ (instancetype)shared {
-    static TPDividerTarget *t;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ t = [TPDividerTarget new]; });
-    return t;
-}
 static __weak UIView *gTPPaneTop = nil;
 static __weak UIView *gTPPaneBottom = nil;
 static __weak UIView *gTPPaneHost = nil;
@@ -1187,6 +1176,18 @@ static void TPKeyboardInstall(void) {
     StagePadLog(@"topBottom keyboard observer installed");
 }
 
+
+@interface TPDividerTarget : NSObject
++ (instancetype)shared;
+- (void)handlePan:(UIPanGestureRecognizer *)g;
+@end
+@implementation TPDividerTarget
++ (instancetype)shared {
+    static TPDividerTarget *t;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ t = [TPDividerTarget new]; });
+    return t;
+}
 static void TPDividerPlaceInHost(UIView *host) {
     if (!host || !gTPDividerView) return;
     CGFloat W = host.bounds.size.width;
