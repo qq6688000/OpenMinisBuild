@@ -950,6 +950,8 @@ static BOOL TPIsSplitLayout(id layout) {
 }
 
 static int gTPTopBottomLogCount = 0;
+static CGFloat gTPTopBottomRatio = 0.5;
+static CGFloat gTPDragStartRatio = 0.5;
 
 static CGFloat gTPLastW1 = 0.0, gTPLastW2 = 0.0;
 
@@ -966,8 +968,7 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
         if (rolePrimary) gTPLastW1 = orig.size.width;
         else gTPLastW2 = orig.size.width;
     }
-    CGFloat ratio = 0.5;
-    if (gTPLastW1 > 1.0 && gTPLastW2 > 1.0) ratio = gTPLastW1 / (gTPLastW1 + gTPLastW2);
+    CGFloat ratio = gTPTopBottomRatio;
     if (ratio < 0.20) ratio = 0.20;
     if (ratio > 0.80) ratio = 0.80;
     CGFloat g = 8.0;
@@ -1073,8 +1074,48 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
 }
 
+%group TPTopBottomResizeGestureHooks
+%hook SBSceneResizeGestureSwitcherModifier
+- (id)handleGestureEvent:(id)event {
+    if (pref.topBottomSplit) {
+        @try {
+            NSInteger phase = (NSInteger)((NSInteger (*)(id, SEL))objc_msgSend)(event, NSSelectorFromString(@"phase"));
+            CGPoint tr = ((CGPoint (*)(id, SEL))objc_msgSend)(event, NSSelectorFromString(@"translationInContainerView"));
+            CGFloat H = 0.0;
+            if ([self respondsToSelector:NSSelectorFromString(@"switcherViewBounds")]) {
+                CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(self, NSSelectorFromString(@"switcherViewBounds"));
+                H = sb.size.height;
+            }
+            if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
+            if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
+            CGFloat r = gTPDragStartRatio + tr.y / H;
+            if (r < 0.20) r = 0.20;
+            if (r > 0.80) r = 0.80;
+            gTPTopBottomRatio = r;
+            if (phase == 3 || phase == 4) {
+                [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
+            }
+            StagePadLog(@"topBottom gesture phase=%ld ty=%.1f H=%.1f ratio=%.3f", (long)phase, tr.y, H, r);
+        } @catch (__unused NSException *e) {}
+    }
+    return %orig;
+}
+- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)layout withBounds:(CGRect)bounds {
+    CGRect r = %orig;
+    if (!pref.topBottomSplit) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, bounds, "gesture", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+%end
+%end
+
 %ctor {
     pref = [TPPrefsObserver new];
+    double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
+    if (savedRatio >= 0.20 && savedRatio <= 0.80) gTPTopBottomRatio = savedRatio;
     %init;
     StagePadLog(@"ctor topBottomSplit=%d windMode=%ld cc=%d", pref.topBottomSplit, (long)pref.windowingMode, isControlCenterStageManagerEnabled());
 
@@ -1118,6 +1159,10 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     if (canInstallStageManagerSwitcherHook()) {
         %init(TPTopBottomFrameHooks);
     }
+    if (objc_getClass("SBSceneResizeGestureSwitcherModifier")) {
+        %init(TPTopBottomResizeGestureHooks);
+    }
+    StagePadLog(@"topBottom gesture hooks init gestureCls=%d ratio=%.3f", objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil, gTPTopBottomRatio);
 
     // Unlock external display support for MDC versions
     void *sbFoundationHandle = dlopen("/System/Library/PrivateFrameworks/SpringBoardFoundation.framework/SpringBoardFoundation", RTLD_GLOBAL);
