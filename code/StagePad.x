@@ -1039,9 +1039,40 @@ static NSTimeInterval gTPLastSplitStamp = 0;
         if ([vc respondsToSelector:sel]) {
             @try { ((void (*)(id, SEL, id))objc_msgSend)(vc, sel, nil); } @catch (__unused NSException *e) {}
         }
+        @try { [vc setNeedsLayout]; } @catch (__unused NSException *e) {}
     }
+    [host.superview setNeedsLayout];
+    [host setNeedsLayout];
 }
 @end
+
+static UIView *TPDividerHostFor(id owner) {
+    if (!owner) return nil;
+    id vc = nil;
+    @try {
+        if ([owner respondsToSelector:NSSelectorFromString(@"switcherViewController")]) {
+            vc = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"switcherViewController"));
+        }
+        if (![vc isKindOfClass:[UIViewController class]] &&
+            [owner respondsToSelector:NSSelectorFromString(@"contentViewController")]) {
+            vc = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"contentViewController"));
+        }
+    } @catch (__unused NSException *e) {}
+    if ([vc isKindOfClass:[UIViewController class]]) {
+        UIView *v = ((UIViewController *)vc).view;
+        if (v) return v;
+    }
+    @try {
+        if ([owner respondsToSelector:NSSelectorFromString(@"switcherWindow")]) {
+            id w = ((id (*)(id, SEL))objc_msgSend)(owner, NSSelectorFromString(@"switcherWindow"));
+            if ([w isKindOfClass:[UIWindow class]]) return ((UIWindow *)w);
+        }
+    } @catch (__unused NSException *e) {}
+    if ([owner isKindOfClass:[UIViewController class]]) return ((UIViewController *)owner).view;
+    if ([owner isKindOfClass:[UIView class]]) return (UIView *)owner;
+    if ([owner isKindOfClass:[UIWindow class]]) return (UIWindow *)owner;
+    return nil;
+}
 
 static void TPUpdateDivider(id vc, CGRect bounds) {
     if (!preferTopBottomSplit()) return;
@@ -1050,12 +1081,16 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
         dispatch_async(dispatch_get_main_queue(), ^{ TPUpdateDivider(wvc, bounds); });
         return;
     }
-    UIView *host = [vc isKindOfClass:[UIViewController class]] ? ((UIViewController *)vc).view : nil;
-    if (!host) return;
-    gTPLastSwitcherVC = vc;
+    UIView *host = TPDividerHostFor(vc);
+    if (!host) {
+        static int hostFailLogs = 0;
+        if (hostFailLogs < 6) { hostFailLogs++; StagePadLog(@"topBottom divider host missing owner=%@", NSStringFromClass([vc class])); }
+        return;
+    }
+    gTPLastSwitcherVC = ([vc isKindOfClass:[UIViewController class]]) ? vc : nil;
     gTPLastSplitStamp = [NSProcessInfo processInfo].systemUptime;
-    CGFloat W = bounds.size.width > 0 ? bounds.size.width : host.bounds.size.width;
-    CGFloat H = bounds.size.height > 0 ? bounds.size.height : host.bounds.size.height;
+    CGFloat W = host.bounds.size.width > 0 ? host.bounds.size.width : bounds.size.width;
+    CGFloat H = host.bounds.size.height > 0 ? host.bounds.size.height : bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return;
     CGFloat gap = 8.0;
     CGFloat totalH = H - gap;
@@ -1081,6 +1116,8 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
     if (gTPDividerView.superview != host) {
         [gTPDividerView removeFromSuperview];
         [host addSubview:gTPDividerView];
+        static int attachLogs = 0;
+        if (attachLogs < 6) { attachLogs++; StagePadLog(@"topBottom divider attached host=%@ %@ center=%@", NSStringFromClass([host class]), NSStringFromCGRect(host.bounds), NSStringFromCGPoint(gTPDividerView.center)); }
     }
     [host bringSubviewToFront:gTPDividerView];
 }
@@ -1175,7 +1212,7 @@ static BOOL canInstallTopBottomFrameHook(void) {
     if (!TPIsSplitLayout(layout)) return r;
     @try {
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "sc");
-        if (!CGRectIsEmpty(t)) r = t;
+        if (!CGRectIsEmpty(t)) { r = t; TPUpdateDivider(self, CGRectZero); }
     } @catch (__unused NSException *e) {}
     return r;
 }
