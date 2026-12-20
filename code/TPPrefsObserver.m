@@ -9,6 +9,9 @@
     [self observeKey:@"TPUseiPadAppSwitchingAnimation"];
     [self observeKey:@"TPIsFloatingDockSupported"];
     [self observeKey:@"TPScaleGridSwitcher"];
+    [self observeKey:@"TPWindowingMode"];
+    [self observeKey:@"TPStageManagerSide"];
+    [self observeKey:@"TPMirrorStageManagerSwitcher"];
     // Fetch keys
     [self observeValueForKeyPath:nil ofObject:nil change:nil context:nil];
     return self;
@@ -30,5 +33,10 @@ keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)contex
     self.useiPadAppSwitchingAnimation = [defaults boolForKey:@"TPUseiPadAppSwitchingAnimation"];
     self.isFloatingDockSupported = [defaults boolForKey:@"TPIsFloatingDockSupported"];
     self.scaleGridSwitcher = [defaults boolForKey:@"TPScaleGridSwitcher"];
+    id windowingMode = [defaults objectForKey:@"TPWindowingMode"];
+    self.windowingMode = windowingMode ? [windowingMode integerValue] : 2;
+    self.stageManagerSide = [defaults integerForKey:@"TPStageManagerSide"];
+    id mirrorStageManagerSwitcher = [defaults objectForKey:@"TPMirrorStageManagerSwitcher"];
+    self.mirrorStageManagerSwitcher = mirrorStageManagerSwitcher ? [mirrorStageManagerSwitcher boolValue] : YES;
 }
 @end
