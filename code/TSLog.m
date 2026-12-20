@@ -3,7 +3,7 @@
 static dispatch_queue_t ts_log_queue(void) {
     static dispatch_queue_t q;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ q = dispatch_queue_create("twinsplit.log", DISPATCH_QUEUE_SERIAL); });
+    dispatch_once(&once, ^{ q = dispatch_queue_create("cardmerge.log", DISPATCH_QUEUE_SERIAL); });
     return q;
 }
 
@@ -23,7 +23,7 @@ void TSLog(NSString *fmt, ...) {
     NSString *body = [[NSString alloc] initWithFormat:fmt arguments:ap];
     va_end(ap);
 
-    NSLog(@"[TwinSplit] %@", body);
+    NSLog(@"[卡片合流] %@", body);
 
     dispatch_async(ts_log_queue(), ^{
         NSString *line = [NSString stringWithFormat:@"[%@] %@\n", ts_timestamp(), body];
