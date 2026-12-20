@@ -23,10 +23,10 @@ void TSLog(NSString *fmt, ...) {
     NSString *body = [[NSString alloc] initWithFormat:fmt arguments:ap];
     va_end(ap);
 
-    NSString *line = [NSString stringWithFormat:@"[%@] %@\n", ts_timestamp(), body];
     NSLog(@"[TwinSplit] %@", body);
 
     dispatch_async(ts_log_queue(), ^{
+        NSString *line = [NSString stringWithFormat:@"[%@] %@\n", ts_timestamp(), body];
         NSFileManager *fm = [NSFileManager defaultManager];
         if (![fm fileExistsAtPath:TS_LOG_DIR]) {
             [fm createDirectoryAtPath:TS_LOG_DIR withIntermediateDirectories:YES attributes:nil error:NULL];
@@ -76,7 +76,7 @@ BOOL TSBootTick(void) {
         return NO;
     }
     // 30 秒心跳：活过 30 秒说明这次启动是好的，计数清零
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30 * NSEC_PER_SEC)), ts_log_queue(), ^{
         ts_write_count(0);
     });
     return YES;
