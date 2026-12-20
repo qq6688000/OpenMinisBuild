@@ -61,9 +61,39 @@
 
 - (id)presenterForScene:(id)scene {
     id mgr = TSMsg0(scene, "uiPresentationManager");
-    if (!mgr) return nil;
-    TSLog(@"presentationManager=%@", NSStringFromClass([mgr class]));
+    NSString *managerSource = @"scene.uiPresentationManager";
+    if (!mgr) {
+        // FBScene.uiPresentationManager 可能不暴露；与已验证的原生方案一致，
+        // 用 UIScenePresentationManager._initWithScene: 为该 scene 新建管理器。
+        Class PMC = NSClassFromString(@"UIScenePresentationManager");
+        SEL initSel = sel_registerName("_initWithScene:");
+        if (PMC && [PMC instancesRespondToSelector:initSel]) {
+            @try {
+                mgr = ((id (*)(id, SEL, id))objc_msgSend)([PMC alloc], initSel, scene);
+                managerSource = @"UIScenePresentationManager._initWithScene";
+            } @catch (NSException *e) {
+                TSLog(@"presentation manager init exception %@: %@", e.name, e.reason);
+                mgr = nil;
+            }
+        }
+    }
+    if (!mgr) {
+        TSLog(@"presentation manager unavailable: scene.uiPresentationManager=nil fallback=nil");
+        return nil;
+    }
+    TSLog(@"presentationManager=%@ source=%@", NSStringFromClass([mgr class]), managerSource);
 
+    // 已验证方案使用 createPresenterWithIdentifier:；保留旧候选只为兼容不同系统。
+    NSString *pid = [@"com.minis.twinsplit.presenter." stringByAppendingString:NSUUID.UUID.UUIDString];
+    if (TSResponds(mgr, "createPresenterWithIdentifier:")) {
+        @try {
+            id p = TSMsg1(mgr, "createPresenterWithIdentifier:", pid);
+            TSLog(@"presenter via createPresenterWithIdentifier: -> %@", p ? NSStringFromClass([p class]) : @"nil");
+            if (p) return p;
+        } @catch (NSException *e) {
+            TSLog(@"presenter createPresenterWithIdentifier: exception %@: %@", e.name, e.reason);
+        }
+    }
     struct { const char *sel; BOOL twoArgs; } cands[] = {
         {"createPresenterForScene:withSessionRole:", YES},
         {"_createPresenterForScene:withSessionRole:", YES},
@@ -159,8 +189,12 @@
     @try {
         presenter = [self presenterForScene:scene];
         if (presenter) {
-            if (TSResponds(presenter, "activate")) TSMsgV0(presenter, "activate");
+            TSLog(@"presenter class=%@ viewResponds=%@ activateResponds=%@", NSStringFromClass([presenter class]),
+                  TSResponds(presenter, "presentationView") ? @"yes" : @"no",
+                  TSResponds(presenter, "activate") ? @"yes" : @"no");
+            // 先取得原生 host view，再激活 presenter；与已验证的生命周期一致。
             view = TSMsg0(presenter, "presentationView") ?: TSMsg0(presenter, "_presentationView");
+            if (view && TSResponds(presenter, "activate")) TSMsgV0(presenter, "activate");
             TSLog(@"presenter view=%@", view ? NSStringFromClass([view class]) : @"nil");
         }
     } @catch (NSException *e) {

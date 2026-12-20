@@ -13,7 +13,7 @@
 #include <stdio.h>
 
 #ifndef TS_VERSION
-#define TS_VERSION "0.3.3-2"
+#define TS_VERSION "0.3.3-3"
 #endif
 
 #define TS_LOG_DIR   @"/var/mobile/Library/TwinSplit033"

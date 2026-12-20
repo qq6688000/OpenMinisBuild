@@ -1,6 +1,6 @@
 workflows:
   twinsplit-edge-code3:
-    name: 双子分屏 v0.3.3-2 场景承载诊断修订
+    name: 双子分屏 v0.3.3-3 原生场景承载修订
     max_build_duration: 35
     instance_type: mac_mini_m2
     environment:
@@ -32,8 +32,8 @@ workflows:
       - name: 打包及安装红线回归
         script: |
           set -euo pipefail
-          DEB=packages/com.minis.twinsplit_0.3.3-2+roothide1_iphoneos-arm64e.deb
-          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.3-2+roothide1 "$DEB"
+          DEB=packages/com.minis.twinsplit_0.3.3-3+roothide1_iphoneos-arm64e.deb
+          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.3-3+roothide1 "$DEB"
           python3 code/验收安装包.py "$DEB" dist/验收.json
           dpkg-deb -I "$DEB" | tee dist/包信息.txt
           dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
