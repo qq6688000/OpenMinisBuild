@@ -981,8 +981,8 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     CGFloat g = 8.0;
     CGFloat totalH = H - g;
     CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
+    if (ratio < 0.20) ratio = 0.20;
+    if (ratio > 0.80) ratio = 0.80;
     CGFloat topH = floor(totalH * ratio);
     if (topH < 60.0) topH = 60.0;
     if (totalH - topH < 60.0) topH = totalH - 60.0;
@@ -1062,8 +1062,8 @@ static void TPApplyCachedPaneFrames(UIView *host) {
     CGFloat g = 8.0;
     CGFloat totalH = H - g;
     CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
+    if (ratio < 0.20) ratio = 0.20;
+    if (ratio > 0.80) ratio = 0.80;
     CGFloat topH = floor(totalH * ratio);
     if (topH < 60.0) topH = 60.0;
     if (totalH - topH < 60.0) topH = totalH - 60.0;
@@ -1143,11 +1143,11 @@ static void TPKeyboardNotification(NSNotification *note) {
     NSValue *v = note.userInfo[UIKeyboardFrameEndUserInfoKey];
     if ([v isKindOfClass:NSValue.class]) kf = v.CGRectValue;
     BOOL visible = kf.size.height > 40.0;
-    BOOL isHide = [name isEqualToString:UIKeyboardWillHideNotification] || [name isEqualToString:UIKeyboardDidHideNotification] || [name isEqualToString:UIKeyboardDidChangeFrameNotification];
-    if (isHide && !visible) {
+    BOOL isHide = [name isEqualToString:UIKeyboardWillHideNotification] || [name isEqualToString:UIKeyboardDidHideNotification];
+    if (isHide || !visible) {
         if (gTPKeyboardFullScreen) {
             gTPKeyboardFullScreen = NO;
-            if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
+            if (gTPRatioBeforeKeyboard >= 0.20 && gTPRatioBeforeKeyboard <= 0.80) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
             TPKeyboardApplyFullScreen(NO);
             TPDividerTriggerRelayout();
         }
@@ -1196,8 +1196,8 @@ static void TPDividerPlaceInHost(UIView *host) {
     CGFloat gap = 8.0;
     CGFloat totalH = H - gap;
     CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
+    if (ratio < 0.20) ratio = 0.20;
+    if (ratio > 0.80) ratio = 0.80;
     gTPDividerView.center = CGPointMake(W / 2.0, totalH * ratio + gap / 2.0);
 }
 static void TPDividerTriggerRelayout(void) {
@@ -1240,8 +1240,8 @@ static void TPDividerTriggerRelayout(void) {
     }
     CGPoint t = [g translationInView:host];
     CGFloat r = startRatio + t.y / totalH;
-    if (r < 0.10) r = 0.10;
-    if (r > 0.90) r = 0.90;
+    if (r < 0.20) r = 0.20;
+    if (r > 0.80) r = 0.80;
     gTPTopBottomRatio = r;
     TPDividerPlaceInHost(host);
     if (g.state == UIGestureRecognizerStateBegan) {
@@ -1304,6 +1304,15 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
         return;
     }
     gTPLastSplitStamp = [NSProcessInfo processInfo].systemUptime;
+    if (gTPKeyboardFullScreen && gTPPaneTop && gTPPaneBottom) {
+        UIView *focused = (gTPKeyboardPane == 0) ? gTPPaneTop : gTPPaneBottom;
+        CGRect fb = focused ? focused.frame : CGRectZero;
+        if (!focused || focused.hidden || fb.size.height < host.bounds.size.height * 0.80) {
+            gTPKeyboardFullScreen = NO;
+            if (gTPRatioBeforeKeyboard >= 0.20 && gTPRatioBeforeKeyboard <= 0.80) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
+            TPKeyboardApplyFullScreen(NO);
+        }
+    }
     CGFloat W = host.bounds.size.width > 0 ? host.bounds.size.width : bounds.size.width;
     CGFloat H = host.bounds.size.height > 0 ? host.bounds.size.height : bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return;
@@ -1451,7 +1460,7 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
 %ctor {
     pref = [TPPrefsObserver new];
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
-    if (savedRatio >= 0.10 && savedRatio <= 0.90 && fabs(savedRatio - 0.5) > 0.0001) gTPTopBottomRatio = savedRatio;
+    if (savedRatio >= 0.20 && savedRatio <= 0.80 && fabs(savedRatio - 0.5) > 0.0001) gTPTopBottomRatio = savedRatio;
     dispatch_source_t hideTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
     dispatch_source_set_timer(hideTimer, dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), 1 * NSEC_PER_SEC, 200 * NSEC_PER_MSEC);
     dispatch_source_set_event_handler(hideTimer, ^{
