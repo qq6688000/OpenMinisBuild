@@ -60,7 +60,6 @@ __attribute__((constructor)) static void CardMergeInitialize(void) {
                     @try {
                         CMInstallSceneGate();
                         TSInstallCardMerge();
-                        TSInstallUI();
                     } @catch (NSException *exception) {
                         TSLog(@"delayed setup rejected %@", exception.name);
                     }
