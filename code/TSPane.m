@@ -149,7 +149,8 @@
 }
 
 - (BOOL)attachScene:(id)scene bundleID:(NSString *)bundleID {
-    if (!scene) { TSLog(@"attach: nil scene"); return NO; }
+    self.lastAttachError = nil;
+    if (!scene) { self.lastAttachError = @"scene为空"; TSLog(@"attach: nil scene"); return NO; }
 
     UIView *view = nil;
     id presenter = nil;
@@ -176,11 +177,18 @@
         }
     }
 
-    if (![view isKindOfClass:UIView.class] || view.superview) {
-        // 不把系统正使用的视图从原宿主偷走。
+    if (![view isKindOfClass:UIView.class]) {
+        self.lastAttachError = @"呈现器和系统场景控制器都未返回UIView";
         TSMsgV0(presenter, "deactivate");
         objc_setAssociatedObject(self, "ts_sceneVC", nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        TSLog(@"attach rejected: no unhosted UIView for %@", bundleID);
+        TSLog(@"attach rejected: no UIView for %@", bundleID);
+        return NO;
+    }
+    if (view.superview) {
+        self.lastAttachError = @"返回的场景视图已有宿主";
+        TSMsgV0(presenter, "deactivate");
+        objc_setAssociatedObject(self, "ts_sceneVC", nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        TSLog(@"attach rejected: hosted UIView for %@", bundleID);
         return NO;
     }
 

@@ -138,10 +138,13 @@ static const CGFloat kChromeLevel   = 20;
 
     BOOL okTop = [_topPane attachScene:topScene bundleID:_topBundleID];
     BOOL okBottom = [_bottomPane attachScene:bottomScene bundleID:_bottomBundleID];
-    TSLog(@"attach result top=%d bottom=%d", okTop, okBottom);
+    TSLog(@"attach result top=%d bottom=%d topReason=%@ bottomReason=%@", okTop, okBottom,
+          _topPane.lastAttachError ?: @"ok", _bottomPane.lastAttachError ?: @"ok");
 
     if (!okTop || !okBottom) {
-        [self failStart:@"场景承载失败，未进入分屏"]; return;
+        NSString *topReason = okTop ? @"ok" : (_topPane.lastAttachError ?: @"未知");
+        NSString *bottomReason = okBottom ? @"ok" : (_bottomPane.lastAttachError ?: @"未知");
+        [self failStart:[NSString stringWithFormat:@"场景承载失败；上窗:%@；下窗:%@", topReason, bottomReason]]; return;
     }
 
     [TSSceneBridge keepScene:topScene bundleID:_topBundleID];
