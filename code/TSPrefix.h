@@ -6,9 +6,10 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
+#include <string.h>
 
 #ifndef TS_VERSION
-#define TS_VERSION "0.3.1-1"
+#define TS_VERSION "0.3.2-1"
 #endif
 
 #define TS_LOG_DIR   @"/var/mobile/Library/TwinSplit"
@@ -23,33 +24,47 @@ void TSResetSafeMode(void);
 void TSInstallUI(void);
 void TSDumpAPISurface(void);
 
-// ---------- 安全取值 ----------
-static inline id TSMsg0(id obj, const char *sel) {
-    if (!obj) return nil;
-    SEL s = sel_registerName(sel);
-    if (![obj respondsToSelector:s]) return nil;
-    return ((id (*)(id, SEL))objc_msgSend)(obj, s);
+// ---------- 严格消息门控：不把 void/标量返回值当对象 ----------
+static inline const char *TSType(const char *t) {
+    while (t && *t && strchr("rnNoORV", *t)) t++;
+    return t;
 }
-static inline id TSMsg1(id obj, const char *sel, id a) {
-    if (!obj) return nil;
-    SEL s = sel_registerName(sel);
-    if (![obj respondsToSelector:s]) return nil;
-    return ((id (*)(id, SEL, id))objc_msgSend)(obj, s, a);
+static inline BOOL TSSignature(id obj, const char *name, const char *ret, NSUInteger n) {
+    if (!obj || ![obj respondsToSelector:sel_registerName(name)]) return NO;
+    NSMethodSignature *sig = [obj methodSignatureForSelector:sel_registerName(name)];
+    const char *t = TSType(sig.methodReturnType);
+    return sig && sig.numberOfArguments == n + 2 && t && strchr(ret, *t) != NULL;
 }
-static inline id TSMsg2(id obj, const char *sel, id a, id b) {
-    if (!obj) return nil;
-    SEL s = sel_registerName(sel);
-    if (![obj respondsToSelector:s]) return nil;
-    return ((id (*)(id, SEL, id, id))objc_msgSend)(obj, s, a, b);
+static inline BOOL TSObjectArguments(id obj, const char *name, NSUInteger n) {
+    NSMethodSignature *sig = [obj methodSignatureForSelector:sel_registerName(name)];
+    for (NSUInteger i = 0; i < n; i++) {
+        const char *t = TSType([sig getArgumentTypeAtIndex:i + 2]);
+        if (!t || (*t != '@' && *t != '#')) return NO;
+    }
+    return YES;
 }
-static inline BOOL TSMsgB0(id obj, const char *sel) {
-    if (!obj) return NO;
-    SEL s = sel_registerName(sel);
-    if (![obj respondsToSelector:s]) return NO;
-    return ((BOOL (*)(id, SEL))objc_msgSend)(obj, s);
+static inline id TSMsg0(id obj, const char *name) {
+    if (!TSSignature(obj, name, "@#", 0)) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(obj, sel_registerName(name));
 }
-static inline BOOL TSResponds(id obj, const char *sel) {
-    return obj && [obj respondsToSelector:sel_registerName(sel)];
+static inline id TSMsg1(id obj, const char *name, id a) {
+    if (!TSSignature(obj, name, "@#", 1) || !TSObjectArguments(obj, name, 1)) return nil;
+    return ((id (*)(id, SEL, id))objc_msgSend)(obj, sel_registerName(name), a);
+}
+static inline id TSMsg2(id obj, const char *name, id a, id b) {
+    if (!TSSignature(obj, name, "@#", 2) || !TSObjectArguments(obj, name, 2)) return nil;
+    return ((id (*)(id, SEL, id, id))objc_msgSend)(obj, sel_registerName(name), a, b);
+}
+static inline void TSMsgV0(id obj, const char *name) {
+    if (TSSignature(obj, name, "v", 0))
+        ((void (*)(id, SEL))objc_msgSend)(obj, sel_registerName(name));
+}
+static inline BOOL TSMsgB0(id obj, const char *name) {
+    if (!TSSignature(obj, name, "Bc", 0)) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(obj, sel_registerName(name));
+}
+static inline BOOL TSResponds(id obj, const char *name) {
+    return obj && [obj respondsToSelector:sel_registerName(name)];
 }
 
 // ---------- FrontBoard 私有类最小声明 ----------
@@ -88,7 +103,7 @@ static inline BOOL TSResponds(id obj, const char *sel) {
 + (id)sceneForBundleID:(NSString *)bundleID;
 + (NSString *)bundleIDForScene:(id)scene;
 + (BOOL)launchBundleID:(NSString *)bundleID;
-+ (void)pushFrame:(CGRect)frame toScene:(id)scene;
++ (BOOL)pushFrame:(CGRect)frame toScene:(id)scene;
 + (void)keepScene:(id)scene bundleID:(NSString *)bundleID;
 + (void)setFrame:(CGRect)frame forScene:(id)scene;
 + (void)releaseScene:(id)scene;
@@ -105,10 +120,12 @@ static inline BOOL TSResponds(id obj, const char *sel) {
 @interface TSSplitManager : NSObject
 + (instancetype)shared;
 @property (nonatomic, readonly) BOOL active;
+@property (nonatomic, readonly) BOOL preparing;
 @property (nonatomic, copy) NSString *topBundleID;
 @property (nonatomic, copy) NSString *bottomBundleID;
 @property (nonatomic, assign) CGFloat ratio;   // 0.2 ~ 0.8
 - (BOOL)startSplitTop:(NSString *)top bottom:(NSString *)bottom;
+- (BOOL)startSplitTop:(NSString *)top bottom:(NSString *)bottom originScene:(id)scene;
 - (void)stopSplit;
 - (void)swapPanes;
 - (void)updateLayoutAnimated:(BOOL)animated;
