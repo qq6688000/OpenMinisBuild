@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "MobileGestalt.h"
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import "SpringBoard.h"
 #import "TPPrefsObserver.h"
 #import "UIKitPrivate.h"
