@@ -1,5 +1,5 @@
 Package: com.minis.cardmerge
-Name: CardMerge
+Name: 卡片合流
 Version: 0.1.0+roothide1
 Architecture: iphoneos-arm64e
 Description: SpringBoard switcher-card drag pairing prototype with dual-scene presentation.
