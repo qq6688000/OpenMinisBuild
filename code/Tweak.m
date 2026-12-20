@@ -8,6 +8,19 @@ void TSDumpAPISurface(void);
 
 static BOOL g_hooksInstalled = NO;
 
+// 早于 Objective-C 日志和场景初始化写入，区分“未注入”和“入口失败”。
+static void ts_early_marker(void) {
+    const char *prog = getprogname();
+    const char *name = prog ?: "<null>";
+    (void)mkdir(TS_LOG_DIR_C, 0755);
+    int fd = open(TS_LOG_DIR_C "/load.marker", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd < 0) return;
+    char line[160];
+    int n = snprintf(line, sizeof(line), "process=%s pid=%d\\n", name, (int)getpid());
+    if (n > 0) (void)write(fd, line, (size_t)(n < (int)sizeof(line) ? n : (int)sizeof(line)));
+    close(fd);
+}
+
 // ---------------- hook: SBSceneManager -settingsForScene:proposedSettings: ----------------
 static id (*orig_settingsForScene)(id, SEL, id, id) = NULL;
 
@@ -55,12 +68,14 @@ static void ts_install_hooks(void) {
 }
 
 __attribute__((constructor)) static void TwinSplitInit(void) {
-    if (strcmp(getprogname(), "SpringBoard") != 0) return;
+    const char *prog = getprogname();
+    ts_early_marker();
+    if (!prog || (strcmp(prog, "SpringBoard") != 0 && strncmp(prog, "SpringBoard-", 12) != 0)) return;
 
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         @autoreleasepool {
             @try {
-                TSLog(@"=== TwinSplit %s loading ===", TS_VERSION);
+                TSLog(@"=== TwinSplit %s loading process=%s ===", TS_VERSION, prog);
                 // 启动计数/停用标记的磁盘访问不占用 SpringBoard 主线程。
                 if (TSIsDisabled() || !TSBootTick()) {
                     TSLog(@"safe mode: skipping activation"); return;

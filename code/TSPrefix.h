@@ -7,15 +7,20 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <stdio.h>
 
 #ifndef TS_VERSION
-#define TS_VERSION "0.3.2-1"
+#define TS_VERSION "0.3.3-1"
 #endif
 
-#define TS_LOG_DIR   @"/var/mobile/Library/TwinSplit"
-#define TS_LOG_FILE  @"/var/mobile/Library/TwinSplit/stages.log"
-#define TS_DISABLED  @"/var/mobile/Library/TwinSplit/disabled"
-#define TS_BOOTCOUNT @"/var/mobile/Library/TwinSplit/boot.count"
+#define TS_LOG_DIR   @"/var/mobile/Library/TwinSplit033"
+#define TS_LOG_FILE  @"/var/mobile/Library/TwinSplit033/stages.log"
+#define TS_DISABLED  @"/var/mobile/Library/TwinSplit033/disabled"
+#define TS_BOOTCOUNT @"/var/mobile/Library/TwinSplit033/boot.count"
+#define TS_LOG_DIR_C "/var/mobile/Library/TwinSplit033"
 
 void TSLog(NSString *fmt, ...);
 BOOL TSIsDisabled(void);

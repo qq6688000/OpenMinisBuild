@@ -1,6 +1,6 @@
 #import "TSPrefix.h"
 
-static const CGFloat kEdgeCaptureWidth = 26.0;
+static const CGFloat kEdgeCaptureWidth = 48.0;
 static const CGFloat kEdgeWindowLevel = 31.0;
 static const NSInteger kVisibleApps = 8;
 
@@ -9,7 +9,7 @@ static const NSInteger kVisibleApps = 8;
 
 @implementation TSEdgeWindow
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)event {
-    // 只有中部右侧 26pt 是触发区；分屏中和锁屏时整个窗口不接触摸。
+    // 右侧中部入口：扩大到可实际命中的 48pt × 自适应中部带。
     if ([TSSplitManager shared].active || [TSSplitManager shared].preparing) return NO;
     @try {
         id lock = TSMsg0(NSClassFromString(@"SBLockScreenManager"), "sharedInstance");
@@ -17,7 +17,8 @@ static const NSInteger kVisibleApps = 8;
     } @catch (__unused NSException *e) { return NO; }
     if (p.x < self.bounds.size.width - kEdgeCaptureWidth) return NO;
     CGFloat mid = CGRectGetMidY(self.bounds);
-    if (p.y < mid - 100.0 || p.y > mid + 100.0) return NO;
+    CGFloat band = MIN(260.0, MAX(180.0, self.bounds.size.height * 0.30));
+    if (p.y < mid - band || p.y > mid + band) return NO;
     return [super pointInside:p withEvent:event];
 }
 @end
@@ -66,8 +67,9 @@ static const NSInteger kVisibleApps = 8;
 
 - (void)install {
     UIWindowScene *ws = [self scene];
-    if (!ws) {
-        TSLog(@"edge launcher deferred: no foreground scene");
+    CGRect bounds = ws ? ws.coordinateSpace.bounds : [UIScreen mainScreen].bounds;
+    if (CGRectIsEmpty(bounds)) {
+        TSLog(@"edge launcher deferred: empty display bounds");
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [weakSelf install];
@@ -76,7 +78,8 @@ static const NSInteger kVisibleApps = 8;
     }
     if (self.window) return;
 
-    _window = [[TSEdgeWindow alloc] initWithWindowScene:ws];
+    _window = ws ? [[TSEdgeWindow alloc] initWithWindowScene:ws]
+                 : [[TSEdgeWindow alloc] initWithFrame:bounds];
     _window.windowLevel = kEdgeWindowLevel;
     _window.backgroundColor = UIColor.clearColor;
     _window.opaque = NO;
@@ -100,7 +103,15 @@ static const NSInteger kVisibleApps = 8;
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged:) name:UISceneDidActivateNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(startFailed:) name:@"TwinSplitStartFailed" object:nil];
     [self layoutWindow];
-    TSLog(@"edge launcher installed: invisible right-edge gesture, no handle/picker");
+    UIView *handle = [[UIView alloc] initWithFrame:CGRectMake(_root.bounds.size.width - 7.0,
+                                                               _root.bounds.size.height * 0.5 - 42.0,
+                                                               5.0, 84.0)];
+    handle.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.72];
+    handle.layer.cornerRadius = 2.5;
+    handle.userInteractionEnabled = NO;
+    handle.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+    [_root addSubview:handle];
+    TSLog(@"edge launcher installed: visible handle + right-edge gesture");
 }
 
 - (void)startFailed:(NSNotification *)note {
@@ -128,8 +139,8 @@ static const NSInteger kVisibleApps = 8;
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gr;
     CGPoint v = [pan velocityInView:_root];
     // 只接受从右边缘向左拉，避免和上下滑动、返回手势抢入口。
-    if (v.x > -80.0) return NO;
-    return fabs(v.x) > fabs(v.y) * 0.75;
+    if (v.x > -40.0) return NO;
+    return fabs(v.x) > fabs(v.y) * 0.55;
 }
 
 - (NSArray<NSDictionary *> *)availableAppsExcluding:(NSString *)origin {

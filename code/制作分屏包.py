@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # 双子分屏：云端打包脚本（macOS 上跑）
 # 用法: python3 制作分屏包.py <dylib> <version> <out.deb>
-import io, os, sys, tarfile, gzip, hashlib, time
+import io, os, sys, tarfile, gzip, hashlib, time, plistlib
 
 dylib, version, out = sys.argv[1], sys.argv[2], sys.argv[3]
 
@@ -17,20 +17,12 @@ Depends: mobilesubstrate (>= 0.9.7000) | ellekit, firmware (>= 16.0)
 Installed-Size: 400
 """.format(v=version)
 
-PLIST = """<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>Filter</key>
-	<dict>
-		<key>Bundles</key>
-		<array>
-			<string>com.apple.springboard</string>
-		</array>
-	</dict>
-</dict>
-</plist>
-"""
+PLIST = plistlib.dumps({
+    "Filter": {
+        "Bundles": ["com.apple.springboard"],
+        "Classes": ["SBSceneManager"]
+    }
+}, fmt=plistlib.FMT_BINARY)
 
 POSTINST = """#!/bin/sh
 echo '[双子分屏] 安装完成，请按需手动注销。'
@@ -96,7 +88,7 @@ def data_fn(t):
     add_bytes(t, "./Library/MobileSubstrate/DynamicLibraries/TwinSplit.dylib",
               open(dylib, "rb").read())
     add_bytes(t, "./Library/MobileSubstrate/DynamicLibraries/TwinSplit.plist",
-              PLIST.encode())
+              PLIST)
 
 
 deb = b"!<arch>\n"
