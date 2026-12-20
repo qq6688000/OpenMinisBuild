@@ -1,6 +1,6 @@
 THEOS ?= $(HOME)/theos
 THEOS_PACKAGE_SCHEME = roothide
-TARGET = iphone:clang:16.4:16.0
+TARGET = iphone:clang:latest:16.0
 ARCHS = arm64 arm64e
 TWEAK_NAME = CardMerge
 PACKAGE_VERSION := $(shell python3 -c 'from pathlib import Path; print(next(x.split(":", 1)[1].strip() for x in Path("control").read_text().splitlines() if x.startswith("Version:")))')
