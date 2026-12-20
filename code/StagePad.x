@@ -960,6 +960,10 @@ static int gTPTopBottomLogCount = 0;
 // Idempotent: always returns the top (role 1) or bottom (role 2) half of the container,
 // regardless of how many hook layers call it in a chain.
 static CGFloat gTPTopBottomRatio = 0.5;
+static BOOL gTPKeyboardFullScreen = NO;
+static NSInteger gTPKeyboardPane = 0;          // 0 = top pane, 1 = bottom pane
+static CGFloat gTPRatioBeforeKeyboard = 0.5;
+static NSInteger gTPLastTouchedPane = 0;
 
 static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag) {
     if (!preferTopBottomSplit()) return CGRectZero;
@@ -969,6 +973,11 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
     CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return CGRectZero;
+    if (gTPKeyboardFullScreen) {
+        BOOL focusedIsPrimary = (gTPKeyboardPane == 0);
+        if (focusedIsPrimary == rolePrimary) return CGRectMake(0.0, 0.0, W, H);
+        return CGRectMake(0.0, H + 12.0, W, 44.0);
+    }
     CGFloat g = 8.0;
     CGFloat totalH = H - g;
     CGFloat ratio = gTPTopBottomRatio;
@@ -1075,6 +1084,107 @@ static void TPApplyCachedPaneFrames(UIView *host) {
         gTPPaneTop.frame = t1;
         gTPPaneBottom.frame = t2;
     } @catch (__unused NSException *e) {}
+}
+
+static void TPDividerPlaceInHost(UIView *host);
+static void TPDividerTriggerRelayout(void);
+
+@interface TPTapTarget : NSObject <UIGestureRecognizerDelegate>
++ (instancetype)shared;
+- (void)handleTap:(UITapGestureRecognizer *)g;
+@end
+@implementation TPTapTarget
++ (instancetype)shared {
+    static TPTapTarget *t;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ t = [TPTapTarget new]; });
+    return t;
+}
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
+    return YES;
+}
+- (void)handleTap:(UITapGestureRecognizer *)g {
+    UIView *v = g.view;
+    if (!v) return;
+    CGPoint p = [g locationInView:v];
+    if (gTPPaneTop && gTPPaneTop.superview) {
+        CGPoint p0 = [v convertPoint:p toView:gTPPaneTop.superview];
+        if (CGRectContainsPoint(gTPPaneTop.frame, p0)) { gTPLastTouchedPane = 0; return; }
+    }
+    if (gTPPaneBottom && gTPPaneBottom.superview) {
+        CGPoint p1 = [v convertPoint:p toView:gTPPaneBottom.superview];
+        if (CGRectContainsPoint(gTPPaneBottom.frame, p1)) { gTPLastTouchedPane = 1; return; }
+    }
+}
+@end
+
+static void TPKeyboardApplyFullScreen(BOOL full) {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ TPKeyboardApplyFullScreen(full); });
+        return;
+    }
+    UIView *host = gTPPaneHost;
+    if (!host) host = gTPDividerView ? gTPDividerView.superview : nil;
+    if (!host) return;
+    if (!gTPPaneTop || !gTPPaneBottom) TPCachePaneContainers(host);
+    if (!gTPPaneTop || !gTPPaneBottom) return;
+    UIView *focused = (gTPKeyboardPane == 0) ? gTPPaneTop : gTPPaneBottom;
+    UIView *other = (gTPKeyboardPane == 0) ? gTPPaneBottom : gTPPaneTop;
+    @try {
+        if (full) {
+            other.hidden = YES;
+            focused.hidden = NO;
+            if (focused.superview) focused.frame = [host convertRect:host.bounds toView:focused.superview];
+            if (gTPDividerView) gTPDividerView.hidden = YES;
+        } else {
+            gTPPaneTop.hidden = NO;
+            gTPPaneBottom.hidden = NO;
+            if (gTPDividerView) gTPDividerView.hidden = NO;
+            TPApplyCachedPaneFrames(host);
+            if (gTPDividerView && gTPDividerView.superview == host) TPDividerPlaceInHost(host);
+        }
+    } @catch (__unused NSException *e) {}
+    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f", full, (long)gTPKeyboardPane, gTPTopBottomRatio);
+}
+
+static void TPKeyboardNotification(NSNotification *note) {
+    if (!preferTopBottomSplit()) return;
+    NSString *name = note.name;
+    CGRect kf = CGRectZero;
+    NSValue *v = note.userInfo[UIKeyboardFrameEndUserInfoKey];
+    if ([v isKindOfClass:NSValue.class]) kf = v.CGRectValue;
+    BOOL visible = kf.size.height > 40.0;
+    BOOL isHide = [name isEqualToString:UIKeyboardWillHideNotification] || [name isEqualToString:UIKeyboardDidHideNotification] || [name isEqualToString:UIKeyboardDidChangeFrameNotification];
+    if (isHide && !visible) {
+        if (gTPKeyboardFullScreen) {
+            gTPKeyboardFullScreen = NO;
+            if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
+            TPKeyboardApplyFullScreen(NO);
+            TPDividerTriggerRelayout();
+        }
+        return;
+    }
+    if (visible) {
+        if (!gTPKeyboardFullScreen) {
+            gTPKeyboardPane = gTPLastTouchedPane;
+            gTPRatioBeforeKeyboard = gTPTopBottomRatio;
+            gTPKeyboardFullScreen = YES;
+            TPKeyboardApplyFullScreen(YES);
+        }
+    }
+}
+
+static void TPKeyboardInstall(void) {
+    static BOOL installed = NO;
+    if (installed) return;
+    installed = YES;
+    NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+    for (NSString *name in @[UIKeyboardWillShowNotification, UIKeyboardDidShowNotification, UIKeyboardWillChangeFrameNotification, UIKeyboardWillHideNotification, UIKeyboardDidHideNotification, UIKeyboardDidChangeFrameNotification]) {
+        [nc addObserverForName:name object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
+            @try { TPKeyboardNotification(note); } @catch (__unused NSException *e) {}
+        }];
+    }
+    StagePadLog(@"topBottom keyboard observer installed");
 }
 
 static void TPDividerPlaceInHost(UIView *host) {
@@ -1224,6 +1334,15 @@ static void TPUpdateDivider(id vc, CGRect bounds) {
         if (attachLogs < 6) { attachLogs++; StagePadLog(@"topBottom divider attached host=%@ %@ center=%@", NSStringFromClass([host class]), NSStringFromCGRect(host.bounds), NSStringFromCGPoint(gTPDividerView.center)); }
     }
     [host bringSubviewToFront:gTPDividerView];
+    static __weak UITapGestureRecognizer *gTPTapGR = nil;
+    if (!gTPTapGR || gTPTapGR.view != host) {
+        UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:[TPTapTarget shared] action:@selector(handleTap:)];
+        tap.cancelsTouchesInView = NO;
+        tap.delaysTouchesBegan = NO;
+        tap.delegate = [TPTapTarget shared];
+        [host addGestureRecognizer:tap];
+        gTPTapGR = tap;
+    }
 }
 
 static BOOL gTPInTopBottomCalc = NO;
@@ -1342,6 +1461,7 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     });
     dispatch_resume(hideTimer);
     %init;
+    TPKeyboardInstall();
 
     if (@available(iOS 18.0, *)) {
         // These private MobileGestalt functions are unsafe to hook on iOS 18.
