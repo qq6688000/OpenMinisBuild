@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "MobileGestalt.h"
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import "SpringBoard.h"
 #import "TPPrefsObserver.h"
 #import "UIKitPrivate.h"
@@ -869,6 +870,134 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 }
 %end
 
+
+// ===================== Top/Bottom Split View (0.4.0, based on 0.2.0) =====================
+static BOOL TPIsSplitLayout(id layout) {
+    if (!layout) return NO;
+    SEL sel = NSSelectorFromString(@"isSplitConfiguration");
+    if (![layout respondsToSelector:sel]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(layout, sel);
+}
+
+static int gTPTopBottomLogCount = 0;
+
+static CGFloat gTPLastW1 = 0.0, gTPLastW2 = 0.0;
+
+static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag, CGRect orig) {
+    if (!pref.topBottomSplit) return CGRectZero;
+    BOOL rolePrimary = (role == 1);
+    BOOL roleSide = (role == 2);
+    if (!rolePrimary && !roleSide) return CGRectZero;
+    CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
+    CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return CGRectZero;
+    // Learn the native Split View width ratio from the raw horizontal pane frames.
+    if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
+        if (rolePrimary) gTPLastW1 = orig.size.width;
+        else gTPLastW2 = orig.size.width;
+    }
+    CGFloat ratio = 0.5;
+    if (gTPLastW1 > 1.0 && gTPLastW2 > 1.0) ratio = gTPLastW1 / (gTPLastW1 + gTPLastW2);
+    if (ratio < 0.20) ratio = 0.20;
+    if (ratio > 0.80) ratio = 0.80;
+    CGFloat g = 8.0;
+    CGFloat topH = floor((H - g) * ratio);
+    if (topH < 60.0) topH = 60.0;
+    CGFloat outH = rolePrimary ? topH : (H - g - topH);
+    if (outH < 60.0) return CGRectZero;
+    CGFloat y = rolePrimary ? 0.0 : (topH + g);
+    CGRect out = CGRectMake(0.0, y, W, outH);
+    if (gTPTopBottomLogCount < 12) {
+        gTPTopBottomLogCount++;
+        StagePadLog(@"topBottom %s role=%ld -> %@", tag, (long)role, NSStringFromCGRect(out));
+    }
+    return out;
+}
+
+%group TPTopBottomCalcHooks
+%hook SBDisplayItemLayoutAttributesCalculator
+- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerOrientation:(NSInteger)orientation windowScene:(id)windowScene {
+    CGRect r = %orig;
+    if (!TPIsSplitLayout(appLayout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "calc", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerBounds:(CGRect)containerBounds containerOrientation:(NSInteger)orientation chamoisLayoutAttributes:(id)attrs floatingDockHeight:(CGFloat)dockHeight screenScale:(CGFloat)screenScale isChamoisWindowingUIEnabled:(BOOL)chamois prefersStripHidden:(BOOL)strip prefersDockHidden:(BOOL)dockHidden {
+    CGRect r = %orig;
+    if (!TPIsSplitLayout(appLayout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+%end
+%end
+
+%group TPTopBottomVCFrameHooks
+%hook SBFluidSwitcherViewController
+- (CGRect)_frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
+    CGRect r = %orig;
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "vc", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+- (CGRect)preferredFrameForLayoutRole:(NSInteger)role inAppLayout:(id)layout bounds:(CGRect)bounds interfaceOrientation:(NSInteger)orientation {
+    CGRect r = %orig;
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, bounds, "vc", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+- (CGRect)layoutFrameForItemWithRole:(NSInteger)role inAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation forSnapshotView:(id)snapshot {
+    CGRect r = %orig;
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "vc", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+%end
+%end
+
+%group TPTopBottomFrameHooks
+%hook SBSwitcherController
+- (CGRect)frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
+    CGRect r = %orig;
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "sc", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+%end
+%end
+
+// Rename the native Split View menu entries: 左侧分屏/右侧分屏 -> 上分屏/下分屏
+static NSString *TPMappedSplitMenuString(NSString *s) {
+    if (!s.length) return s;
+    if ([s isEqualToString:@"左侧分屏"] || [s isEqualToString:@"Left Split"] || [s isEqualToString:@"Split Left"]) return @"上分屏";
+    if ([s isEqualToString:@"右侧分屏"] || [s isEqualToString:@"Right Split"] || [s isEqualToString:@"Split Right"]) return @"下分屏";
+    return s;
+}
+
+%hook NSBundle
+- (NSString *)localizedStringForKey:(NSString *)key value:(NSString *)value table:(NSString *)tableName {
+    NSString *r = %orig;
+    return TPMappedSplitMenuString(r);
+}
+%end
+
 %ctor {
     pref = [TPPrefsObserver new];
     %init;
@@ -890,6 +1019,16 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
     }
     if (canInstallStageManagerSwitcherTransitionHooks()) {
         %init(TPStageManagerSwitcherTransitionHooks);
+    }
+
+    if (objc_getClass("SBDisplayItemLayoutAttributesCalculator")) {
+        %init(TPTopBottomCalcHooks);
+    }
+    if (objc_getClass("SBFluidSwitcherViewController")) {
+        %init(TPTopBottomVCFrameHooks);
+    }
+    if (canInstallStageManagerSwitcherHook()) {
+        %init(TPTopBottomFrameHooks);
     }
 
     // Unlock external display support for MDC versions
