@@ -25,8 +25,6 @@ BOOL TSIsDisabled(void);
 BOOL TSBootTick(void);
 void TSResetSafeMode(void);
 void TSInstallCardMerge(void);
-void TSInstallUI(void);
-void TSDumpAPISurface(void);
 
 // ---------- 严格消息门控：不把 void/标量返回值当对象 ----------
 static inline const char *TSType(const char *t) {
