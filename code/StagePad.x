@@ -1017,6 +1017,105 @@ static void TPTopBottomLearnRatio(NSInteger role, CGRect orig, CGRect bounds) {
     }
 }
 
+
+// ---- Top/bottom divider (own draggable handle) ----
+static __weak id gTPLastSwitcherVC = nil;
+static UIView *gTPDividerView = nil;
+static BOOL gTPDividerDragging = NO;
+static NSTimeInterval gTPLastSplitStamp = 0;
+
+@class TPDividerTarget;
+
+@interface TPDividerTarget : NSObject
++ (instancetype)shared;
+- (void)handlePan:(UIPanGestureRecognizer *)g;
+@end
+@implementation TPDividerTarget
++ (instancetype)shared {
+    static TPDividerTarget *t;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ t = [TPDividerTarget new]; });
+    return t;
+}
+- (void)handlePan:(UIPanGestureRecognizer *)g {
+    UIView *v = g.view;
+    UIView *host = v.superview;
+    if (!host) return;
+    CGFloat H = host.bounds.size.height;
+    if (H <= 1.0) return;
+    CGFloat gap = 8.0;
+    CGFloat totalH = H - gap;
+    if (totalH < 120.0) return;
+    static CGFloat startRatio = 0.5;
+    if (g.state == UIGestureRecognizerStateBegan) {
+        startRatio = gTPTopBottomRatio;
+        gTPDividerDragging = YES;
+    }
+    CGPoint t = [g translationInView:host];
+    CGFloat r = startRatio + t.y / totalH;
+    if (r < 0.10) r = 0.10;
+    if (r > 0.90) r = 0.90;
+    gTPTopBottomRatio = r;
+    // reposition divider immediately
+    v.center = CGPointMake(host.bounds.size.width / 2.0, (H - gap) * r + gap / 2.0);
+    if (g.state == UIGestureRecognizerStateEnded || g.state == UIGestureRecognizerStateCancelled) {
+        gTPDividerDragging = NO;
+        [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
+        StagePadLog(@"topBottom divider drag end ratio=%.3f", r);
+    }
+    // ask switcher VC to relayout with the new ratio
+    id vc = gTPLastSwitcherVC;
+    if (vc) {
+        SEL sel = NSSelectorFromString(@"_updateLayoutWithCompletion:");
+        if ([vc respondsToSelector:sel]) {
+            @try { ((void (*)(id, SEL, id))objc_msgSend)(vc, sel, nil); } @catch (__unused NSException *e) {}
+        }
+    }
+}
+@end
+
+static void TPUpdateDivider(id vc, CGRect bounds) {
+    if (!preferTopBottomSplit()) return;
+    if (![NSThread isMainThread]) {
+        __weak id wvc = vc;
+        dispatch_async(dispatch_get_main_queue(), ^{ TPUpdateDivider(wvc, bounds); });
+        return;
+    }
+    UIView *host = [vc isKindOfClass:[UIViewController class]] ? ((UIViewController *)vc).view : nil;
+    if (!host) return;
+    gTPLastSwitcherVC = vc;
+    gTPLastSplitStamp = [NSProcessInfo processInfo].systemUptime;
+    CGFloat W = bounds.size.width > 0 ? bounds.size.width : host.bounds.size.width;
+    CGFloat H = bounds.size.height > 0 ? bounds.size.height : host.bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return;
+    CGFloat gap = 8.0;
+    CGFloat totalH = H - gap;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
+    CGFloat seamY = totalH * ratio + gap / 2.0;
+    if (!gTPDividerView) {
+        UIView *d = [[UIView alloc] initWithFrame:CGRectZero];
+        d.backgroundColor = [UIColor colorWithWhite:0.15 alpha:0.55];
+        d.layer.cornerRadius = 5.0;
+        d.layer.borderWidth = 1.0;
+        d.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.6].CGColor;
+        d.userInteractionEnabled = YES;
+        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:[TPDividerTarget shared] action:@selector(handlePan:)];
+        [d addGestureRecognizer:pan];
+        gTPDividerView = d;
+    }
+    CGFloat dw = W * 0.42;
+    if (dw < 80.0) dw = 80.0;
+    gTPDividerView.bounds = CGRectMake(0, 0, dw, 10.0);
+    gTPDividerView.center = CGPointMake(W / 2.0, seamY);
+    if (gTPDividerView.superview != host) {
+        [gTPDividerView removeFromSuperview];
+        [host addSubview:gTPDividerView];
+    }
+    [host bringSubviewToFront:gTPDividerView];
+}
+
 static BOOL gTPInTopBottomCalc = NO;
 
 %group TPTopBottomCalcHooks
@@ -1025,7 +1124,6 @@ static BOOL gTPInTopBottomCalc = NO;
     CGRect r = %orig;
     if (!TPIsSplitLayout(appLayout)) return r;
     @try {
-        TPTopBottomLearnRatio(role, r, CGRectZero);
         gTPInTopBottomCalc = YES;
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "calc");
         if (!CGRectIsEmpty(t)) r = t;
@@ -1036,7 +1134,6 @@ static BOOL gTPInTopBottomCalc = NO;
     CGRect r = %orig;
     if (!TPIsSplitLayout(appLayout)) return r;
     @try {
-        TPTopBottomLearnRatio(role, r, containerBounds);
         gTPInTopBottomCalc = YES;
         CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2");
         if (!CGRectIsEmpty(t)) r = t;
@@ -1061,7 +1158,7 @@ static BOOL gTPInViewControllerFrameHook = NO;
     @try {
         gTPInViewControllerFrameHook = YES;
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "vc");
-        if (!CGRectIsEmpty(t)) r = t;
+        if (!CGRectIsEmpty(t)) { r = t; TPUpdateDivider(self, CGRectZero); }
     } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
     return r;
 }
@@ -1071,7 +1168,7 @@ static BOOL gTPInViewControllerFrameHook = NO;
     @try {
         gTPInViewControllerFrameHook = YES;
         CGRect t = TPTopBottomHalfFrame(role, bounds, "vc");
-        if (!CGRectIsEmpty(t)) r = t;
+        if (!CGRectIsEmpty(t)) { r = t; TPUpdateDivider(self, bounds); }
     } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
     return r;
 }
@@ -1081,9 +1178,13 @@ static BOOL gTPInViewControllerFrameHook = NO;
     @try {
         gTPInViewControllerFrameHook = YES;
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "vc");
-        if (!CGRectIsEmpty(t)) r = t;
+        if (!CGRectIsEmpty(t)) { r = t; TPUpdateDivider(self, CGRectZero); }
     } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
     return r;
+}
+- (void)viewWillDisappear:(BOOL)animated {
+    @try { [gTPDividerView removeFromSuperview]; } @catch (__unused NSException *e) {}
+    %orig(animated);
 }
 %end
 %end
@@ -1119,6 +1220,17 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
 
 %ctor {
     pref = [TPPrefsObserver new];
+    double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
+    if (savedRatio >= 0.10 && savedRatio <= 0.90 && fabs(savedRatio - 0.5) > 0.0001) gTPTopBottomRatio = savedRatio;
+    dispatch_source_t hideTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+    dispatch_source_set_timer(hideTimer, dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), 1 * NSEC_PER_SEC, 200 * NSEC_PER_MSEC);
+    dispatch_source_set_event_handler(hideTimer, ^{
+        if (!gTPDividerDragging && gTPDividerView && gTPDividerView.superview) {
+            NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+            if (now - gTPLastSplitStamp > 1.5) [gTPDividerView removeFromSuperview];
+        }
+    });
+    dispatch_resume(hideTimer);
     %init;
 
     if (@available(iOS 18.0, *)) {
