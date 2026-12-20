@@ -1029,6 +1029,61 @@ static BOOL canInstallTopBottomCalcHooks(void) {
                  class_getInstanceMethod(c, @selector(frameForLayoutRole:inAppLayout:containerBounds:containerOrientation:chamoisLayoutAttributes:floatingDockHeight:screenScale:isChamoisWindowingUIEnabled:prefersStripHidden:prefersDockHidden:skipAutoLayout:)) != NULL);
 }
 
+static BOOL gTPInViewControllerFrameHook = NO;
+
+static CGRect TPTopBottomVCFrame(CGRect orig, NSInteger role, CGRect bounds) {
+    if (!preferTopBottomSplit() || !gTPInViewControllerFrameHook) return orig;
+    if (CGRectIsEmpty(orig)) return orig;
+    CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
+    CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
+    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return orig;
+    if (orig.size.width >= W - 1.0 && orig.size.height >= H - 1.0) return orig;
+    BOOL rolePrimary = (role == 1);
+    BOOL roleSide = (role == 2);
+    if (!rolePrimary && !roleSide) return orig;
+    CGFloat m = rolePrimary ? orig.origin.x : (W - (orig.origin.x + orig.size.width));
+    if (m < 0) m = 0;
+    if (m > 80) m = 0;
+    CGFloat t = orig.origin.y;
+    if (t < 0) t = 0;
+    CGFloat g = 8.0;
+    CGFloat spanW = W - 2*m;
+    CGFloat halfH = floor((orig.size.height - g) / 2.0);
+    if (halfH < 80.0) halfH = floor((H - 2*t - g) / 2.0);
+    if (halfH < 80.0) return orig;
+    CGFloat y = rolePrimary ? t : (t + halfH + g);
+    CGRect out = CGRectMake(m, y, spanW, halfH);
+    static int logged = 0;
+    if (logged < 12) { logged++; StagePadLog(@"topBottom vc frame role=%ld orig=%@ -> %@", (long)role, NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
+    return out;
+}
+
+%group TPTopBottomVCFrameHooks
+%hook SBFluidSwitcherViewController
+- (CGRect)_frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
+    CGRect r = %orig;
+    @try { gTPInViewControllerFrameHook = YES; r = TPTopBottomVCFrame(r, role, CGRectZero); } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
+    return r;
+}
+- (CGRect)preferredFrameForLayoutRole:(NSInteger)role inAppLayout:(id)layout bounds:(CGRect)bounds interfaceOrientation:(NSInteger)orientation {
+    CGRect r = %orig;
+    @try { gTPInViewControllerFrameHook = YES; r = TPTopBottomVCFrame(r, role, bounds); } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
+    return r;
+}
+- (CGRect)layoutFrameForItemWithRole:(NSInteger)role inAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation forSnapshotView:(id)snapshotView {
+    CGRect r = %orig;
+    @try { gTPInViewControllerFrameHook = YES; r = TPTopBottomVCFrame(r, role, CGRectZero); } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
+    return r;
+}
+%end
+%end
+
+static BOOL canInstallTopBottomVCFrameHooks(void) {
+    Class c = objc_getClass("SBFluidSwitcherViewController");
+    return c && (class_getInstanceMethod(c, @selector(_frameForItemWithRole:inMainAppLayout:interfaceOrientation:)) != NULL ||
+                 class_getInstanceMethod(c, @selector(preferredFrameForLayoutRole:inAppLayout:bounds:interfaceOrientation:)) != NULL);
+}
+
 static BOOL canInstallTopBottomFrameHook(void) {
     Class c = objc_getClass("SBSwitcherController");
     return c && class_getInstanceMethod(c, @selector(frameForItemWithRole:inMainAppLayout:interfaceOrientation:)) != NULL;
@@ -1098,6 +1153,12 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
         StagePadLog(@"topBottom calc hooks installed");
     } else {
         StagePadLog(@"topBottom calc hooks NOT installed");
+    }
+    if (canInstallTopBottomVCFrameHooks()) {
+        %init(TPTopBottomVCFrameHooks);
+        StagePadLog(@"topBottom vc frame hooks installed");
+    } else {
+        StagePadLog(@"topBottom vc frame hooks NOT installed");
     }
     if (canInstallStageManagerSideHooks()) {
         %init(TPStageManagerSideHooks);
