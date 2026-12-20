@@ -13,7 +13,7 @@ Description: 全新自研 iPhone 分屏：前台应用自动成为第一窗，�
 Maintainer: Minis
 Author: Minis
 Section: Tweaks
-Depends: mobilesubstrate (>= 0.9.7000) | ellekit, firmware (>= 15.0)
+Depends: mobilesubstrate (>= 0.9.7000) | ellekit, firmware (>= 16.0)
 Installed-Size: 400
 """.format(v=version)
 
