@@ -3,6 +3,7 @@
 static NSMutableDictionary<NSString *, NSValue *> *g_frames;      // sceneIdentifier -> pane frame
 static NSMutableDictionary<NSString *, NSString *> *g_owners;     // sceneIdentifier -> bundleID
 static NSMutableArray *g_assertions;
+static NSMutableDictionary *g_originalSettings;
 
 static void ts_registry_init(void) {
     static dispatch_once_t once;
@@ -10,6 +11,7 @@ static void ts_registry_init(void) {
         g_frames = [NSMutableDictionary dictionary];
         g_owners = [NSMutableDictionary dictionary];
         g_assertions = [NSMutableArray array];
+        g_originalSettings = [NSMutableDictionary dictionary];
     });
 }
 
@@ -52,25 +54,20 @@ static void ts_registry_init(void) {
 }
 
 + (id)frontmostScene {
-    id app = [self frontmostApplication];
-    for (NSString *sel in @[@"mainScene", @"scene", @"activeScene"]) {
-        id scene = TSMsg0(app, sel.UTF8String);
-        if (scene) return scene;
-    }
-
-    id mgr = [self sceneManager];
-    id all = TSMsg0(mgr, "allScenes");
-    if (!all) all = TSMsg0(mgr, "_scenes");
-    if ([all isKindOfClass:[NSArray class]] || [all isKindOfClass:[NSSet class]]) {
-        NSString *frontBid = TSMsg0(app, "bundleIdentifier");
-        if (!frontBid) frontBid = TSMsg0(app, "applicationBundleIdentifier");
-        for (id scene in all) {
-            NSString *bid = [self bundleIDForScene:scene];
-            if (frontBid.length && [bid isEqualToString:frontBid]) return scene;
+    @try {
+        NSString *bid = [self frontmostBundleID];
+        if (!bid.length) return nil;
+        id app = [self frontmostApplication];
+        for (NSString *name in @[@"activeScene", @"mainScene", @"scene"]) {
+            id scene = TSMsg0(app, name.UTF8String);
+            if (scene && [[self bundleIDForScene:scene] isEqualToString:bid]) return scene;
         }
-        // 无可靠前台身份时直接失败，不拿任意后台场景冒充当前应用。
+        // 无权威单一 scene 时，只有同 bundle 唯一匹配才接受。
+        return [self sceneForBundleID:bid];
+    } @catch (NSException *e) {
+        TSLog(@"front scene rejected %@", e.name);
+        return nil;
     }
-    return nil;
 }
 
 + (NSString *)frontmostBundleID {
@@ -91,34 +88,26 @@ static void ts_registry_init(void) {
 
 + (id)sceneForBundleID:(NSString *)bundleID {
     if (!bundleID.length) return nil;
-    id mgr = [self sceneManager];
-    if (!mgr) return nil;
-
-    // 1) 直接按标识取
-    id direct = TSMsg1(mgr, "sceneWithIdentifier:", bundleID);
-    if (direct) return direct;
-
-    // 2) 枚举匹配
-    __block id hit = nil;
-    SEL enumSel = sel_registerName("enumerateScenesWithBlock:");
-    if ([mgr respondsToSelector:enumSel]) {
-        void (^block)(id) = ^(id scene) {
-            if (hit) return;
-            NSString *bid = [TSSceneBridge bundleIDForScene:scene];
-            if ([bid isEqualToString:bundleID]) hit = scene;
+    @try {
+        id mgr = [self sceneManager];
+        NSMutableDictionary *matches = [NSMutableDictionary dictionary];
+        void (^accept)(id) = ^(id scene) {
+            if (![[self bundleIDForScene:scene] isEqualToString:bundleID]) return;
+            NSString *key = TSMsg0(scene, "identifier");
+            if ([key isKindOfClass:NSString.class] && key.length) matches[key] = scene;
         };
-        ((void (*)(id, SEL, id))objc_msgSend)(mgr, enumSel, block);
-        if (hit) return hit;
-    }
-
-    // 3) allScenes / _scenes
-    id all = TSMsg0(mgr, "allScenes");
-    if (!all) all = TSMsg0(mgr, "_scenes");
-    if ([all isKindOfClass:[NSArray class]] || [all isKindOfClass:[NSSet class]]) {
-        for (id scene in all) {
-            if ([[TSSceneBridge bundleIDForScene:scene] isEqualToString:bundleID]) return scene;
+        id all = TSMsg0(mgr, "allScenes") ?: TSMsg0(mgr, "_scenes");
+        if ([all isKindOfClass:NSDictionary.class]) all = [all allValues];
+        if ([all conformsToProtocol:@protocol(NSFastEnumeration)]) {
+            for (id scene in [all copy]) accept(scene);
         }
-    }
+        if (TSSignature(mgr, "enumerateScenesWithBlock:", "v", 1) && TSObjectArguments(mgr, "enumerateScenesWithBlock:", 1)) {
+            ((void (*)(id, SEL, id))objc_msgSend)(mgr, sel_registerName("enumerateScenesWithBlock:"), accept);
+        }
+        accept(TSMsg1(mgr, "sceneWithIdentifier:", bundleID));
+        if (matches.count == 1) return matches.allValues.firstObject;
+        if (matches.count > 1) TSLog(@"ambiguous scenes, refusing bundle=%@", bundleID);
+    } @catch (NSException *e) { TSLog(@"scene lookup rejected %@", e.name); }
     return nil;
 }
 
@@ -140,29 +129,22 @@ static void ts_registry_init(void) {
     return ok;
 }
 
-+ (void)pushFrame:(CGRect)frame toScene:(id)scene {
-    if (!scene) return;
-    Class S = NSClassFromString(@"UIMutableApplicationSceneSettings");
-    id settings = S ? [[S alloc] init] : nil;
-    if (!settings) { TSLog(@"no UIMutableApplicationSceneSettings"); return; }
++ (BOOL)pushFrame:(CGRect)frame toScene:(id)scene {
+    if (!scene || ![NSThread isMainThread]) return NO;
     @try {
-        if (TSResponds(settings, "setFrame:")) {
-            ((void (*)(id, SEL, CGRect))objc_msgSend)(settings, sel_registerName("setFrame:"), frame);
-        }
-        if (TSResponds(settings, "setForeground:")) {
-            ((void (*)(id, SEL, BOOL))objc_msgSend)(settings, sel_registerName("setForeground:"), YES);
-        }
-        if (TSResponds(settings, "setDeactivationReasons:")) {
-            ((void (*)(id, SEL, unsigned long long))objc_msgSend)(settings, sel_registerName("setDeactivationReasons:"), 0ULL);
-        }
-        if (TSResponds(settings, "setInterfaceOrientation:")) {
-            ((void (*)(id, SEL, long))objc_msgSend)(settings, sel_registerName("setInterfaceOrientation:"), 1L);
-        }
-        [scene updateSettings:settings withTransitionContext:nil completion:^(BOOL ok, NSError *err) {
-            TSLog(@"pushFrame %@ ok=%d err=%@", [TSSceneBridge bundleIDForScene:scene], ok, err.localizedDescription);
-        }];
+        id settings = [TSMsg0(scene, "settings") mutableCopy];
+        if (!settings || !TSSignature(scene, "updateSettings:withTransitionContext:completion:", "v", 3) ||
+            !TSObjectArguments(scene, "updateSettings:withTransitionContext:completion:", 3)) return NO;
+        NSMethodSignature *sig = [settings methodSignatureForSelector:sel_registerName("setFrame:")];
+        if (!sig || sig.numberOfArguments != 3 || strcmp(TSType(sig.methodReturnType), "v") ||
+            strcmp(TSType([sig getArgumentTypeAtIndex:2]), @encode(CGRect))) return NO;
+        ((void (*)(id, SEL, CGRect))objc_msgSend)(settings, sel_registerName("setFrame:"), frame);
+        // 不猜测 completion 的 ABI；保留其余原始设置，不构造空场景设置。
+        [scene updateSettings:settings withTransitionContext:nil completion:nil];
+        return YES; // 仅代表请求已提交，不代表设备端完成。
     } @catch (NSException *e) {
-        TSLog(@"pushFrame exception %@", e.reason);
+        TSLog(@"pushFrame rejected %@", e.name);
+        return NO;
     }
 }
 
@@ -170,7 +152,11 @@ static void ts_registry_init(void) {
     ts_registry_init();
     if (!scene) return;
     NSString *key = TSMsg0(scene, "identifier") ?: bundleID;
-    g_owners[key] = bundleID ?: @"?";
+    id original = [TSMsg0(scene, "settings") copy];
+    @synchronized (g_frames) {
+        if (!g_owners[key] && original) g_originalSettings[key] = original;
+        g_owners[key] = bundleID ?: @"?";
+    }
     TSLog(@"keep scene key=%@ bundle=%@", key, bundleID);
 }
 
@@ -178,8 +164,17 @@ static void ts_registry_init(void) {
     ts_registry_init();
     NSString *key = TSMsg0(scene, "identifier");
     if (!key) return;
-    [g_frames removeObjectForKey:key];
-    [g_owners removeObjectForKey:key];
+    id original;
+    @synchronized (g_frames) {
+        original = g_originalSettings[key];
+        [g_frames removeObjectForKey:key];
+        [g_owners removeObjectForKey:key];
+        [g_originalSettings removeObjectForKey:key];
+    }
+    if (original) {
+        @try { [scene updateSettings:original withTransitionContext:nil completion:nil]; }
+        @catch (NSException *e) { TSLog(@"restore settings failed %@", e.name); }
+    }
     TSLog(@"release scene %@", key);
 }
 
@@ -187,20 +182,21 @@ static void ts_registry_init(void) {
     ts_registry_init();
     NSString *key = TSMsg0(scene, "identifier");
     if (!key) return;
-    g_frames[key] = [NSValue valueWithCGRect:frame];
+    @synchronized (g_frames) { g_frames[key] = [NSValue valueWithCGRect:frame]; }
 }
 
 + (BOOL)isKeepingScene:(id)scene {
     ts_registry_init();
     NSString *key = TSMsg0(scene, "identifier");
-    return key && g_owners[key] != nil;
+    @synchronized (g_frames) { return key && g_owners[key] != nil; }
 }
 
 + (id)gateSettingsForScene:(id)scene proposed:(id)proposed {
     ts_registry_init();
     NSString *key = TSMsg0(scene, "identifier");
     if (!key) return proposed;
-    NSValue *frameValue = g_frames[key];
+    NSValue *frameValue;
+    @synchronized (g_frames) { frameValue = g_owners[key] ? g_frames[key] : nil; }
     if (!frameValue) return proposed;
 
     @try {
@@ -259,7 +255,7 @@ static void ts_registry_init(void) {
 + (void)releaseAssertions {
     ts_registry_init();
     for (id a in g_assertions) {
-        @try { TSMsg0(a, "relinquish"); } @catch (__unused NSException *e) {}
+        @try { TSMsgV0(a, "relinquish"); } @catch (__unused NSException *e) {}
     }
     [g_assertions removeAllObjects];
     TSLog(@"assertions released");

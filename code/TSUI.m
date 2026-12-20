@@ -10,7 +10,7 @@ static const NSInteger kVisibleApps = 8;
 @implementation TSEdgeWindow
 - (BOOL)pointInside:(CGPoint)p withEvent:(UIEvent *)event {
     // 只有中部右侧 26pt 是触发区；分屏中和锁屏时整个窗口不接触摸。
-    if ([TSSplitManager shared].active) return NO;
+    if ([TSSplitManager shared].active || [TSSplitManager shared].preparing) return NO;
     @try {
         id lock = TSMsg0(NSClassFromString(@"SBLockScreenManager"), "sharedInstance");
         if (TSMsgB0(lock, "isUILocked")) return NO;
@@ -34,6 +34,7 @@ static const NSInteger kVisibleApps = 8;
 @property (nonatomic, strong) UILabel *hint;
 @property (nonatomic, strong) NSArray<NSDictionary *> *candidates;
 @property (nonatomic, copy) NSString *originBundleID;
+@property (nonatomic, strong) id originScene;
 @property (nonatomic, copy) NSString *selectedBundleID;
 @property (nonatomic, assign) CGPoint startPoint;
 @property (nonatomic, assign) NSInteger selectedIndex;
@@ -97,8 +98,13 @@ static const NSInteger kVisibleApps = 8;
 
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged:) name:UIDeviceOrientationDidChangeNotification object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(screenChanged:) name:UISceneDidActivateNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(startFailed:) name:@"TwinSplitStartFailed" object:nil];
     [self layoutWindow];
     TSLog(@"edge launcher installed: invisible right-edge gesture, no handle/picker");
+}
+
+- (void)startFailed:(NSNotification *)note {
+    [self showHint:[note.object isKindOfClass:NSString.class] ? note.object : @"启动失败，已还原"];
 }
 
 - (void)screenChanged:(NSNotification *)note {
@@ -118,7 +124,7 @@ static const NSInteger kVisibleApps = 8;
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gr {
-    if ([TSSplitManager shared].active) return NO;
+    if ([TSSplitManager shared].active || [TSSplitManager shared].preparing) return NO;
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gr;
     CGPoint v = [pan velocityInView:_root];
     // 只接受从右边缘向左拉，避免和上下滑动、返回手势抢入口。
@@ -139,6 +145,14 @@ static const NSInteger kVisibleApps = 8;
 }
 
 - (void)edgePan:(UIPanGestureRecognizer *)pan {
+    @try { [self handleEdgePan:pan]; }
+    @catch (NSException *e) {
+        [self clearDragUI];
+        TSLog(@"edge callback cancelled %@", e.name);
+    }
+}
+
+- (void)handleEdgePan:(UIPanGestureRecognizer *)pan {
     CGPoint point = [pan locationInView:_root];
     if (pan.state == UIGestureRecognizerStateBegan) {
         [self clearDragUI];
@@ -147,11 +161,13 @@ static const NSInteger kVisibleApps = 8;
         _pageStart = 0;
         _pullDistance = 0;
         _originBundleID = [TSSceneBridge frontmostBundleID];
+        _originScene = [TSSceneBridge frontmostScene];
+        if (![[TSSceneBridge bundleIDForScene:_originScene] isEqualToString:_originBundleID]) _originScene = nil;
         _candidates = [self availableAppsExcluding:_originBundleID];
         _selectedIndex = NSNotFound;
         _selectedBundleID = nil;
         TSLog(@"edge begin origin=%@ apps=%lu", _originBundleID ?: @"<unknown>", (unsigned long)_candidates.count);
-        if (!_originBundleID.length || !_candidates.count) {
+        if (!_originBundleID.length || !_originScene || !_candidates.count) {
             [self showHint:_originBundleID.length ? @"没有可拉出的应用" : @"没有识别到当前应用"];
             return;
         }
@@ -191,6 +207,7 @@ static const NSInteger kVisibleApps = 8;
         BOOL commit = _shelf && _selectedBundleID.length && _pullDistance > 145.0 && (topHit || bottomHit);
         // 手势期间若前台应用发生变化则取消，不把后台应用误当当前应用。
         if (commit && ![[TSSceneBridge frontmostBundleID] isEqualToString:_originBundleID]) commit = NO;
+        id originScene = _originScene;
         NSString *origin = _originBundleID;
         NSString *second = _selectedBundleID;
         BOOL secondOnTop = topHit;
@@ -199,7 +216,8 @@ static const NSInteger kVisibleApps = 8;
         if (commit && origin.length && second.length && ![origin isEqualToString:second]) {
             NSString *top = secondOnTop ? second : origin;
             NSString *bottom = secondOnTop ? origin : second;
-            [[TSSplitManager shared] startSplitTop:top bottom:bottom];
+            if (![[TSSplitManager shared] startSplitTop:top bottom:bottom originScene:originScene])
+                [self showHint:@"场景不明确或正在启动，已取消"];
         }
     }
 }
@@ -352,6 +370,7 @@ static const NSInteger kVisibleApps = 8;
     _pageTimer = nil;
     _pageDirection = 0;
     _originBundleID = nil;
+    _originScene = nil;
     _candidates = nil;
     [_shelf removeFromSuperview];
     [_ghost removeFromSuperview];

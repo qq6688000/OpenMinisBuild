@@ -1,7 +1,7 @@
 workflows:
   twinsplit-edge-code3:
-    name: TwinSplit v0.3.1-1 边缘拉出双切片
-    max_build_duration: 60
+    name: 双子分屏 v0.3.2-1 手动注销修订
+    max_build_duration: 35
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
@@ -12,46 +12,34 @@ workflows:
           mkdir -p dist packages
           xcodebuild -version | tee dist/编译器版本.txt
           brew install dpkg ldid ripgrep
-
-      - name: 编译 arm64 与 arm64e
+      - name: 编译并逐片签名
         script: |
           set -euo pipefail
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           SRCS="code/Tweak.m code/TSLog.m code/TSSceneBridge.m code/TSPane.m code/TSSplitManager.m code/TSUI.m code/TSProbe.m"
           for A in arm64 arm64e; do
-            echo "== 编译 $A"
-            xcrun --sdk iphoneos clang -arch $A -mios-version-min=16.0 -isysroot "$SDK" \
+            xcrun --sdk iphoneos clang -arch "$A" -mios-version-min=16.0 -isysroot "$SDK" \
               -fobjc-arc -O2 -Wall -Werror=incomplete-implementation -Wno-unused-parameter -Wno-deprecated-declarations \
-              -dynamiclib -framework UIKit -framework Foundation -framework QuartzCore \
-              -framework CoreGraphics -lobjc \
-              -o /tmp/TwinSplit-$A.dylib $SRCS
+              -dynamiclib -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -lobjc \
+              -Wl,-install_name,/Library/MobileSubstrate/DynamicLibraries/TwinSplit.dylib \
+              -o "/tmp/TwinSplit-$A.dylib" $SRCS
+            ldid -S "/tmp/TwinSplit-$A.dylib"
+            codesign -dvv "/tmp/TwinSplit-$A.dylib" 2>&1 | tee "dist/签名-$A.txt"
           done
           lipo -create /tmp/TwinSplit-arm64.dylib /tmp/TwinSplit-arm64e.dylib -output code/TwinSplit.dylib
-          ldid -S code/TwinSplit.dylib
           lipo -info code/TwinSplit.dylib | tee dist/架构.txt
           python3 code/切片检查.py code/TwinSplit.dylib | tee dist/切片.txt
-
-      - name: 红线检查
+      - name: 打包及安装红线回归
         script: |
           set -euo pipefail
-          if strings code/TwinSplit.dylib | rg -n 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder'; then
-            echo '!! 命中禁止的 first-responder selector' >&2
-            exit 1
-          fi
-          echo 'first-responder selector = 0'
-
-      - name: 打包 deb
-        script: |
-          set -euo pipefail
-          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.1-1+roothide1 \
-            packages/com.minis.twinsplit_0.3.1-1+roothide1_iphoneos-arm64e.deb
-          DEB=$(ls packages/*.deb)
+          DEB=packages/com.minis.twinsplit_0.3.2-1+roothide1_iphoneos-arm64e.deb
+          python3 code/制作分屏包.py code/TwinSplit.dylib 0.3.2-1+roothide1 "$DEB"
+          python3 code/验收安装包.py "$DEB" dist/验收.json
           dpkg-deb -I "$DEB" | tee dist/包信息.txt
           dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
-          test "$(dpkg-deb -f "$DEB" Architecture)" = 'iphoneos-arm64e'
+          dpkg-deb -f "$DEB" | tee dist/包字段.txt
           cp "$DEB" dist/
-          sha256sum dist/*.deb | tee dist/SHA256SUMS
-
+          shasum -a 256 "$DEB" | tee dist/SHA256SUMS
     artifacts:
       - packages/*.deb
       - dist/**

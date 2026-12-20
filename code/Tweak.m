@@ -13,29 +13,11 @@ static id (*orig_settingsForScene)(id, SEL, id, id) = NULL;
 
 static id ts_settingsForScene(id self, SEL _cmd, id scene, id proposed) {
     id result = orig_settingsForScene ? orig_settingsForScene(self, _cmd, scene, proposed) : proposed;
-    if (![TSSplitManager shared].active) return result;
-    return [TSSceneBridge gateSettingsForScene:scene proposed:result];
+    @try { return [TSSceneBridge gateSettingsForScene:scene proposed:result]; }
+    @catch (__unused NSException *e) { return result; }
 }
 
-// ---------------- hook: FBScene -updateSettings:withTransitionContext:completion:（只观测） ----------------
-static void (*orig_updateSettings)(id, SEL, id, id, id) = NULL;
-static id ts_updateSettings(id self, SEL _cmd, id settings, id ctx, id completion) {
-    if (orig_updateSettings) orig_updateSettings(self, _cmd, settings, ctx, completion);
-    return nil;
-}
-
-// ---------------- hook: SBDeviceApplicationSceneHandle -saveSuspendSnapshot: ----------------
-static void (*orig_saveSuspendSnapshot)(id, SEL, id) = NULL;
-static void ts_saveSuspendSnapshot(id self, SEL _cmd, id snapshot) {
-    if ([TSSplitManager shared].active) {
-        id scene = TSMsg0(self, "scene");
-        if (scene && [TSSceneBridge isKeepingScene:scene]) {
-            TSLog(@"skip suspend snapshot %@", TSMsg0(scene, "identifier"));
-            return;
-        }
-    }
-    if (orig_saveSuspendSnapshot) orig_saveSuspendSnapshot(self, _cmd, snapshot);
-}
+// 已删除无作用的 FBScene 转发 hook 及快照拦截，缩小系统挂接面。
 
 static void ts_install_hook(Class cls, const char *selName, IMP newImp, IMP *origOut) {
     if (!cls) return;
@@ -45,8 +27,16 @@ static void ts_install_hook(Class cls, const char *selName, IMP newImp, IMP *ori
         TSLog(@"hook miss %s %s", class_getName(cls), selName);
         return;
     }
+    NSMethodSignature *sig = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(m)];
+    if (sig.numberOfArguments != 4 || *TSType(sig.methodReturnType) != '@' ||
+        *TSType([sig getArgumentTypeAtIndex:2]) != '@' ||
+        *TSType([sig getArgumentTypeAtIndex:3]) != '@') {
+        TSLog(@"hook signature rejected %s", selName); return;
+    }
     if (origOut) *origOut = method_getImplementation(m);
-    method_setImplementation(m, newImp);
+    // 若方法来自父类，在目标类新增覆盖，绝不修改父类方法体。
+    if (!class_addMethod(cls, sel, newImp, method_getTypeEncoding(m)))
+        class_replaceMethod(cls, sel, newImp, method_getTypeEncoding(m));
     TSLog(@"hook ok %s %s type=%s", class_getName(cls), selName, method_getTypeEncoding(m));
 }
 
@@ -61,38 +51,25 @@ static void ts_install_hooks(void) {
         TSLog(@"no SBSceneManager");
     }
 
-    Class fbScene = NSClassFromString(@"FBScene");
-    if (fbScene) {
-        ts_install_hook(fbScene, "updateSettings:withTransitionContext:completion:", (IMP)ts_updateSettings, (IMP *)&orig_updateSettings);
-    }
 
-    Class handleCls = NSClassFromString(@"SBDeviceApplicationSceneHandle");
-    if (!handleCls) handleCls = NSClassFromString(@"SBApplicationSceneHandle");
-    if (handleCls) {
-        ts_install_hook(handleCls, "saveSuspendSnapshot:", (IMP)ts_saveSuspendSnapshot, (IMP *)&orig_saveSuspendSnapshot);
-    }
 }
 
 __attribute__((constructor)) static void TwinSplitInit(void) {
     if (strcmp(getprogname(), "SpringBoard") != 0) return;
 
-    TSLog(@"=== TwinSplit %s loading ===", TS_VERSION);
-
-    if (TSIsDisabled()) {
-        TSLog(@"safe mode: disabled file present, skipping");
-        return;
-    }
-    if (!TSBootTick()) {
-        TSLog(@"safe mode: too many bad starts, disabling");
-        return;
-    }
-
-    ts_install_hooks();
-    TSLog(@"hooks installed, scheduling UI");
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        @try { TSDumpAPISurface(); } @catch (NSException *e) { TSLog(@"probe exception %@", e.reason); }
-    });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        TSInstallUI();
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            @try {
+                TSLog(@"=== TwinSplit %s loading ===", TS_VERSION);
+                // 启动计数/停用标记的磁盘访问不占用 SpringBoard 主线程。
+                if (TSIsDisabled() || !TSBootTick()) {
+                    TSLog(@"safe mode: skipping activation"); return;
+                }
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    @try { ts_install_hooks(); TSInstallUI(); }
+                    @catch (NSException *e) { TSLog(@"setup rejected %@", e.name); }
+                });
+            } @catch (NSException *e) { TSLog(@"startup rejected %@", e.name); }
+        }
     });
 }

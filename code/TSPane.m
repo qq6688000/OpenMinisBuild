@@ -31,6 +31,7 @@
     TSPaneRootVC *vc = [[TSPaneRootVC alloc] init];
     _window.rootViewController = vc;
 
+    [vc loadViewIfNeeded];
     _content = [[UIView alloc] initWithFrame:vc.host.bounds];
     _content.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _content.backgroundColor = [UIColor blackColor];
@@ -88,8 +89,8 @@
 
 - (id)sceneHandleForScene:(id)scene {
     NSArray *managers = @[@"SBMainDisplaySceneManager", @"SBSceneManagerCoordinator"];
-    NSArray *sels = @[@"sceneHandleForScene:", @"existingSceneHandleForScene:",
-                      @"sceneHandleForScene:createIfNecessary:"];
+    // 不再以缺参数的 TSMsg1 调用双参数 selector。
+    NSArray *sels = @[@"sceneHandleForScene:", @"existingSceneHandleForScene:"];
     for (NSString *clsName in managers) {
         Class C = NSClassFromString(clsName);
         if (!C) continue;
@@ -119,9 +120,8 @@
     Class VC = NSClassFromString(@"SBDeviceApplicationSceneViewController");
     if (!VC) { TSLog(@"no SBDeviceApplicationSceneViewController"); return nil; }
 
-    NSArray *inits = @[@"initWithSceneHandle:", @"initWithSceneHandle:displayIdentity:",
-                       @"initWithSceneHandle:sceneView:", @"initWithSceneHandle:orientation:",
-                       @"initWithApplicationSceneHandle:"];
+    // 只保留已明确为单对象参数的初始化形式，不猜 orientation 等 ABI。
+    NSArray *inits = @[@"initWithSceneHandle:", @"initWithApplicationSceneHandle:"];
     for (NSString *s in inits) {
         SEL sel = sel_registerName(s.UTF8String);
         if (![VC instancesRespondToSelector:sel]) continue;
@@ -158,7 +158,7 @@
     @try {
         presenter = [self presenterForScene:scene];
         if (presenter) {
-            if (TSResponds(presenter, "activate")) TSMsg0(presenter, "activate");
+            if (TSResponds(presenter, "activate")) TSMsgV0(presenter, "activate");
             view = TSMsg0(presenter, "presentationView") ?: TSMsg0(presenter, "_presentationView");
             TSLog(@"presenter view=%@", view ? NSStringFromClass([view class]) : @"nil");
         }
@@ -176,8 +176,11 @@
         }
     }
 
-    if (!view) {
-        TSLog(@"attach: no view for %@", bundleID);
+    if (![view isKindOfClass:UIView.class] || view.superview) {
+        // 不把系统正使用的视图从原宿主偷走。
+        TSMsgV0(presenter, "deactivate");
+        objc_setAssociatedObject(self, "ts_sceneVC", nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        TSLog(@"attach rejected: no unhosted UIView for %@", bundleID);
         return NO;
     }
 
@@ -195,7 +198,7 @@
 - (void)detach {
     @try {
         if (self.presenter && TSResponds(self.presenter, "deactivate")) {
-            TSMsg0(self.presenter, "deactivate");
+            TSMsgV0(self.presenter, "deactivate");
         }
     } @catch (__unused NSException *e) {}
     for (UIView *v in self.content.subviews.copy) {
