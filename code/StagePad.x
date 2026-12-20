@@ -959,6 +959,11 @@ static int gTPTopBottomLogCount = 0;
 
 // Idempotent: always returns the top (role 1) or bottom (role 2) half of the container,
 // regardless of how many hook layers call it in a chain.
+static CGFloat gTPTopBottomRatio = 0.5;
+static CGFloat gTPRawW1 = 0.0;
+static CGFloat gTPRawW2 = 0.0;
+static int gTPRatioLogCount = 0;
+
 static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag) {
     if (!preferTopBottomSplit()) return CGRectZero;
     BOOL rolePrimary = (role == 1);
@@ -968,15 +973,48 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return CGRectZero;
     CGFloat g = 8.0;
-    CGFloat halfH = floor((H - g) / 2.0);
-    if (halfH < 80.0) return CGRectZero;
-    CGFloat y = rolePrimary ? 0.0 : (halfH + g);
-    CGRect out = CGRectMake(0.0, y, W, halfH);
-    if (gTPTopBottomLogCount < 8) {
+    CGFloat totalH = H - g;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
+    CGFloat topH = floor(totalH * ratio);
+    if (topH < 60.0) topH = 60.0;
+    if (totalH - topH < 60.0) topH = totalH - 60.0;
+    CGFloat outH = rolePrimary ? topH : (totalH - topH);
+    CGFloat y = rolePrimary ? 0.0 : (topH + g);
+    CGRect out = CGRectMake(0.0, y, W, outH);
+    if (gTPTopBottomLogCount < 24) {
         gTPTopBottomLogCount++;
-        StagePadLog(@"topBottom %s role=%ld -> %@", tag, (long)role, NSStringFromCGRect(out));
+        StagePadLog(@"topBottom %s role=%ld ratio=%.3f -> %@", tag, (long)role, ratio, NSStringFromCGRect(out));
     }
     return out;
+}
+
+// Learn the system Split View width ratio from the raw (untransformed) horizontal frames
+// and remap the system divider range [0.25, 0.75] onto [0.10, 0.90] for the vertical split.
+static void TPTopBottomLearnRatio(NSInteger role, CGRect orig, CGRect bounds) {
+    if (!preferTopBottomSplit()) return;
+    CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
+    CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return;
+    if (orig.size.width <= 1.0 || orig.size.width >= W - 1.0) return;
+    if (orig.size.height < 0.9 * H) return; // already transformed / not a horizontal split pane
+    if (role == 1) gTPRawW1 = orig.size.width;
+    else if (role == 2) gTPRawW2 = orig.size.width;
+    else return;
+    if (gTPRawW1 > 1.0 && gTPRawW2 > 1.0) {
+        CGFloat raw = gTPRawW1 / (gTPRawW1 + gTPRawW2);
+        if (raw < 0.25) raw = 0.25;
+        if (raw > 0.75) raw = 0.75;
+        CGFloat mapped = 0.10 + (raw - 0.25) / 0.50 * 0.80;
+        if (fabs(mapped - gTPTopBottomRatio) > 0.002) {
+            gTPTopBottomRatio = mapped;
+            if (gTPRatioLogCount < 40) {
+                gTPRatioLogCount++;
+                StagePadLog(@"topBottom ratio raw=%.3f w1=%.1f w2=%.1f -> %.3f", raw, gTPRawW1, gTPRawW2, mapped);
+            }
+        }
+    }
 }
 
 static BOOL gTPInTopBottomCalc = NO;
@@ -987,6 +1025,7 @@ static BOOL gTPInTopBottomCalc = NO;
     CGRect r = %orig;
     if (!TPIsSplitLayout(appLayout)) return r;
     @try {
+        TPTopBottomLearnRatio(role, r, CGRectZero);
         gTPInTopBottomCalc = YES;
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "calc");
         if (!CGRectIsEmpty(t)) r = t;
@@ -997,6 +1036,7 @@ static BOOL gTPInTopBottomCalc = NO;
     CGRect r = %orig;
     if (!TPIsSplitLayout(appLayout)) return r;
     @try {
+        TPTopBottomLearnRatio(role, r, containerBounds);
         gTPInTopBottomCalc = YES;
         CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2");
         if (!CGRectIsEmpty(t)) r = t;
