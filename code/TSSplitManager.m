@@ -25,6 +25,9 @@ static const CGFloat kChromeLevel   = 20;
 @property (nonatomic, assign) BOOL launchedTop;
 @property (nonatomic, assign) BOOL launchedBottom;
 @property (nonatomic, assign) int attempts;
+@property (nonatomic, assign) NSUInteger generation;
+@property (nonatomic, strong) id pinnedOriginScene;
+@property (nonatomic, copy) NSString *pinnedOriginBundleID;
 @property (nonatomic, assign) CGRect paneTopFrame;
 @property (nonatomic, assign) CGRect paneBottomFrame;
 @end
@@ -51,53 +54,68 @@ static const CGFloat kChromeLevel   = 20;
 }
 
 - (BOOL)startSplitTop:(NSString *)top bottom:(NSString *)bottom {
-    TSLog(@"startSplit top=%@ bottom=%@", top, bottom);
-    if (!top.length || !bottom.length) return NO;
-    if (self.active) [self stopSplit];
+    return [self startSplitTop:top bottom:bottom originScene:[TSSceneBridge frontmostScene]];
+}
 
+- (BOOL)startSplitTop:(NSString *)top bottom:(NSString *)bottom originScene:(id)scene {
+    if (![NSThread isMainThread] || self.active || self.preparing) return NO;
+    if (!top.length || !bottom.length || [top isEqualToString:bottom] || !scene) return NO;
+    NSString *origin = [TSSceneBridge bundleIDForScene:scene];
+    if (!([origin isEqualToString:top] || [origin isEqualToString:bottom]) ||
+        ![[TSSceneBridge frontmostBundleID] isEqualToString:origin]) return NO;
+    _pinnedOriginScene = scene;
+    _pinnedOriginBundleID = origin;
     _topBundleID = top;
     _bottomBundleID = bottom;
     if (_ratio <= 0.0) _ratio = 0.5;
-    _launchedTop = NO;
-    _launchedBottom = NO;
-    _attempts = 0;
+    _launchedTop = NO; _launchedBottom = NO; _attempts = 0;
+    _preparing = YES;
+    _generation++;
     [self prepareScenes];
-    return YES;
+    return YES; // 异步准备开始，不是分屏成功。
+}
+
+- (void)failStart:(NSString *)reason {
+    TSLog(@"split rejected: %@", reason);
+    [self stopSplit];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"TwinSplitStartFailed" object:reason];
 }
 
 - (void)prepareScenes {
-    UIWindowScene *ws = [self mainWindowScene];
-    if (!ws) {
-        TSLog(@"no window scene; abort");
-        return;
-    }
-    id sa = [TSSceneBridge sceneForBundleID:_topBundleID];
-    id sb = [TSSceneBridge sceneForBundleID:_bottomBundleID];
-
-    if (!sa && !_launchedTop) {
-        _launchedTop = YES;
-        [TSSceneBridge launchBundleID:_topBundleID];
-    }
-    if (!sb && !_launchedBottom) {
-        _launchedBottom = YES;
-        [TSSceneBridge launchBundleID:_bottomBundleID];
-    }
-
-    _attempts++;
-    if ((sa && sb) || _attempts > 20) {
-        TSLog(@"prepare done attempt=%d topScene=%d bottomScene=%d", _attempts, sa != nil, sb != nil);
-        [self buildUIWithTop:sa bottom:sb];
-        return;
-    }
-    __weak typeof(self) weakSelf = self;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [weakSelf prepareScenes];
-    });
+    if (!_preparing) return;
+    @try {
+        if (![self mainWindowScene]) { [self failStart:@"没有活动显示场景"]; return; }
+        if (![[_pinnedOriginScene identifier] length] ||
+            ![[TSSceneBridge bundleIDForScene:_pinnedOriginScene] isEqualToString:_pinnedOriginBundleID]) {
+            [self failStart:@"原应用场景已失效"]; return;
+        }
+        // 始终使用手势开始时的 scene，不以同 bundle 的另一个窗口替换。
+        id sa = [_topBundleID isEqualToString:_pinnedOriginBundleID] ? _pinnedOriginScene : [TSSceneBridge sceneForBundleID:_topBundleID];
+        id sb = [_bottomBundleID isEqualToString:_pinnedOriginBundleID] ? _pinnedOriginScene : [TSSceneBridge sceneForBundleID:_bottomBundleID];
+        if (!sa && !_launchedTop) {
+            _launchedTop = YES;
+            if (![TSSceneBridge launchBundleID:_topBundleID]) { [self failStart:@"上窗应用启动请求失败"]; return; }
+        }
+        if (!sb && !_launchedBottom) {
+            _launchedBottom = YES;
+            if (![TSSceneBridge launchBundleID:_bottomBundleID]) { [self failStart:@"下窗应用启动请求失败"]; return; }
+        }
+        _attempts++;
+        if (sa && sb) { [self buildUIWithTop:sa bottom:sb]; return; }
+        if (_attempts >= 20) { [self failStart:@"应用场景未就绪或存在多个不明确窗口"]; return; }
+        NSUInteger token = _generation;
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (weakSelf.preparing && weakSelf.generation == token) [weakSelf prepareScenes];
+        });
+    } @catch (NSException *e) { [self failStart:@"场景准备异常，已取消"]; }
 }
 
 - (void)buildUIWithTop:(id)topScene bottom:(id)bottomScene {
     UIWindowScene *ws = [self mainWindowScene];
-    if (!ws) return;
+    if (!ws || !topScene || !bottomScene || topScene == bottomScene) {
+        [self failStart:@"双场景检查失败"]; return;
+    }
 
     _backdrop = [[UIWindow alloc] initWithWindowScene:ws];
     _backdrop.windowLevel = kBackdropLevel;
@@ -122,19 +140,21 @@ static const CGFloat kChromeLevel   = 20;
     BOOL okBottom = [_bottomPane attachScene:bottomScene bundleID:_bottomBundleID];
     TSLog(@"attach result top=%d bottom=%d", okTop, okBottom);
 
-    if (!okTop) [_topPane showPlaceholder:[NSString stringWithFormat:@"%@\n场景未就绪（见日志）", _topBundleID]];
-    if (!okBottom) [_bottomPane showPlaceholder:[NSString stringWithFormat:@"%@\n场景未就绪（见日志）", _bottomBundleID]];
+    if (!okTop || !okBottom) {
+        [self failStart:@"场景承载失败，未进入分屏"]; return;
+    }
 
     [TSSceneBridge keepScene:topScene bundleID:_topBundleID];
     [TSSceneBridge keepScene:bottomScene bundleID:_bottomBundleID];
     [TSSceneBridge setFrame:_paneTopFrame forScene:topScene];
     [TSSceneBridge setFrame:_paneBottomFrame forScene:bottomScene];
-    [TSSceneBridge pushFrame:_paneTopFrame toScene:topScene];
-    [TSSceneBridge pushFrame:_paneBottomFrame toScene:bottomScene];
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [TSSceneBridge acquireAssertions];
-    });
-
+    BOOL topRequested = [TSSceneBridge pushFrame:_paneTopFrame toScene:topScene];
+    BOOL bottomRequested = [TSSceneBridge pushFrame:_paneBottomFrame toScene:bottomScene];
+    if (!topRequested || !bottomRequested) {
+        [self failStart:@"场景布局接口不兼容，已还原"]; return;
+    }
+    [TSSceneBridge acquireAssertions];
+    _preparing = NO;
     _active = YES;
     [[NSNotificationCenter defaultCenter] postNotificationName:@"TwinSplitStateChanged" object:nil];
     TSLog(@"split active ratio=%.2f", _ratio);
@@ -262,13 +282,11 @@ static const CGFloat kChromeLevel   = 20;
     _topBundleID = _bottomBundleID;
     _bottomBundleID = t;
 
-    id topScene = _topPane.scene;
-    _topPane.scene = _bottomPane.scene;
-    _bottomPane.scene = topScene;
-
-    NSString *tb = _topPane.bundleID;
-    _topPane.bundleID = _bottomPane.bundleID;
-    _bottomPane.bundleID = tb;
+    // 交换整个窗格实例，视图、presenter、scene 生命周期保持一致。
+    TSPane *pane = _topPane;
+    _topPane = _bottomPane;
+    _bottomPane = pane;
+    [self updateLayoutAnimated:YES];
 
     [TSSceneBridge setFrame:_paneTopFrame forScene:_topPane.scene];
     [TSSceneBridge setFrame:_paneBottomFrame forScene:_bottomPane.scene];
@@ -292,20 +310,17 @@ static const CGFloat kChromeLevel   = 20;
 - (void)stopSplit {
     TSLog(@"stopSplit");
     _active = NO;
+    _preparing = NO;
+    _generation++; // 已排队的准备回调全部作废。
     [TSSceneBridge releaseAssertions];
-
-    UIWindowScene *ws = [self mainWindowScene];
-    CGRect full = ws ? ws.coordinateSpace.bounds : [UIScreen mainScreen].bounds;
 
     id topScene = _topPane.scene;
     id bottomScene = _bottomPane.scene;
     if (topScene) {
         [TSSceneBridge releaseScene:topScene];
-        [TSSceneBridge pushFrame:full toScene:topScene];
     }
     if (bottomScene) {
         [TSSceneBridge releaseScene:bottomScene];
-        [TSSceneBridge pushFrame:full toScene:bottomScene];
     }
     [_topPane detach];
     [_bottomPane detach];
@@ -319,6 +334,8 @@ static const CGFloat kChromeLevel   = 20;
     _topPane = nil;
     _bottomPane = nil;
     _backdrop = nil;
+    _pinnedOriginScene = nil;
+    _pinnedOriginBundleID = nil;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:@"TwinSplitStateChanged" object:nil];
 }
