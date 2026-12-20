@@ -1,7 +1,5 @@
-//
-//  TSPrefix.h  —  双子分屏 (TwinSplit) 公共声明
-//  纯 ObjC runtime 路线，不依赖 Logos / substrate。
-//
+//  TSPrefix.h — 卡片合流公共声明
+//  Objective-C runtime 路线；系统卡片入口与场景承载分离。
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
@@ -13,21 +11,20 @@
 #include <stdio.h>
 
 #ifndef TS_VERSION
-#define TS_VERSION "0.3.3-3"
+#define TS_VERSION "0.1.0"
 #endif
 
-#define TS_LOG_DIR   @"/var/mobile/Library/TwinSplit033"
-#define TS_LOG_FILE  @"/var/mobile/Library/TwinSplit033/stages.log"
-#define TS_DISABLED  @"/var/mobile/Library/TwinSplit033/disabled"
-#define TS_BOOTCOUNT @"/var/mobile/Library/TwinSplit033/boot.count"
-#define TS_LOG_DIR_C "/var/mobile/Library/TwinSplit033"
+#define TS_LOG_DIR   @"/var/mobile/Library/CardMerge"
+#define TS_LOG_FILE  @"/var/mobile/Library/CardMerge/stages.log"
+#define TS_DISABLED  @"/var/mobile/Library/CardMerge/disabled"
+#define TS_BOOTCOUNT @"/var/mobile/Library/CardMerge/boot.count"
+#define TS_LOG_DIR_C "/var/mobile/Library/CardMerge"
 
 void TSLog(NSString *fmt, ...);
 BOOL TSIsDisabled(void);
 BOOL TSBootTick(void);
 void TSResetSafeMode(void);
-void TSInstallUI(void);
-void TSDumpAPISurface(void);
+void TSInstallCardMerge(void);
 
 // ---------- 严格消息门控：不把 void/标量返回值当对象 ----------
 static inline const char *TSType(const char *t) {
