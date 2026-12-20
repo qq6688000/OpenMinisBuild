@@ -968,6 +968,22 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
         if (rolePrimary) gTPLastW1 = orig.size.width;
         else gTPLastW2 = orig.size.width;
     }
+    // Real-time: the native horizontal Split View separator drag changes the two pane widths
+    // (w1 + w2 stays roughly constant). Map raw = w1 / (w1 + w2) in [0.25, 0.75] onto the
+    // top pane ratio in [0.20, 0.80] so the vertical split follows the finger.
+    if (gTPLastW1 > 1.0 && gTPLastW2 > 1.0) {
+        CGFloat raw = gTPLastW1 / (gTPLastW1 + gTPLastW2);
+        if (raw > 0.01 && raw < 0.99) {
+            CGFloat mapped = 0.20 + (raw - 0.25) / 0.50 * 0.60;
+            if (mapped < 0.20) mapped = 0.20;
+            if (mapped > 0.80) mapped = 0.80;
+            if (fabs(mapped - gTPTopBottomRatio) > 0.004) {
+                gTPTopBottomRatio = mapped;
+                static int learnLog = 0;
+                if (learnLog < 24) { learnLog++; StagePadLog(@"topBottom learn raw=%.3f mapped=%.3f", raw, mapped); }
+            }
+        }
+    }
     CGFloat ratio = gTPTopBottomRatio;
     if (ratio < 0.20) ratio = 0.20;
     if (ratio > 0.80) ratio = 0.80;
@@ -1074,9 +1090,39 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
 }
 
+static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
+    if (!event || !pref.topBottomSplit) return;
+    @try {
+        SEL phSel = NSSelectorFromString(@"phase");
+        if (![(id)event respondsToSelector:phSel]) return;
+        NSInteger phase = (NSInteger)((NSInteger (*)(id, SEL))objc_msgSend)(event, phSel);
+        CGPoint tr = CGPointZero;
+        SEL trSel = NSSelectorFromString(@"translationInContainerView");
+        if ([(id)event respondsToSelector:trSel]) tr = ((CGPoint (*)(id, SEL))objc_msgSend)(event, trSel);
+        CGFloat H = 0.0;
+        SEL boundsSel = NSSelectorFromString(@"switcherViewBounds");
+        if ([(id)selfObj respondsToSelector:boundsSel]) {
+            CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(selfObj, boundsSel);
+            H = sb.size.height;
+        }
+        if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
+        if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
+        CGFloat r = gTPDragStartRatio + tr.y / H;
+        if (r < 0.20) r = 0.20;
+        if (r > 0.80) r = 0.80;
+        gTPTopBottomRatio = r;
+        if (phase == 3 || phase == 4) {
+            [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
+        }
+        static int glog = 0;
+        if (glog < 40) { glog++; StagePadLog(@"topBottom gesture(%s) phase=%ld ty=%.1f H=%.1f ratio=%.3f", where, (long)phase, tr.y, H, r); }
+    } @catch (__unused NSException *e) {}
+}
+
 %group TPTopBottomResizeGestureHooks
 %hook SBSceneResizeGestureSwitcherModifier
 - (id)handleGestureEvent:(id)event {
+    TPGestureNoteEvent(self, event, "hge");
     if (pref.topBottomSplit) {
         @try {
             id selfObj = (id)self;
@@ -1101,6 +1147,14 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
         } @catch (__unused NSException *e) {}
     }
     return %orig;
+}
+- (void)_handleGestureEventChangedWithEvent:(id)event {
+    TPGestureNoteEvent(self, event, "changed");
+    %orig;
+}
+- (void)_handleGestureEventEndedWithEvent:(id)event {
+    TPGestureNoteEvent(self, event, "ended");
+    %orig;
 }
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)layout withBounds:(CGRect)bounds {
     CGRect r = %orig;
