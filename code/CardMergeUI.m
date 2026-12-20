@@ -187,13 +187,21 @@ static void CMLayoutSubviews(id self, SEL command) {
 }
 
 static BOOL gCMHookInstalled = NO;
+static NSInteger gCMInstallAttempts = 0;
 
 void TSInstallCardMerge(void) {
     if (gCMHookInstalled) return;
     Class cls = NSClassFromString(@"SBFluidSwitcherItemContainerView");
     if (!cls) cls = NSClassFromString(@"SBMainSwitcherItemContainerView");
     if (!cls) {
-        TSLog(@"no supported switcher card class on this OS");
+        if (gCMInstallAttempts++ < 120) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                @try { TSInstallCardMerge(); } @catch (__unused NSException *e) {}
+            });
+            if (gCMInstallAttempts == 1) TSLog(@"switcher card class not loaded yet; retrying");
+        } else {
+            TSLog(@"no supported switcher card class on this OS");
+        }
         return;
     }
     SEL selector = sel_registerName("layoutSubviews");
