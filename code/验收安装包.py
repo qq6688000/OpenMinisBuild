@@ -4,7 +4,7 @@ import io,tarfile,struct,hashlib,json,sys
 from pathlib import Path
 POSTINST=b"#!/bin/sh\necho '[\xe5\x8f\x8c\xe5\xad\x90\xe5\x88\x86\xe5\xb1\x8f] \xe5\xae\x89\xe8\xa3\x85\xe5\xae\x8c\xe6\x88\x90\xef\xbc\x8c\xe8\xaf\xb7\xe6\x8c\x89\xe9\x9c\x80\xe6\x89\x8b\xe5\x8a\xa8\xe6\xb3\xa8\xe9\x94\x80\xe3\x80\x82'\nexit 0\n"
 POSTRM=b'#!/bin/sh\nexit 0\n'
-VERSION='0.3.3-1+roothide1'
+VERSION='0.3.3-2+roothide1'
 DENIED=[b'becomeFirstResponder',b'resignFirstResponder',b'canBecomeFirstResponder',b'sbreload',b'respring',b'ldrestart',b'killall',b'/bin/sh',b'reboot']
 def need(ok,msg):
     if not ok: raise ValueError(msg)
