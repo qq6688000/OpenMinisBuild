@@ -536,6 +536,52 @@ static uint16_t forcePadIdiom = 0;
 %end
 %end
 
+%group TPStageManagerAppSwitcherDefaultsHooks
+%hook SBAppSwitcherDefaults
+- (BOOL)medusaMultitaskingEnabled {
+    if (!isControlCenterStageManagerEnabled()) return %orig;
+    switch (windowingMode()) {
+        case TPWindowingModeOff: return NO;
+        case TPWindowingModeSplitView:
+        case TPWindowingModeStageManager: return YES;
+        default: return %orig;
+    }
+}
+- (BOOL)chamoisWindowingEnabled {
+    if (!isControlCenterStageManagerEnabled()) return %orig;
+    switch (windowingMode()) {
+        case TPWindowingModeOff:
+        case TPWindowingModeSplitView: return NO;
+        case TPWindowingModeStageManager: return YES;
+        default: return %orig;
+    }
+}
+%end
+%end
+
+%group TPStageManagerAppMedusaHooks
+%hook SBApplication
+- (BOOL)isMedusaCapable {
+    return isWindowingModeOff() ? %orig :
+        (pref.forceEnableMedusaForLandscapeOnlyApps ||
+        (self.info.supportedInterfaceOrientations & UIInterfaceOrientationMaskPortrait) != 0);
+}
+%end
+%end
+
+%group TPStageManagerSplitViewModeHooks
+%hook SBSwitcherController
+- (BOOL)isChamoisWindowingUIEnabled {
+    if (pref.topBottomSplit) return NO;
+    return %orig;
+}
+- (void)setChamoisWindowingUIEnabled:(BOOL)enabled {
+    if (pref.topBottomSplit) enabled = NO;
+    %orig(enabled);
+}
+%end
+%end
+
 %group TPStageManagerSideHooks
 %hook SBSwitcherModifier
 - (BOOL)isRTLEnabled {
@@ -759,6 +805,10 @@ static uint16_t forcePadIdiom = 0;
     }
     return isWindowingEnabledByControlCenter();
 }
+- (BOOL)isMedusaCapable {
+    if (isWindowingModeOff()) return %orig;
+    return YES;
+}
 %end
 
 %hook SBFloatingDockController
@@ -842,7 +892,7 @@ static BOOL isMedusaCapabilityProperty(CFStringRef property) {
 
 static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
     return (isEnhancedMultitaskingProperty(property) && !isWindowingModeOff()) ||
-        (isMedusaCapabilityProperty(property) && isStageManagerMode());
+        (isMedusaCapabilityProperty(property) && !isWindowingModeOff());
 }
 
 %hookf(bool, MGGetBoolAnswer, CFStringRef property) {
@@ -1018,9 +1068,15 @@ static NSString *TPMappedSplitMenuString(NSString *s) {
 }
 %end
 
+static BOOL canInstallStageManagerSplitViewModeHook(void) {
+    Class c = objc_getClass("SBSwitcherController");
+    return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
+}
+
 %ctor {
     pref = [TPPrefsObserver new];
     %init;
+    StagePadLog(@"ctor topBottomSplit=%d windMode=%ld cc=%d", pref.topBottomSplit, (long)pref.windowingMode, isControlCenterStageManagerEnabled());
 
     if (@available(iOS 18.0, *)) {
         // These private MobileGestalt functions are unsafe to hook on iOS 18.
@@ -1033,6 +1089,18 @@ static NSString *TPMappedSplitMenuString(NSString *s) {
     }
     if (canInstallStageManagerCapabilityHooks()) {
         %init(TPStageManagerCapabilityHooks);
+    } else {
+        Class defaultsCls = objc_getClass("SBAppSwitcherDefaults");
+        if (defaultsCls && class_getInstanceMethod(defaultsCls, @selector(medusaMultitaskingEnabled)) && class_getInstanceMethod(defaultsCls, @selector(chamoisWindowingEnabled))) {
+            %init(TPStageManagerAppSwitcherDefaultsHooks);
+        }
+        Class appCls = objc_getClass("SBApplication");
+        if (appCls && class_getInstanceMethod(appCls, @selector(isMedusaCapable))) {
+            %init(TPStageManagerAppMedusaHooks);
+        }
+    }
+    if (canInstallStageManagerSplitViewModeHook()) {
+        %init(TPStageManagerSplitViewModeHooks);
     }
     if (canInstallStageManagerSideHooks()) {
         %init(TPStageManagerSideHooks);
