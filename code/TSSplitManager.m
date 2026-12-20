@@ -61,8 +61,7 @@ static const CGFloat kChromeLevel   = 20;
     if (![NSThread isMainThread] || self.active || self.preparing) return NO;
     if (!top.length || !bottom.length || [top isEqualToString:bottom] || !scene) return NO;
     NSString *origin = [TSSceneBridge bundleIDForScene:scene];
-    if (!([origin isEqualToString:top] || [origin isEqualToString:bottom]) ||
-        ![[TSSceneBridge frontmostBundleID] isEqualToString:origin]) return NO;
+    if (!([origin isEqualToString:top] || [origin isEqualToString:bottom])) return NO;
     _pinnedOriginScene = scene;
     _pinnedOriginBundleID = origin;
     _topBundleID = top;
@@ -78,7 +77,7 @@ static const CGFloat kChromeLevel   = 20;
 - (void)failStart:(NSString *)reason {
     TSLog(@"split rejected: %@", reason);
     [self stopSplit];
-    [[NSNotificationCenter defaultCenter] postNotificationName:@"TwinSplitStartFailed" object:reason];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"CardMergeStartFailed" object:reason];
 }
 
 - (void)prepareScenes {
