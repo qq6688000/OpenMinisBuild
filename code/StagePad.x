@@ -37,6 +37,9 @@ typedef struct {
 } TPSwitcherGradientWallpaperAttributes;
 
 static TPWindowingMode windowingMode() {
+    if (pref.topBottomSplit) {
+        return TPWindowingModeSplitView;
+    }
     switch (pref.windowingMode) {
         case TPWindowingModeOff:
         case TPWindowingModeSplitView:
