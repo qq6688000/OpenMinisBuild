@@ -393,21 +393,6 @@ static uint16_t forcePadIdiom = 0;
 }
 %end
 
-%group TPTopBottomSplitLayoutHooks
-%hook SBChamoisOverlappingController
-- (id)_modelByPerformingAutoLayoutForModel:(id)m chamoisLayoutAttributes:(id)a draggingItem:(id)d modelBeforeDragging:(id)b floatingDockHeight:(double)dock bounds:(CGRect)r screenScale:(double)sc prefersStripHidden:(BOOL)sh prefersDockHidden:(BOOL)dh stageInset:(UIEdgeInsets)inset {
-    id out = %orig;
-    @try { out = TPTopBottomApply(out); } @catch (__unused NSException *e) {}
-    return out;
-}
-- (id)modelForPreferredModel:(id)m initialStageFrame:(CGRect)f layoutAttributes:(id)a draggingItem:(id)d modelBeforeDragging:(id)b {
-    id out = %orig;
-    @try { out = TPTopBottomApply(out); } @catch (__unused NSException *e) {}
-    return out;
-}
-%end
-%end
-
 %group TPStageManagerSwitcherHook
 %hook SBSwitcherController
 - (NSUInteger)windowManagementStyle {
