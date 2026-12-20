@@ -1,6 +1,6 @@
 Package: com.minis.stagepad
 Name: StagePad 台前调度
-Version: 0.4.4+roothide1
+Version: 0.4.5+roothide1
 Architecture: iphoneos-arm64e
 Description: Enables native iPadOS-style Stage Manager windows on iPhone.
 Maintainer: Minis
