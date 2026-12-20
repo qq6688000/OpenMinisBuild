@@ -319,7 +319,8 @@ static uint16_t forcePadIdiom = 0;
     if (!isControlCenterStageManagerEnabled()) {
         return %orig;
     }
-    StagePadLog(@"windowManagementStyle pref.mode=%ld topBottom=%d", (long)pref.windowingMode, pref.topBottomSplit);
+    static int wmsLog = 0;
+    if (wmsLog < 12) { wmsLog++; StagePadLog(@"windowManagementStyle pref.mode=%ld topBottom=%d", (long)pref.windowingMode, pref.topBottomSplit); }
 
     switch (windowingMode()) {
         case TPWindowingModeOff:
@@ -947,77 +948,57 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 }
 %end
 
-static CGRect TPTopBottomTransformFrame(CGRect orig, NSInteger role, id switcher) {
-    if (!preferTopBottomSplit() || CGRectIsEmpty(orig)) return orig;
-    CGRect screen = [UIScreen mainScreen].bounds;
-    if (CGRectIsEmpty(screen)) return orig;
-    CGFloat W = screen.size.width, H = screen.size.height;
-    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return orig;
-    if (orig.size.width >= W - 1.0 && orig.size.height >= H - 1.0) return orig;
+static BOOL TPIsSplitLayout(id layout) {
+    if (!layout || ![layout respondsToSelector:@selector(isSplitConfiguration)]) return NO;
+    return [layout isSplitConfiguration];
+}
+
+static int gTPTopBottomLogCount = 0;
+
+// Idempotent: always returns the top (role 1) or bottom (role 2) half of the container,
+// regardless of how many hook layers call it in a chain.
+static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag) {
+    if (!preferTopBottomSplit()) return CGRectZero;
     BOOL rolePrimary = (role == 1);
     BOOL roleSide = (role == 2);
-    if (!rolePrimary && !roleSide) return orig;
-    CGFloat m = rolePrimary ? orig.origin.x : (W - (orig.origin.x + orig.size.width));
-    if (m < 0) m = 0;
-    if (m > 80) m = 0;
-    CGFloat t = orig.origin.y;
-    if (t < 0) t = 0;
-    CGFloat h = orig.size.height;
-    CGFloat g = W - 2*m - 2*(orig.size.width);
-    if (g < 0 || g > 80) g = 8.0;
-    CGFloat spanW = W - 2*m;
-    CGFloat halfH = floor((h - g) / 2.0);
-    if (halfH < 80.0) halfH = floor((H - 2*t - g) / 2.0);
-    if (halfH < 80.0) return orig;
-    CGFloat y = rolePrimary ? t : (t + halfH + g);
-    CGRect out = CGRectMake(m, y, spanW, halfH);
-    static int logged = 0;
-    if (logged < 16) { logged++; StagePadLog(@"topBottom frame role=%ld orig=%@ -> %@", (long)role, NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
+    if (!rolePrimary && !roleSide) return CGRectZero;
+    CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
+    CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return CGRectZero;
+    CGFloat g = 8.0;
+    CGFloat halfH = floor((H - g) / 2.0);
+    if (halfH < 80.0) return CGRectZero;
+    CGFloat y = rolePrimary ? 0.0 : (halfH + g);
+    CGRect out = CGRectMake(0.0, y, W, halfH);
+    if (gTPTopBottomLogCount < 8) {
+        gTPTopBottomLogCount++;
+        StagePadLog(@"topBottom %s role=%ld -> %@", tag, (long)role, NSStringFromCGRect(out));
+    }
     return out;
 }
 
 static BOOL gTPInTopBottomCalc = NO;
 
-static CGRect TPTopBottomCalcFrame(CGRect orig, NSInteger role, CGRect bounds) {
-    if (!preferTopBottomSplit() || CGRectIsEmpty(orig)) return orig;
-    if (!gTPInTopBottomCalc) return orig;
-    CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
-    CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
-    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return orig;
-    if (orig.size.width >= W - 1.0 && orig.size.height >= H - 1.0) return orig;
-    BOOL rolePrimary = (role == 1);
-    BOOL roleSide = (role == 2);
-    if (!rolePrimary && !roleSide) return orig;
-    CGFloat m = rolePrimary ? orig.origin.x : (W - (orig.origin.x + orig.size.width));
-    if (m < 0) m = 0;
-    if (m > 80) m = 0;
-    CGFloat t = orig.origin.y;
-    if (t < 0) t = 0;
-    CGFloat g = 8.0;
-    CGFloat spanW = W - 2*m;
-    CGFloat halfH = floor((orig.size.height - g) / 2.0);
-    if (halfH < 80.0) halfH = floor((H - 2*t - g) / 2.0);
-    if (halfH < 80.0) return orig;
-    CGFloat y = rolePrimary ? t : (t + halfH + g);
-    CGRect out = CGRectMake(m, y, spanW, halfH);
-    static int logged = 0;
-    if (logged < 12) { logged++; StagePadLog(@"topBottom calc role=%ld orig=%@ -> %@", (long)role, NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
-    return out;
-}
-
 %group TPTopBottomCalcHooks
 %hook SBDisplayItemLayoutAttributesCalculator
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerOrientation:(NSInteger)orientation windowScene:(id)windowScene {
     CGRect r = %orig;
+    if (!TPIsSplitLayout(appLayout)) return r;
     @try {
         gTPInTopBottomCalc = YES;
-        r = TPTopBottomCalcFrame(r, role, CGRectZero);
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "calc");
+        if (!CGRectIsEmpty(t)) r = t;
     } @catch (__unused NSException *e) {} @finally { gTPInTopBottomCalc = NO; }
     return r;
 }
-- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerBounds:(CGRect)containerBounds containerOrientation:(NSInteger)orientation chamoisLayoutAttributes:(id)attrs floatingDockHeight:(CGFloat)dockHeight screenScale:(CGFloat)screenScale isChamoisWindowingUIEnabled:(BOOL)chamois prefersStripHidden:(BOOL)strip prefersDockHidden:(BOOL)dockHidden skipAutoLayout:(BOOL)skip {
+- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerBounds:(CGRect)containerBounds containerOrientation:(NSInteger)orientation chamoisLayoutAttributes:(id)attrs floatingDockHeight:(CGFloat)dockHeight screenScale:(CGFloat)screenScale isChamoisWindowingUIEnabled:(BOOL)chamois prefersStripHidden:(BOOL)strip prefersDockHidden:(BOOL)dockHidden {
     CGRect r = %orig;
-    @try { gTPInTopBottomCalc = YES; r = TPTopBottomCalcFrame(r, role, containerBounds); } @catch (__unused NSException *e) {} @finally { gTPInTopBottomCalc = NO; }
+    if (!TPIsSplitLayout(appLayout)) return r;
+    @try {
+        gTPInTopBottomCalc = YES;
+        CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2");
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {} @finally { gTPInTopBottomCalc = NO; }
     return r;
 }
 %end
@@ -1025,54 +1006,41 @@ static CGRect TPTopBottomCalcFrame(CGRect orig, NSInteger role, CGRect bounds) {
 
 static BOOL canInstallTopBottomCalcHooks(void) {
     Class c = objc_getClass("SBDisplayItemLayoutAttributesCalculator");
-    return c && (class_getInstanceMethod(c, @selector(frameForLayoutRole:inAppLayout:containerOrientation:windowScene:)) != NULL ||
-                 class_getInstanceMethod(c, @selector(frameForLayoutRole:inAppLayout:containerBounds:containerOrientation:chamoisLayoutAttributes:floatingDockHeight:screenScale:isChamoisWindowingUIEnabled:prefersStripHidden:prefersDockHidden:skipAutoLayout:)) != NULL);
+    return c != Nil;
 }
 
 static BOOL gTPInViewControllerFrameHook = NO;
-
-static CGRect TPTopBottomVCFrame(CGRect orig, NSInteger role, CGRect bounds) {
-    if (!preferTopBottomSplit() || !gTPInViewControllerFrameHook) return orig;
-    if (CGRectIsEmpty(orig)) return orig;
-    CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
-    CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
-    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return orig;
-    if (orig.size.width >= W - 1.0 && orig.size.height >= H - 1.0) return orig;
-    BOOL rolePrimary = (role == 1);
-    BOOL roleSide = (role == 2);
-    if (!rolePrimary && !roleSide) return orig;
-    CGFloat m = rolePrimary ? orig.origin.x : (W - (orig.origin.x + orig.size.width));
-    if (m < 0) m = 0;
-    if (m > 80) m = 0;
-    CGFloat t = orig.origin.y;
-    if (t < 0) t = 0;
-    CGFloat g = 8.0;
-    CGFloat spanW = W - 2*m;
-    CGFloat halfH = floor((orig.size.height - g) / 2.0);
-    if (halfH < 80.0) halfH = floor((H - 2*t - g) / 2.0);
-    if (halfH < 80.0) return orig;
-    CGFloat y = rolePrimary ? t : (t + halfH + g);
-    CGRect out = CGRectMake(m, y, spanW, halfH);
-    static int logged = 0;
-    if (logged < 12) { logged++; StagePadLog(@"topBottom vc frame role=%ld orig=%@ -> %@", (long)role, NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
-    return out;
-}
 
 %group TPTopBottomVCFrameHooks
 %hook SBFluidSwitcherViewController
 - (CGRect)_frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
     CGRect r = %orig;
-    @try { gTPInViewControllerFrameHook = YES; r = TPTopBottomVCFrame(r, role, CGRectZero); } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        gTPInViewControllerFrameHook = YES;
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "vc");
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
     return r;
 }
 - (CGRect)preferredFrameForLayoutRole:(NSInteger)role inAppLayout:(id)layout bounds:(CGRect)bounds interfaceOrientation:(NSInteger)orientation {
     CGRect r = %orig;
-    @try { gTPInViewControllerFrameHook = YES; r = TPTopBottomVCFrame(r, role, bounds); } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        gTPInViewControllerFrameHook = YES;
+        CGRect t = TPTopBottomHalfFrame(role, bounds, "vc");
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
     return r;
 }
 - (CGRect)layoutFrameForItemWithRole:(NSInteger)role inAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation forSnapshotView:(id)snapshotView {
     CGRect r = %orig;
-    @try { gTPInViewControllerFrameHook = YES; r = TPTopBottomVCFrame(r, role, CGRectZero); } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        gTPInViewControllerFrameHook = YES;
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "vc");
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {} @finally { gTPInViewControllerFrameHook = NO; }
     return r;
 }
 %end
@@ -1080,8 +1048,7 @@ static CGRect TPTopBottomVCFrame(CGRect orig, NSInteger role, CGRect bounds) {
 
 static BOOL canInstallTopBottomVCFrameHooks(void) {
     Class c = objc_getClass("SBFluidSwitcherViewController");
-    return c && (class_getInstanceMethod(c, @selector(_frameForItemWithRole:inMainAppLayout:interfaceOrientation:)) != NULL ||
-                 class_getInstanceMethod(c, @selector(preferredFrameForLayoutRole:inAppLayout:bounds:interfaceOrientation:)) != NULL);
+    return c != Nil;
 }
 
 static BOOL canInstallTopBottomFrameHook(void) {
@@ -1093,7 +1060,11 @@ static BOOL canInstallTopBottomFrameHook(void) {
 %hook SBSwitcherController
 - (CGRect)frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
     CGRect r = %orig;
-    @try { r = TPTopBottomTransformFrame(r, role, self); } @catch (__unused NSException *e) {}
+    if (!TPIsSplitLayout(layout)) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "sc");
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
     return r;
 }
 %end
