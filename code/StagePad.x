@@ -949,8 +949,10 @@ static BOOL shouldForceMultitaskingProperty(CFStringRef property) {
 %end
 
 static BOOL TPIsSplitLayout(id layout) {
-    if (!layout || ![layout respondsToSelector:@selector(isSplitConfiguration)]) return NO;
-    return [layout isSplitConfiguration];
+    if (!layout) return NO;
+    SEL sel = NSSelectorFromString(@"isSplitConfiguration");
+    if (![layout respondsToSelector:sel]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(layout, sel);
 }
 
 static int gTPTopBottomLogCount = 0;
