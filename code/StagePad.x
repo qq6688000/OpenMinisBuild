@@ -1434,31 +1434,93 @@ static void TPFitContainerContent(UIView *container) {
 
 static NSMutableDictionary *gTPKeyboardSceneFrames = nil;   // bundleID -> NSValue(original frame)
 
-static id TPKeyboardSceneForBundle(NSString *bundleID) {
-    if (!bundleID.length) return nil;
+static NSString *TPMsgStr(id obj, NSString *selName) {
+    if (!obj) return nil;
+    SEL sel = NSSelectorFromString(selName);
+    if (![obj respondsToSelector:sel]) return nil;
+    id v = ((id (*)(id, SEL))objc_msgSend)(obj, sel);
+    return [v isKindOfClass:[NSString class]] ? (NSString *)v : nil;
+}
+
+static id TPKeyboardSceneInManager(NSString *bundleID, NSUInteger *countOut) {
     Class mgrClass = NSClassFromString(@"FBSceneManager");
     if (!mgrClass) return nil;
-    @try {
-        SEL sharedSel = NSSelectorFromString(@"sharedInstance");
-        if (![mgrClass respondsToSelector:sharedSel]) return nil;
-        id mgr = ((id (*)(id, SEL))objc_msgSend)((id)mgrClass, sharedSel);
-        if (!mgr) return nil;
-        SEL allSel = NSSelectorFromString(@"allScenes");
-        if (![mgr respondsToSelector:allSel]) return nil;
-        id all = ((id (*)(id, SEL))objc_msgSend)(mgr, allSel);
-        if ([all isKindOfClass:[NSDictionary class]]) all = [(NSDictionary *)all allValues];
-        if (![all conformsToProtocol:@protocol(NSFastEnumeration)]) return nil;
-        SEL procSel = NSSelectorFromString(@"clientProcess");
-        SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
-        for (id scene in all) {
-            if (![scene respondsToSelector:procSel]) continue;
-            id proc = ((id (*)(id, SEL))objc_msgSend)(scene, procSel);
-            if (!proc || ![proc respondsToSelector:bidSel]) continue;
-            id bid = ((id (*)(id, SEL))objc_msgSend)(proc, bidSel);
-            if ([bid isKindOfClass:[NSString class]] && [(NSString *)bid isEqualToString:bundleID]) return scene;
+    SEL sharedSel = NSSelectorFromString(@"sharedInstance");
+    if (![mgrClass respondsToSelector:sharedSel]) return nil;
+    id mgr = ((id (*)(id, SEL))objc_msgSend)((id)mgrClass, sharedSel);
+    if (!mgr) return nil;
+    id all = nil;
+    SEL allSel = NSSelectorFromString(@"allScenes");
+    if ([mgr respondsToSelector:allSel]) all = ((id (*)(id, SEL))objc_msgSend)(mgr, allSel);
+    if (!all) {
+        SEL dictSel = NSSelectorFromString(@"scenes");
+        if ([mgr respondsToSelector:dictSel]) all = ((id (*)(id, SEL))objc_msgSend)(mgr, dictSel);
+    }
+    if ([all isKindOfClass:[NSDictionary class]]) all = [(NSDictionary *)all allValues];
+    if (![all conformsToProtocol:@protocol(NSFastEnumeration)]) return nil;
+    NSString *prefix = [bundleID stringByAppendingString:@":"];
+    NSUInteger count = 0;
+    id found = nil;
+    for (id scene in all) {
+        count++;
+        NSString *sid = TPMsgStr(scene, @"identifier");
+        id proc = [scene respondsToSelector:NSSelectorFromString(@"clientProcess")]
+            ? ((id (*)(id, SEL))objc_msgSend)(scene, NSSelectorFromString(@"clientProcess")) : nil;
+        NSString *cb = TPMsgStr(proc, @"bundleIdentifier") ?: TPMsgStr(proc, @"applicationIdentifier");
+        if ([cb isEqualToString:bundleID] || [sid isEqualToString:bundleID] || [sid hasPrefix:prefix]) { found = scene; break; }
+    }
+    if (countOut) *countOut = count;
+    return found;
+}
+
+static id TPKeyboardSceneInView(UIView *root, NSString *bundleID) {
+    if (!root) return nil;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
+    NSUInteger budget = 800;
+    while (queue.count && budget--) {
+        UIView *v = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        id handle = nil;
+        for (NSString *selName in @[@"sceneHandle", @"_sceneHandle", @"sceneHandleIfExists"]) {
+            if ([v respondsToSelector:NSSelectorFromString(selName)]) {
+                handle = ((id (*)(id, SEL))objc_msgSend)(v, NSSelectorFromString(selName));
+                if (handle) break;
+            }
         }
-    } @catch (__unused NSException *e) {}
+        if (handle) {
+            for (NSString *selName in @[@"scene", @"_scene", @"sceneIfExists"]) {
+                if ([handle respondsToSelector:NSSelectorFromString(selName)]) {
+                    id sc = ((id (*)(id, SEL))objc_msgSend)(handle, NSSelectorFromString(selName));
+                    if (sc) {
+                        id proc = [sc respondsToSelector:NSSelectorFromString(@"clientProcess")]
+                            ? ((id (*)(id, SEL))objc_msgSend)(sc, NSSelectorFromString(@"clientProcess")) : nil;
+                        NSString *cb = TPMsgStr(proc, @"bundleIdentifier") ?: TPMsgStr(sc, @"identifier");
+                        if (cb.length && ([cb isEqualToString:bundleID] || [cb hasPrefix:bundleID])) return sc;
+                    }
+                }
+            }
+        }
+        for (UIView *child in v.subviews) [queue addObject:child];
+    }
     return nil;
+}
+
+static id TPKeyboardSceneForBundle(NSString *bundleID) {
+    if (!bundleID.length) return nil;
+    @try {
+        NSUInteger count = 0;
+        id scene = TPKeyboardSceneInManager(bundleID, &count);
+        if (scene) return scene;
+        scene = TPKeyboardSceneInView(gTPPaneTop, bundleID) ?: TPKeyboardSceneInView(gTPPaneBottom, bundleID);
+        static int sceneDiag = 0;
+        if (sceneDiag < 6) {
+            sceneDiag++;
+            StagePadLog(@"topBottom scene lookup miss bundle=%@ managerClass=%d scenes=%lu viewScene=%@",
+                bundleID, NSClassFromString(@"FBSceneManager") != Nil, (unsigned long)count,
+                scene ? TPMsgStr(scene, @"identifier") : @"nil");
+        }
+        return scene;
+    } @catch (__unused NSException *e) { return nil; }
 }
 
 static BOOL TPKeyboardPushSceneFrame(NSString *bundleID, CGRect frame) {
