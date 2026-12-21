@@ -578,12 +578,25 @@ static uint16_t forcePadIdiom = 0;
 %group TPStageManagerSplitViewModeHooks
 %hook SBSwitcherController
 - (BOOL)isChamoisWindowingUIEnabled {
+    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) return YES;
     if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) return NO;
     return %orig;
 }
 - (void)setChamoisWindowingUIEnabled:(BOOL)enabled {
-    if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) enabled = NO;
+    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) enabled = YES;
+    else if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) enabled = NO;
     %orig(enabled);
+}
+%end
+
+%hook SBFluidSwitcherViewController
+- (BOOL)isSplitViewSupported {
+    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) {
+        static int splitMenuSupportLog = 0;
+        if (splitMenuSupportLog < 12) { splitMenuSupportLog++; StagePadLog(@"topBottom ellipsis split-view supported=YES style=%lu", (unsigned long)((id (*)(id, SEL))objc_msgSend)([self switcherController], NSSelectorFromString(@"windowManagementStyle"))); }
+        return YES;
+    }
+    return %orig;
 }
 %end
 %end
@@ -1053,37 +1066,6 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     return out;
 }
 
-static int gTPSnapLogCount = 0;
-static int gTPSnapDiagCount = 0;
-
-// 台前调度里将落在屏幕上/下方的主舞台窗口吸附成对应半屏。
-static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig) {
-    if (!isSnapInStageManagerMode() || gTPKeyboardFullScreen) return CGRectZero;
-    CGFloat W = bounds.size.width, H = bounds.size.height;
-    if (W <= 1.0 || H <= 1.0 || orig.size.width <= 1.0 || orig.size.height <= 1.0) return CGRectZero;
-    if (gTPSnapDiagCount < 20) { gTPSnapDiagCount++; StagePadLog(@"topBottom snap candidate layout=%@ split=%d frame=%@ bounds=%@", layout ? NSStringFromClass(object_getClass(layout)) : @"center", TPIsSplitLayout(layout), NSStringFromCGRect(orig), NSStringFromCGRect(bounds)); }
-    if (orig.size.width < 0.55 * W) return CGRectZero;
-    if (orig.size.height < 0.42 * H) return CGRectZero;
-    CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
-    CGFloat g = 8.0;
-    CGFloat topH = floor((H - g) * ratio);
-    if (topH < 60.0) topH = 60.0;
-    CGFloat cy = CGRectGetMidY(orig);
-    CGRect out = CGRectZero;
-    if (cy < H * 0.38) {
-        out = CGRectMake(0.0, 0.0, W, topH);
-    } else if (cy > H * 0.62) {
-        out = CGRectMake(0.0, topH + g, W, H - g - topH);
-    } else {
-        return CGRectZero;
-    }
-    if (fabs(orig.origin.y - out.origin.y) < 1.0 && fabs(orig.size.height - out.size.height) < 1.0) return CGRectZero;
-    if (gTPSnapLogCount < 24) { gTPSnapLogCount++; StagePadLog(@"topBottom snap %@ -> %@", NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
-    return out;
-}
-
 %group TPTopBottomCalcHooks
 %hook SBDisplayItemLayoutAttributesCalculator
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerOrientation:(NSInteger)orientation windowScene:(id)windowScene {
@@ -1098,13 +1080,7 @@ static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig)
 }
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerBounds:(CGRect)containerBounds containerOrientation:(NSInteger)orientation chamoisLayoutAttributes:(id)attrs floatingDockHeight:(CGFloat)dockHeight screenScale:(CGFloat)screenScale isChamoisWindowingUIEnabled:(BOOL)chamois prefersStripHidden:(BOOL)strip prefersDockHidden:(BOOL)dockHidden {
     CGRect r = %orig;
-    if (!TPIsSplitLayout(appLayout)) {
-        @try {
-            CGRect snap = TPSnapTopBottomChamoisFrame(appLayout, containerBounds, r);
-            if (!CGRectIsEmpty(snap)) return snap;
-        } @catch (__unused NSException *e) {}
-        return r;
-    }
+    if (!TPIsSplitLayout(appLayout)) return r;
     TPNoteLayoutFocus(appLayout);
     @try {
         CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2", r);
@@ -1153,10 +1129,6 @@ static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig)
 %hook SBDisplayItemLayoutAttributesCalculator
 - (CGRect)frameForCenterItemWithConfiguration:(long long)config interfaceOrientation:(long long)orientation bounds:(CGRect)bounds {
     CGRect r = %orig;
-    if (isSnapInStageManagerMode() && !gTPKeyboardFullScreen) {
-        CGRect snap = TPSnapTopBottomChamoisFrame(nil, bounds, r);
-        if (!CGRectIsEmpty(snap)) return snap;
-    }
     if (!pref.topBottomSplit || !gTPKeyboardFullScreen) return r;
     if (bounds.size.width <= 1.0 || bounds.size.height <= 1.0) return r;
     CGRect full = CGRectMake(0.0, 0.0, bounds.size.width, bounds.size.height);
@@ -1171,11 +1143,6 @@ static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig)
 %hook SBFluidSwitcherViewController
 - (CGRect)_frameForCenterItemInInterfaceOrientation:(long long)orientation centerConfiguration:(long long)config {
     CGRect r = %orig;
-    if (isSnapInStageManagerMode() && !gTPKeyboardFullScreen) {
-        CGRect b = UIScreen.mainScreen.bounds;
-        CGRect snap = TPSnapTopBottomChamoisFrame(nil, b, r);
-        if (!CGRectIsEmpty(snap)) return snap;
-    }
     if (!pref.topBottomSplit || !gTPKeyboardFullScreen) return r;
     CGRect b = UIScreen.mainScreen.bounds;
     if (b.size.width <= 1.0 || b.size.height <= 1.0) return r;
@@ -2125,7 +2092,7 @@ static void TPAttachKeyboardHost(id vc) {
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
     if (savedRatio >= 0.10 && savedRatio <= 0.90) gTPTopBottomRatio = savedRatio;
     %init;
-    StagePadLog(@"ctor topBottomSplit=%d snapInStage=%d windMode=%ld resolved=%ld cc=%d", pref.topBottomSplit, pref.snapTopBottomInStageManager, (long)pref.windowingMode, (long)windowingMode(), isControlCenterStageManagerEnabled());
+    StagePadLog(@"ctor topBottomSplit=%d dualMenu=%d windMode=%ld resolved=%ld cc=%d", pref.topBottomSplit, pref.snapTopBottomInStageManager, (long)pref.windowingMode, (long)windowingMode(), isControlCenterStageManagerEnabled());
 
     if (@available(iOS 18.0, *)) {
         // These private MobileGestalt functions are unsafe to hook on iOS 18.
