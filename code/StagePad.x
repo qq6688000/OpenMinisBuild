@@ -1020,11 +1020,15 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     // Expanding the container once is not enough: the calculator will otherwise
     // immediately write the half-screen frame back over it.
     if (gTPKeyboardFullScreen) {
-        // 两个窗一起铺满：台前调度把焦点窗压在别的窗上面，谁在前面就看见谁。
-        CGRect full = CGRectMake(0.0, 0.0, W, H);
-        static int keyboardFrameLog = 0;
-        if (keyboardFrameLog < 24) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard layout role=%ld -> %@", (long)role, NSStringFromCGRect(full)); }
-        return full;
+        // 只能撑焦点窗。两个窗一起铺满会被台前调度判成“放不下”，
+        // 把其中一个挪到侧边栏 x=-478，于是看到的就是另一个窗的画面。
+        BOOL focusedRole = (gTPKeyboardPane == 0 && rolePrimary) || (gTPKeyboardPane == 1 && roleSide);
+        if (focusedRole) {
+            CGRect full = CGRectMake(0.0, 0.0, W, H);
+            static int keyboardFrameLog = 0;
+            if (keyboardFrameLog < 24) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard layout role=%ld pane=%ld -> %@", (long)role, (long)gTPKeyboardPane, NSStringFromCGRect(full)); }
+            return full;
+        }
     }
     // Learn the native Split View width ratio from the raw horizontal pane frames.
     if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
@@ -1457,7 +1461,7 @@ static NSInteger TPKeyboardPaneForFrontmostApp(void) {
 
 static NSInteger TPKeyboardResolvePane(void) {
     // 用户刚点过的窗最可信：键盘就是由那次点击带出来的。
-    if (gTPLastTouchedAt > 0.0 && (CACurrentMediaTime() - gTPLastTouchedAt) <= 45.0) {
+    if (gTPLastTouchedAt > 0.0 && (CACurrentMediaTime() - gTPLastTouchedAt) <= 10.0) {
         StagePadLog(@"topBottom keyboard pane from touch=%ld age=%.1f", (long)gTPLastTouchedPane, CACurrentMediaTime() - gTPLastTouchedAt);
         return gTPLastTouchedPane;
     }
