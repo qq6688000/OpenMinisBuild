@@ -968,22 +968,6 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
         if (rolePrimary) gTPLastW1 = orig.size.width;
         else gTPLastW2 = orig.size.width;
     }
-    // Real-time: the native horizontal Split View separator drag changes the two pane widths
-    // (w1 + w2 stays roughly constant). Map raw = w1 / (w1 + w2) in [0.25, 0.75] onto the
-    // top pane ratio in [0.20, 0.80] so the vertical split follows the finger.
-    if (gTPLastW1 > 1.0 && gTPLastW2 > 1.0) {
-        CGFloat raw = gTPLastW1 / (gTPLastW1 + gTPLastW2);
-        if (raw > 0.01 && raw < 0.99) {
-            CGFloat mapped = 0.20 + (raw - 0.25) / 0.50 * 0.60;
-            if (mapped < 0.20) mapped = 0.20;
-            if (mapped > 0.80) mapped = 0.80;
-            if (fabs(mapped - gTPTopBottomRatio) > 0.004) {
-                gTPTopBottomRatio = mapped;
-                static int learnLog = 0;
-                if (learnLog < 24) { learnLog++; StagePadLog(@"topBottom learn raw=%.3f mapped=%.3f", raw, mapped); }
-            }
-        }
-    }
     CGFloat ratio = gTPTopBottomRatio;
     if (ratio < 0.20) ratio = 0.20;
     if (ratio > 0.80) ratio = 0.80;
@@ -1168,6 +1152,36 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
 %end
 %end
 
+static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
+    if (!mgr || !rec) return NO;
+    @try {
+        SEL s = NSSelectorFromString(@"sceneResizePanGestureRecognizer");
+        if ([(id)mgr respondsToSelector:s]) {
+            id r = ((id (*)(id, SEL))objc_msgSend)(mgr, s);
+            if (r) return r == rec;
+        }
+    } @catch (__unused NSException *e) {}
+    return NO;
+}
+
+%group TPTopBottomGestureReceiveHook
+%hook SBFluidSwitcherGestureManager
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
+    BOOL orig = %orig;
+    if (orig) return YES;
+    if (!pref.topBottomSplit) return NO;
+    @try {
+        if (TPIsSceneResizeRecognizer(self, recognizer)) {
+            static int glog2 = 0;
+            if (glog2 < 12) { glog2++; StagePadLog(@"topBottom sceneResize receiveTouch forced (orig=0) -> YES"); }
+            return YES;
+        }
+    } @catch (__unused NSException *e) {}
+    return NO;
+}
+%end
+%end
+
 %ctor {
     pref = [TPPrefsObserver new];
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
@@ -1217,6 +1231,9 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
     }
     if (objc_getClass("SBSceneResizeGestureSwitcherModifier")) {
         %init(TPTopBottomResizeGestureHooks);
+    }
+    if (objc_getClass("SBFluidSwitcherGestureManager")) {
+        %init(TPTopBottomGestureReceiveHook);
     }
     StagePadLog(@"topBottom gesture hooks init gestureCls=%d ratio=%.3f", objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil, gTPTopBottomRatio);
 
