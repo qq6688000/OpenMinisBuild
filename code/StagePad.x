@@ -1020,15 +1020,11 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     // Expanding the container once is not enough: the calculator will otherwise
     // immediately write the half-screen frame back over it.
     if (gTPKeyboardFullScreen) {
-        // 只能撑焦点窗。两个窗一起铺满会被台前调度判成“放不下”，
-        // 把其中一个挪到侧边栏 x=-478，于是看到的就是另一个窗的画面。
-        BOOL focusedRole = (gTPKeyboardPane == 0 && rolePrimary) || (gTPKeyboardPane == 1 && roleSide);
-        if (focusedRole) {
-            CGRect full = CGRectMake(0.0, 0.0, W, H);
-            static int keyboardFrameLog = 0;
-            if (keyboardFrameLog < 24) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard layout role=%ld pane=%ld -> %@", (long)role, (long)gTPKeyboardPane, NSStringFromCGRect(full)); }
-            return full;
-        }
+        // 不再改容器帧：台前调度一旦发现容器尺寸和布局模型对不上，就把窗口
+        // 缩成 72x72 丢进调度器、再挪到 x=-478，看到的就是另一个窗。
+        // 改成只撑内容页 + 关掉父视图裁切，让 app 画面自己溢出到全屏。
+        static int keyboardFrameLog = 0;
+        if (keyboardFrameLog < 12) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard keep split frame role=%ld pane=%ld", (long)role, (long)gTPKeyboardPane); }
     }
     // Learn the native Split View width ratio from the raw horizontal pane frames.
     if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
@@ -1641,6 +1637,33 @@ static void TPKeyboardApplySceneFrames(BOOL full) {
 static CGRect gTPKeyboardSavedFocusedFrame = {0};
 static BOOL gTPKeyboardSavedFrameValid = NO;
 
+static NSMutableArray *gTPClipViews = nil;
+static NSMutableDictionary *gTPClipOrig = nil;
+
+static void TPKeyboardClipWalk(UIView *start, BOOL disable) {
+    if (!gTPClipViews) { gTPClipViews = [NSMutableArray array]; gTPClipOrig = [NSMutableDictionary dictionary]; }
+    if (disable) {
+        [gTPClipViews removeAllObjects];
+        [gTPClipOrig removeAllObjects];
+        for (UIView *v = start; v; v = v.superview) {
+            NSString *key = [NSString stringWithFormat:@"%p", v];
+            gTPClipOrig[key] = @(v.clipsToBounds);
+            [gTPClipViews addObject:v];
+            v.clipsToBounds = NO;
+            v.layer.masksToBounds = NO;
+        }
+        StagePadLog(@"topBottom keyboard clip off depth=%lu", (unsigned long)gTPClipViews.count);
+    } else {
+        for (UIView *v in gTPClipViews) {
+            NSNumber *orig = gTPClipOrig[[NSString stringWithFormat:@"%p", v]];
+            if (orig) v.clipsToBounds = orig.boolValue;
+        }
+        if (gTPClipViews.count) StagePadLog(@"topBottom keyboard clip restored depth=%lu", (unsigned long)gTPClipViews.count);
+        [gTPClipViews removeAllObjects];
+        [gTPClipOrig removeAllObjects];
+    }
+}
+
 static void TPKeyboardApplyFullScreen(BOOL full) {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{ TPKeyboardApplyFullScreen(full); });
@@ -1666,14 +1689,12 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
                 gTPKeyboardSavedFocusedFrame = focused.frame;
                 gTPKeyboardSavedFrameValid = YES;
             }
-            focused.frame = [host convertRect:host.bounds toView:focused.superview];
             [focused.superview bringSubviewToFront:focused];
+            TPKeyboardClipWalk(focused, YES);
             TPFitContainerContent(focused);
             [focused setNeedsLayout];
         } else {
-            if (gTPKeyboardSavedFrameValid) {
-                focused.frame = gTPKeyboardSavedFocusedFrame;
-            }
+            TPKeyboardClipWalk(nil, NO);
             gTPKeyboardSavedFrameValid = NO;
             [focused setNeedsLayout];
         }
