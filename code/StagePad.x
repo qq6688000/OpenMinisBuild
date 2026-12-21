@@ -1290,6 +1290,42 @@ static CGFloat TPTopBottomCornerRadius(void) {
     return r;
 }
 
+%group TPTopBottomKeyboardPageHooks
+%hook SBFluidSwitcherItemContainer
+- (CGRect)_frameForPageView {
+    CGRect r = %orig;
+    if (pref.topBottomSplit && gTPKeyboardFullScreen) {
+        UIView *selfView = (UIView *)self;
+        CGRect b = selfView.bounds;
+        if (b.size.width > 1.0 && b.size.height > 1.0) {
+            static int pageLog = 0;
+            if (pageLog < 12) { pageLog++; StagePadLog(@"topBottom page frame -> %@ (was %@)", NSStringFromCGRect(b), NSStringFromCGRect(r)); }
+            return b;
+        }
+    }
+    return r;
+}
+- (CGRect)_frameForPageViewWithFullPresentedSize:(CGSize)size {
+    CGRect r = %orig(size);
+    if (pref.topBottomSplit && gTPKeyboardFullScreen) {
+        UIView *selfView = (UIView *)self;
+        CGRect b = selfView.bounds;
+        if (b.size.width > 1.0 && b.size.height > 1.0) return b;
+    }
+    return r;
+}
+- (CGRect)_frameForScrollView {
+    CGRect r = %orig;
+    if (pref.topBottomSplit && gTPKeyboardFullScreen) {
+        UIView *selfView = (UIView *)self;
+        CGRect b = selfView.bounds;
+        if (b.size.width > 1.0 && b.size.height > 1.0) return b;
+    }
+    return r;
+}
+%end
+%end
+
 %group TPTopBottomRoundedCornerContentHooks
 %hook SBFluidSwitcherItemContainer
 - (void)setContentCornerRadii:(TPRectCornerRadii)radii {
@@ -1823,7 +1859,7 @@ static void TPKeyboardProbeTick(void) {
             gTPKeyboardShowSamples = 0;
             if (gTPKeyboardFullScreen) {
                 BOOL terminalHide = gTPKeyboardTerminalHideSeen && gTPKeyboardLastFrameVisibleHeight <= 1.0;
-                BOOL quietAfterHide = (CACurrentMediaTime() - gTPKeyboardLastHideEventAt) >= 0.75;
+                BOOL quietAfterHide = (CACurrentMediaTime() - gTPKeyboardLastHideEventAt) >= 1.2;
                 if (terminalHide && quietAfterHide) {
                     gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
                     if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
@@ -1845,7 +1881,7 @@ static void TPKeyboardProbeTick(void) {
         if (!gTPKeyboardFullScreen && gTPKeyboardShowSamples >= 2) TPKeyboardPromoteIfConfirmed();
     }
     if (gTPKeyboardFullScreen && gTPKeyboardTerminalHideSeen && gTPKeyboardLastFrameVisibleHeight <= 1 &&
-        (CACurrentMediaTime() - gTPKeyboardLastHideEventAt) >= 0.75) {
+        (CACurrentMediaTime() - gTPKeyboardLastHideEventAt) >= 1.2) {
         gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
         if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
     }
@@ -2016,6 +2052,7 @@ static void TPAttachKeyboardHost(id vc) {
         %init(TPTopBottomGestureReceiveHook);
     }
     if (objc_getClass("SBFluidSwitcherItemContainer")) {
+        %init(TPTopBottomKeyboardPageHooks);
         %init(TPTopBottomRoundedCornerContentHooks);
     }
     if (objc_getClass("SBFluidSwitcherViewController")) {
