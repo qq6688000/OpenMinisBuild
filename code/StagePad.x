@@ -1074,80 +1074,108 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
 }
 
-static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
-    if (!event || !pref.topBottomSplit) return;
+@interface TPTopBottomDividerPanTarget : NSObject <UIGestureRecognizerDelegate>
+@property(nonatomic, weak) id manager;
+@property(nonatomic, assign) CGFloat startRatio;
+@end
+
+@implementation TPTopBottomDividerPanTarget
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
+    if (!pref.topBottomSplit || !gestureRecognizer.view) return NO;
+    UIView *view = gestureRecognizer.view;
+    CGPoint pt = [touch locationInView:view];
+    CGFloat W = view.bounds.size.width, H = view.bounds.size.height;
+    if (W < 1.0 || H < 1.0) return NO;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.20) ratio = 0.20;
+    if (ratio > 0.80) ratio = 0.80;
+    CGFloat seam = (H - 8.0) * ratio + 4.0;
+    return fabs(pt.y - seam) <= 70.0 && fabs(pt.x - W * 0.5) <= 100.0;
+}
+
+- (void)requestTopBottomLayout:(UIView *)host {
+    [host setNeedsLayout];
+    id manager = self.manager;
     @try {
-        SEL phSel = NSSelectorFromString(@"phase");
-        if (![(id)event respondsToSelector:phSel]) return;
-        NSInteger phase = (NSInteger)((NSInteger (*)(id, SEL))objc_msgSend)(event, phSel);
-        CGPoint tr = CGPointZero;
-        SEL trSel = NSSelectorFromString(@"translationInContainerView");
-        if ([(id)event respondsToSelector:trSel]) tr = ((CGPoint (*)(id, SEL))objc_msgSend)(event, trSel);
-        CGFloat H = 0.0;
-        SEL boundsSel = NSSelectorFromString(@"switcherViewBounds");
-        if ([(id)selfObj respondsToSelector:boundsSel]) {
-            CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(selfObj, boundsSel);
-            H = sb.size.height;
+        SEL vcSel = NSSelectorFromString(@"switcherViewController");
+        if (manager && [manager respondsToSelector:vcSel]) {
+            id vc = ((id (*)(id, SEL))objc_msgSend)(manager, vcSel);
+            SEL viewSel = NSSelectorFromString(@"view");
+            if (vc && [vc respondsToSelector:viewSel]) {
+                UIView *root = ((id (*)(id, SEL))objc_msgSend)(vc, viewSel);
+                [root setNeedsLayout];
+            }
         }
-        if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
-        if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
-        CGFloat r = gTPDragStartRatio + tr.y / H;
-        if (r < 0.20) r = 0.20;
-        if (r > 0.80) r = 0.80;
-        gTPTopBottomRatio = r;
-        if (phase == 3 || phase == 4) {
-            [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
-        }
-        static int glog = 0;
-        if (glog < 40) { glog++; StagePadLog(@"topBottom gesture(%s) phase=%ld ty=%.1f H=%.1f ratio=%.3f", where, (long)phase, tr.y, H, r); }
     } @catch (__unused NSException *e) {}
 }
 
-%group TPTopBottomResizeGestureHooks
-%hook SBSceneResizeGestureSwitcherModifier
-- (id)handleGestureEvent:(id)event {
-    TPGestureNoteEvent(self, event, "hge");
-    if (pref.topBottomSplit) {
-        @try {
-            id selfObj = (id)self;
-            NSInteger phase = (NSInteger)((NSInteger (*)(id, SEL))objc_msgSend)(event, NSSelectorFromString(@"phase"));
-            CGPoint tr = ((CGPoint (*)(id, SEL))objc_msgSend)(event, NSSelectorFromString(@"translationInContainerView"));
-            CGFloat H = 0.0;
-            SEL boundsSel = NSSelectorFromString(@"switcherViewBounds");
-            if ([selfObj respondsToSelector:boundsSel]) {
-                CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(selfObj, boundsSel);
-                H = sb.size.height;
-            }
-            if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
-            if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
-            CGFloat r = gTPDragStartRatio + tr.y / H;
+- (void)handlePan:(UIPanGestureRecognizer *)pan {
+    if (!pref.topBottomSplit || !pan.view) return;
+    CGFloat H = pan.view.bounds.size.height;
+    if (H < 1.0) return;
+    if (pan.state == UIGestureRecognizerStateBegan) {
+        self.startRatio = gTPTopBottomRatio;
+        StagePadLog(@"topBottom safePan began ratio=%.3f H=%.1f", self.startRatio, H);
+    } else if (pan.state == UIGestureRecognizerStateChanged) {
+        CGFloat r = self.startRatio + [pan translationInView:pan.view].y / H;
+        if (r < 0.20) r = 0.20;
+        if (r > 0.80) r = 0.80;
+        gTPTopBottomRatio = r;
+        [self requestTopBottomLayout:pan.view];
+        static int count = 0;
+        if (count++ < 24) StagePadLog(@"topBottom safePan changed ty=%.1f ratio=%.3f", [pan translationInView:pan.view].y, r);
+    } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled || pan.state == UIGestureRecognizerStateFailed) {
+        if (pan.state == UIGestureRecognizerStateEnded) {
+            CGFloat r = self.startRatio + [pan translationInView:pan.view].y / H;
             if (r < 0.20) r = 0.20;
             if (r > 0.80) r = 0.80;
             gTPTopBottomRatio = r;
-            if (phase == 3 || phase == 4) {
-                [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
-            }
-            StagePadLog(@"topBottom gesture phase=%ld ty=%.1f H=%.1f ratio=%.3f", (long)phase, tr.y, H, r);
-        } @catch (__unused NSException *e) {}
+            [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
+        }
+        [self requestTopBottomLayout:pan.view];
+        StagePadLog(@"topBottom safePan end state=%ld ratio=%.3f", (long)pan.state, gTPTopBottomRatio);
     }
-    return %orig;
 }
-- (void)_handleGestureEventChangedWithEvent:(id)event {
-    TPGestureNoteEvent(self, event, "changed");
+@end
+
+static const void *TPTopBottomPanTargetKey = &TPTopBottomPanTargetKey;
+static const void *TPTopBottomPanRecognizerKey = &TPTopBottomPanRecognizerKey;
+
+static void TPAttachTopBottomPan(id manager, UIGestureRecognizer *nativeRecognizer) {
+    if (!manager || !pref.topBottomSplit || !nativeRecognizer) return;
+    UIView *host = nativeRecognizer.view;
+    if (!host) return;
+    if (objc_getAssociatedObject(manager, TPTopBottomPanRecognizerKey)) return;
+    TPTopBottomDividerPanTarget *target = [TPTopBottomDividerPanTarget new];
+    target.manager = manager;
+    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:target action:@selector(handlePan:)];
+    pan.delegate = target;
+    pan.minimumNumberOfTouches = 1;
+    pan.maximumNumberOfTouches = 1;
+    pan.cancelsTouchesInView = NO;
+    pan.delaysTouchesBegan = NO;
+    pan.delaysTouchesEnded = NO;
+    [host addGestureRecognizer:pan];
+    objc_setAssociatedObject(manager, TPTopBottomPanTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(manager, TPTopBottomPanRecognizerKey, pan, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    StagePadLog(@"topBottom safePan installed host=%@ bounds=%@ nativeState=%ld", NSStringFromClass([host class]), NSStringFromCGRect(host.bounds), (long)nativeRecognizer.state);
+}
+
+%group TPTopBottomSafePanInstallHook
+%hook SBFluidSwitcherGestureManager
+- (void)setSceneResizePanGestureRecognizer:(UIGestureRecognizer *)recognizer {
     %orig;
-}
-- (void)_handleGestureEventEndedWithEvent:(id)event {
-    TPGestureNoteEvent(self, event, "ended");
-    %orig;
-}
-- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)layout withBounds:(CGRect)bounds {
-    CGRect r = %orig;
-    if (!pref.topBottomSplit) return r;
-    @try {
-        CGRect t = TPTopBottomHalfFrame(role, bounds, "gesture", r);
-        if (!CGRectIsEmpty(t)) r = t;
-    } @catch (__unused NSException *e) {}
-    return r;
+    TPAttachTopBottomPan(self, recognizer);
+    __weak id weakManager = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id manager = weakManager;
+        if (!manager || !pref.topBottomSplit) return;
+        SEL sel = NSSelectorFromString(@"sceneResizePanGestureRecognizer");
+        if ([manager respondsToSelector:sel]) {
+            id native = ((id (*)(id, SEL))objc_msgSend)(manager, sel);
+            TPAttachTopBottomPan(manager, native);
+        }
+    });
 }
 %end
 %end
@@ -1199,10 +1227,10 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
     if (canInstallStageManagerSwitcherHook()) {
         %init(TPTopBottomFrameHooks);
     }
-    if (objc_getClass("SBSceneResizeGestureSwitcherModifier")) {
-        %init(TPTopBottomResizeGestureHooks);
+    if (objc_getClass("SBFluidSwitcherGestureManager")) {
+        %init(TPTopBottomSafePanInstallHook);
     }
-    StagePadLog(@"topBottom gesture hooks init gestureCls=%d ratio=%.3f receiveTouchOverride=disabled", objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil, gTPTopBottomRatio);
+    StagePadLog(@"topBottom safe pan init ratio=%.3f systemResponseHook=disabled", gTPTopBottomRatio);
 
     // Unlock external display support for MDC versions
     void *sbFoundationHandle = dlopen("/System/Library/PrivateFrameworks/SpringBoardFoundation.framework/SpringBoardFoundation", RTLD_GLOBAL);
