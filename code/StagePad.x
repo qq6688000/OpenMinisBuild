@@ -1267,22 +1267,6 @@ static void TPCacheKeyboardPanesFromHost(UIView *host) {
     gTPPaneTop = arr[0]; gTPPaneBottom = arr[arr.count - 1]; gTPPaneHost = host;
 }
 
-static void TPApplyKeyboardSplitFrames(UIView *host) {
-    if (!host || !pref.topBottomSplit) return;
-    if (!gTPPaneTop || !gTPPaneBottom || gTPPaneHost != host || !gTPPaneTop.superview || !gTPPaneBottom.superview) TPCacheKeyboardPanesFromHost(host);
-    if (!gTPPaneTop || !gTPPaneBottom) return;
-    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
-    if (W < 1 || H < 1) return;
-    CGFloat ratio = gTPTopBottomRatio; if (ratio < 0.10) ratio = 0.10; if (ratio > 0.90) ratio = 0.90;
-    CGFloat g = 8.0, totalH = H - g, topH = floor(totalH * ratio);
-    if (topH < 60.0) topH = 60.0; if (totalH - topH < 60.0) topH = totalH - 60.0;
-    @try {
-        CGRect topT = [host convertRect:CGRectMake(0, 0, W, topH) toView:gTPPaneTop.superview];
-        CGRect botT = [host convertRect:CGRectMake(0, topH + g, W, totalH - topH) toView:gTPPaneBottom.superview];
-        gTPPaneTop.frame = topT; gTPPaneBottom.frame = botT;
-    } @catch (__unused NSException *e) {}
-}
-
 static void TPKeyboardApplyFullScreen(BOOL full) {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{ TPKeyboardApplyFullScreen(full); });
