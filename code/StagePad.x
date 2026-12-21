@@ -1274,6 +1274,29 @@ static void TPCacheKeyboardPanesFromHost(UIView *host) {
     gTPPaneTop = arr[0]; gTPPaneBottom = arr[arr.count - 1]; gTPPaneHost = host;
 }
 
+static BOOL TPViewContainsKeyboardHost(UIView *root) {
+    if (!root || root.hidden) return NO;
+    Class hostClass = NSClassFromString(@"_UIKeyboardLayerHostView");
+    if (!hostClass) return NO;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
+    NSUInteger budget = 1024;
+    while (queue.count && budget--) {
+        UIView *view = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if (view != root && !view.hidden && [view isKindOfClass:hostClass]) return YES;
+        if (view.hidden) continue;
+        for (UIView *child in view.subviews) [queue addObject:child];
+    }
+    return NO;
+}
+
+static NSInteger TPKeyboardOwningPane(void) {
+    BOOL topOwns = TPViewContainsKeyboardHost(gTPPaneTop);
+    BOOL bottomOwns = TPViewContainsKeyboardHost(gTPPaneBottom);
+    if (topOwns != bottomOwns) return topOwns ? 0 : 1;
+    return -1;
+}
+
 static CGRect gTPKeyboardSavedFocusedFrame = {0};
 static BOOL gTPKeyboardSavedFrameValid = NO;
 
@@ -1293,7 +1316,7 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
     @try {
         gTPPaneTop.hidden = NO;
         gTPPaneBottom.hidden = NO;
-        other.hidden = full;
+        other.hidden = full && gTPKeyboardOwnerConfirmed;
         focused.hidden = NO;
         if (full) {
             if (!gTPKeyboardSavedFrameValid) {
@@ -1313,7 +1336,7 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
         [focused.superview setNeedsLayout];
         [host setNeedsLayout];
     } @catch (__unused NSException *e) {}
-    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f hiddenOther=%d", full, (long)gTPKeyboardPane, gTPTopBottomRatio, other.hidden);
+    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f ownerConfirmed=%d hiddenOther=%d", full, (long)gTPKeyboardPane, gTPTopBottomRatio, gTPKeyboardOwnerConfirmed, other.hidden);
 }
 
 // R586 keyboard evidence: notifications are hints; SCREENServer is the
@@ -1328,6 +1351,9 @@ static BOOL gTPKeyboardPendingShow = NO;
 static BOOL gTPKeyboardTerminalShowSeen = NO;
 static BOOL gTPKeyboardTerminalHideSeen = NO;
 static CGFloat gTPKeyboardLastFrameVisibleHeight = 0.0;
+static BOOL gTPKeyboardOwnerConfirmed = NO;
+static CFTimeInterval gTPKeyboardLastVisibleEventAt = 0.0;
+static CFTimeInterval gTPKeyboardLastHideEventAt = 0.0;
 
 static BOOL TPKeyboardReadCGRect(id object, SEL selector, CGRect *outRect) {
     if (!object || ![object respondsToSelector:selector]) return NO;
@@ -1499,13 +1525,19 @@ static void TPKeyboardRestoreNow(void) {
     TPKeyboardApplyFullScreen(NO);
     StagePadLog(@"topBottom keyboard R586 confirmed-absent restore ratio=%.3f", gTPTopBottomRatio);
     gTPKeyboardPendingShow = NO; gTPKeyboardTerminalShowSeen = NO; gTPKeyboardTerminalHideSeen = NO;
-    gTPKeyboardShowSamples = 0; gTPKeyboardAbsentSamples = 0;
+    gTPKeyboardOwnerConfirmed = NO; gTPKeyboardShowSamples = 0; gTPKeyboardAbsentSamples = 0;
     TPKeyboardStopProbe();
 }
 
 static void TPKeyboardPromoteIfConfirmed(void) {
     if (gTPKeyboardFullScreen || !pref.topBottomSplit) return;
-    gTPKeyboardPane = gTPLastTouchedPane;
+    if (gTPPaneHost) TPCacheKeyboardPanesFromHost(gTPPaneHost);
+    NSInteger actualOwner = TPKeyboardOwningPane();
+    gTPKeyboardOwnerConfirmed = (actualOwner >= 0);
+    gTPKeyboardPane = gTPKeyboardOwnerConfirmed ? actualOwner : gTPLastTouchedPane;
+    StagePadLog(@"topBottom keyboard owner top=%d bottom=%d confirmed=%d selected=%ld touched=%ld",
+        TPViewContainsKeyboardHost(gTPPaneTop), TPViewContainsKeyboardHost(gTPPaneBottom), gTPKeyboardOwnerConfirmed,
+        (long)gTPKeyboardPane, (long)gTPLastTouchedPane);
     gTPRatioBeforeKeyboard = gTPTopBottomRatio;
     gTPKeyboardFullScreen = YES;
     gTPKeyboardAbsentSamples = 0;
@@ -1518,20 +1550,28 @@ static void TPKeyboardProbeTick(void) {
     CGFloat height = TPKeyboardWindowServerHeight();
     if (height >= 0) {
         if (height > 60) {
+            gTPKeyboardTerminalHideSeen = NO;
+            gTPKeyboardLastHideEventAt = 0.0;
             gTPKeyboardShowSamples = MIN((NSUInteger)2, gTPKeyboardShowSamples + 1);
             gTPKeyboardAbsentSamples = 0;
             if (gTPKeyboardPendingShow && gTPKeyboardShowSamples >= 2) TPKeyboardPromoteIfConfirmed();
         } else {
             gTPKeyboardShowSamples = 0;
             if (gTPKeyboardFullScreen) {
-                gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
-                if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
+                BOOL terminalHide = gTPKeyboardTerminalHideSeen && gTPKeyboardLastFrameVisibleHeight <= 1.0;
+                BOOL quietAfterHide = (CACurrentMediaTime() - gTPKeyboardLastHideEventAt) >= 0.75;
+                if (terminalHide && quietAfterHide) {
+                    gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
+                    if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
+                } else {
+                    gTPKeyboardAbsentSamples = 0;
+                }
             } else if (!gTPKeyboardPendingShow) {
                 TPKeyboardStopProbe();
             }
         }
         static int probeLog = 0;
-        if (probeLog < 30) { probeLog++; StagePadLog(@"topBottom keyboard R586 screenHeight=%.0f showSamples=%lu absentSamples=%lu full=%d", height, (unsigned long)gTPKeyboardShowSamples, (unsigned long)gTPKeyboardAbsentSamples, gTPKeyboardFullScreen); }
+        if (probeLog < 60) { probeLog++; StagePadLog(@"topBottom keyboard R586 screenHeight=%.0f showSamples=%lu absentSamples=%lu full=%d terminalHide=%d hideAge=%.2f", height, (unsigned long)gTPKeyboardShowSamples, (unsigned long)gTPKeyboardAbsentSamples, gTPKeyboardFullScreen, gTPKeyboardTerminalHideSeen, gTPKeyboardLastHideEventAt ? CACurrentMediaTime()-gTPKeyboardLastHideEventAt : -1.0); }
         return;
     }
     // R586 fallback when WindowServer is unreadable: use stable terminal frame evidence,
@@ -1540,7 +1580,8 @@ static void TPKeyboardProbeTick(void) {
         gTPKeyboardShowSamples = MIN((NSUInteger)2, gTPKeyboardShowSamples + 1);
         if (!gTPKeyboardFullScreen && gTPKeyboardShowSamples >= 2) TPKeyboardPromoteIfConfirmed();
     }
-    if (gTPKeyboardFullScreen && gTPKeyboardTerminalHideSeen && gTPKeyboardLastFrameVisibleHeight <= 1) {
+    if (gTPKeyboardFullScreen && gTPKeyboardTerminalHideSeen && gTPKeyboardLastFrameVisibleHeight <= 1 &&
+        (CACurrentMediaTime() - gTPKeyboardLastHideEventAt) >= 0.75) {
         gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
         if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
     }
@@ -1562,11 +1603,14 @@ static void TPKeyboardNotification(NSNotification *note) {
         gTPKeyboardTerminalShowSeen |= didShow || didChange;
         gTPKeyboardTerminalHideSeen = NO;
         gTPKeyboardLastFrameVisibleHeight = visibleHeight;
+        gTPKeyboardLastVisibleEventAt = CACurrentMediaTime();
+        gTPKeyboardLastHideEventAt = 0.0;
         gTPKeyboardAbsentSamples = 0;
         if (didShow || didChange) gTPKeyboardShowSamples = MAX((NSUInteger)1, gTPKeyboardShowSamples);
     } else if (didHide || (didChange && visibleHeight <= 1)) {
         gTPKeyboardTerminalHideSeen = YES;
         gTPKeyboardLastFrameVisibleHeight = visibleHeight;
+        gTPKeyboardLastHideEventAt = CACurrentMediaTime();
         gTPKeyboardPendingShow = NO;
         gTPKeyboardShowSamples = 0;
     } else if (willHide) {
