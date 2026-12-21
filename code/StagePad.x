@@ -1008,13 +1008,11 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     // Expanding the container once is not enough: the calculator will otherwise
     // immediately write the half-screen frame back over it.
     if (gTPKeyboardFullScreen) {
-        BOOL focusedRole = (gTPKeyboardPane == 0 && rolePrimary) || (gTPKeyboardPane == 1 && roleSide);
-        if (focusedRole) {
-            CGRect full = CGRectMake(0.0, 0.0, W, H);
-            static int keyboardFrameLog = 0;
-            if (keyboardFrameLog < 24) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard layout role=%ld pane=%ld -> %@", (long)role, (long)gTPKeyboardPane, NSStringFromCGRect(full)); }
-            return full;
-        }
+        // 两个窗一起铺满：台前调度把焦点窗压在别的窗上面，谁在前面就看见谁。
+        CGRect full = CGRectMake(0.0, 0.0, W, H);
+        static int keyboardFrameLog = 0;
+        if (keyboardFrameLog < 24) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard layout role=%ld -> %@", (long)role, NSStringFromCGRect(full)); }
+        return full;
     }
     // Learn the native Split View width ratio from the raw horizontal pane frames.
     if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
@@ -1434,6 +1432,102 @@ static void TPFitContainerContent(UIView *container) {
     } @catch (__unused NSException *e) {}
 }
 
+static NSMutableDictionary *gTPKeyboardSceneFrames = nil;   // bundleID -> NSValue(original frame)
+
+static id TPKeyboardSceneForBundle(NSString *bundleID) {
+    if (!bundleID.length) return nil;
+    Class mgrClass = NSClassFromString(@"FBSceneManager");
+    if (!mgrClass) return nil;
+    @try {
+        SEL sharedSel = NSSelectorFromString(@"sharedInstance");
+        if (![mgrClass respondsToSelector:sharedSel]) return nil;
+        id mgr = ((id (*)(id, SEL))objc_msgSend)((id)mgrClass, sharedSel);
+        if (!mgr) return nil;
+        SEL allSel = NSSelectorFromString(@"allScenes");
+        if (![mgr respondsToSelector:allSel]) return nil;
+        id all = ((id (*)(id, SEL))objc_msgSend)(mgr, allSel);
+        if ([all isKindOfClass:[NSDictionary class]]) all = [(NSDictionary *)all allValues];
+        if (![all conformsToProtocol:@protocol(NSFastEnumeration)]) return nil;
+        SEL procSel = NSSelectorFromString(@"clientProcess");
+        SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
+        for (id scene in all) {
+            if (![scene respondsToSelector:procSel]) continue;
+            id proc = ((id (*)(id, SEL))objc_msgSend)(scene, procSel);
+            if (!proc || ![proc respondsToSelector:bidSel]) continue;
+            id bid = ((id (*)(id, SEL))objc_msgSend)(proc, bidSel);
+            if ([bid isKindOfClass:[NSString class]] && [(NSString *)bid isEqualToString:bundleID]) return scene;
+        }
+    } @catch (__unused NSException *e) {}
+    return nil;
+}
+
+static BOOL TPKeyboardPushSceneFrame(NSString *bundleID, CGRect frame) {
+    id scene = TPKeyboardSceneForBundle(bundleID);
+    if (!scene) return NO;
+    @try {
+        SEL settingsSel = NSSelectorFromString(@"settings");
+        SEL updateSel = NSSelectorFromString(@"updateSettings:withTransitionContext:completion:");
+        if (![scene respondsToSelector:settingsSel] || ![scene respondsToSelector:updateSel]) return NO;
+        id settings = [((id (*)(id, SEL))objc_msgSend)(scene, settingsSel) mutableCopy];
+        if (!settings) return NO;
+        ((void (*)(id, SEL, CGRect))objc_msgSend)(settings, NSSelectorFromString(@"setFrame:"), frame);
+        ((void (*)(id, SEL, id, id, id))objc_msgSend)(scene, updateSel, settings, nil, nil);
+        return YES;
+    } @catch (__unused NSException *e) { return NO; }
+}
+
+static NSArray *TPKeyboardSplitBundleIDs(void) {
+    NSMutableArray *out = [NSMutableArray array];
+    id layout = gTPLastSplitLayout;
+    if (!layout) return out;
+    @try {
+        SEL itemSel = NSSelectorFromString(@"itemForLayoutRole:");
+        SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
+        for (NSInteger role = 1; role <= 2; role++) {
+            id item = ((id (*)(id, SEL, NSInteger))objc_msgSend)(layout, itemSel, role);
+            if (!item || ![item respondsToSelector:bidSel]) continue;
+            id bid = ((id (*)(id, SEL))objc_msgSend)(item, bidSel);
+            if ([bid isKindOfClass:[NSString class]] && [(NSString *)bid length]) [out addObject:bid];
+        }
+    } @catch (__unused NSException *e) {}
+    return out;
+}
+
+static void TPKeyboardApplySceneFrames(BOOL full) {
+    if (!gTPKeyboardSceneFrames) gTPKeyboardSceneFrames = [NSMutableDictionary dictionary];
+    CGRect screen = UIScreen.mainScreen.bounds;
+    CGRect target = CGRectMake(0.0, 0.0, screen.size.width, screen.size.height);
+    for (NSString *bid in TPKeyboardSplitBundleIDs()) {
+        id scene = TPKeyboardSceneForBundle(bid);
+        if (!scene) { StagePadLog(@"topBottom scene frame %@ scene=nil full=%d", bid, full); continue; }
+        SEL settingsSel = NSSelectorFromString(@"settings");
+        SEL frameSel = NSSelectorFromString(@"frame");
+        CGRect current = CGRectZero;
+        BOOL haveCurrent = NO;
+        @try {
+            id settings = [scene respondsToSelector:settingsSel] ? ((id (*)(id, SEL))objc_msgSend)(scene, settingsSel) : nil;
+            if (settings && [settings respondsToSelector:frameSel]) {
+                current = ((CGRect (*)(id, SEL))objc_msgSend)(settings, frameSel);
+                haveCurrent = current.size.width > 1.0 && current.size.height > 1.0;
+            }
+        } @catch (__unused NSException *e) {}
+        if (full) {
+            if (haveCurrent && !gTPKeyboardSceneFrames[bid]) gTPKeyboardSceneFrames[bid] = [NSValue valueWithCGRect:current];
+            if (!haveCurrent || !CGRectEqualToRect(current, target)) {
+                BOOL ok = TPKeyboardPushSceneFrame(bid, target);
+                StagePadLog(@"topBottom scene frame %@ push full ok=%d from=%@", bid, ok, NSStringFromCGRect(current));
+            }
+        } else {
+            NSValue *saved = gTPKeyboardSceneFrames[bid];
+            if (saved && haveCurrent && !CGRectEqualToRect(current, saved.CGRectValue)) {
+                BOOL ok = TPKeyboardPushSceneFrame(bid, saved.CGRectValue);
+                StagePadLog(@"topBottom scene frame %@ restore ok=%d to=%@", bid, ok, NSStringFromCGRect(saved.CGRectValue));
+            }
+            [gTPKeyboardSceneFrames removeObjectForKey:bid];
+        }
+    }
+}
+
 static CGRect gTPKeyboardSavedFocusedFrame = {0};
 static BOOL gTPKeyboardSavedFrameValid = NO;
 
@@ -1663,6 +1757,7 @@ static void TPKeyboardRestoreNow(void) {
     gTPKeyboardFullScreen = NO;
     if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
     TPKeyboardApplyFullScreen(NO);
+    TPKeyboardApplySceneFrames(NO);
     StagePadLog(@"topBottom keyboard R586 confirmed-absent restore ratio=%.3f", gTPTopBottomRatio);
     gTPKeyboardPendingShow = NO; gTPKeyboardTerminalShowSeen = NO; gTPKeyboardTerminalHideSeen = NO;
     gTPKeyboardOwnerConfirmed = NO; gTPKeyboardShowSamples = 0; gTPKeyboardAbsentSamples = 0;
@@ -1684,6 +1779,7 @@ static void TPKeyboardPromoteIfConfirmed(void) {
     gTPKeyboardFullScreen = YES;
     gTPKeyboardAbsentSamples = 0;
     TPKeyboardApplyFullScreen(YES);
+    TPKeyboardApplySceneFrames(YES);
     StagePadLog(@"topBottom keyboard R586 confirmed-visible pane=%ld ratio=%.3f", (long)gTPKeyboardPane, gTPTopBottomRatio);
 }
 
@@ -1692,6 +1788,7 @@ static void TPKeyboardProbeTick(void) {
     CGFloat height = TPKeyboardWindowServerHeight();
     if (height >= 0) {
         if (height > 60) {
+            if (gTPKeyboardFullScreen && gTPKeyboardSceneFrames.count) TPKeyboardApplySceneFrames(YES);
             gTPKeyboardTerminalHideSeen = NO;
             gTPKeyboardLastHideEventAt = 0.0;
             gTPKeyboardShowSamples = MIN((NSUInteger)2, gTPKeyboardShowSamples + 1);
