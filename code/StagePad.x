@@ -970,8 +970,8 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
         else gTPLastW2 = orig.size.width;
     }
     CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.20) ratio = 0.20;
-    if (ratio > 0.80) ratio = 0.80;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
     CGFloat g = 8.0;
     CGFloat topH = floor((H - g) * ratio);
     if (topH < 60.0) topH = 60.0;
@@ -1094,8 +1094,8 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
         if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
         if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
         CGFloat r = gTPDragStartRatio + tr.y / H;
-        if (r < 0.20) r = 0.20;
-        if (r > 0.80) r = 0.80;
+        if (r < 0.10) r = 0.10;
+        if (r > 0.90) r = 0.90;
         gTPTopBottomRatio = r;
         if (phase == 3 || phase == 4) {
             [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
@@ -1158,8 +1158,8 @@ static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
             if (H < 1.0) return NO;
             CGPoint pt = [touch locationInView:v];
             CGFloat ratio = gTPTopBottomRatio;
-            if (ratio < 0.20) ratio = 0.20;
-            if (ratio > 0.80) ratio = 0.80;
+            if (ratio < 0.10) ratio = 0.10;
+            if (ratio > 0.90) ratio = 0.90;
             CGFloat seam = (H - 8.0) * ratio + 4.0;
             if (fabs(pt.y - seam) <= 65.0) {
                 static int glog2 = 0;
@@ -1173,10 +1173,44 @@ static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
 %end
 %end
 
+typedef struct {
+    CGFloat topLeft;
+    CGFloat bottomLeft;
+    CGFloat bottomRight;
+    CGFloat topRight;
+} TPRectCornerRadii;
+
+static CGFloat TPTopBottomCornerRadius(void) {
+    CGFloat r = 39.0;
+    @try {
+        UIScreen *screen = [UIScreen mainScreen];
+        UITraitCollection *tc = screen.traitCollection;
+        CGFloat dc = tc.displayCornerRadius;
+        if (dc > 12.0) r = dc;
+    } @catch (__unused NSException *e) {}
+    return r;
+}
+
+%group TPTopBottomRoundedCornerContentHooks
+%hook SBFluidSwitcherItemContainer
+- (void)setContentCornerRadii:(TPRectCornerRadii)radii {
+    if (pref.topBottomSplit) {
+        CGFloat r = TPTopBottomCornerRadius();
+        radii.topLeft = r; radii.bottomLeft = r; radii.bottomRight = r; radii.topRight = r;
+    }
+    %orig(radii);
+}
+- (void)setMaskedCorners:(NSUInteger)mask {
+    if (pref.topBottomSplit) mask = 15;
+    %orig(mask);
+}
+%end
+%end
+
 %ctor {
     pref = [TPPrefsObserver new];
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
-    if (savedRatio >= 0.20 && savedRatio <= 0.80) gTPTopBottomRatio = savedRatio;
+    if (savedRatio >= 0.10 && savedRatio <= 0.90) gTPTopBottomRatio = savedRatio;
     %init;
     StagePadLog(@"ctor topBottomSplit=%d windMode=%ld cc=%d", pref.topBottomSplit, (long)pref.windowingMode, isControlCenterStageManagerEnabled());
 
@@ -1226,7 +1260,10 @@ static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
     if (objc_getClass("SBFluidSwitcherGestureManager")) {
         %init(TPTopBottomGestureReceiveHook);
     }
-    StagePadLog(@"topBottom native resize init ratio=%.3f gestureCls=%d", gTPTopBottomRatio, objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil);
+    if (objc_getClass("SBFluidSwitcherItemContainer")) {
+        %init(TPTopBottomRoundedCornerContentHooks);
+    }
+    StagePadLog(@"topBottom native resize init ratio=%.3f gestureCls=%d corners=1", gTPTopBottomRatio, objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil);
 
     // Unlock external display support for MDC versions
     void *sbFoundationHandle = dlopen("/System/Library/PrivateFrameworks/SpringBoardFoundation.framework/SpringBoardFoundation", RTLD_GLOBAL);
