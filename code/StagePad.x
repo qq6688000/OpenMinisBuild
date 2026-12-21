@@ -1407,6 +1407,54 @@ static BOOL TPViewContainsKeyboardHost(UIView *root) {
 }
 
 // SpringBoard 自己知道哪个 appLayout 拿到了键盘焦点，比自己猜靠谱。
+static id TPKeyboardSceneForPane(NSInteger pane);
+static NSString *TPMsgStr(id obj, NSString *selName);
+
+// 前台 app 才是拿到键盘的那个 —— 比“猜哪个窗”靠谱得多
+static NSString *TPFrontmostBundleID(void) {
+    @try {
+        id app = [UIApplication sharedApplication];
+        SEL sel = NSSelectorFromString(@"_accessibilityFrontMostApplication");
+        if ([app respondsToSelector:sel]) {
+            id front = ((id (*)(id, SEL))objc_msgSend)(app, sel);
+            if (front) {
+                NSString *bid = TPMsgStr(front, @"bundleIdentifier") ?: TPMsgStr(front, @"applicationBundleIdentifier");
+                if (bid.length) return bid;
+            }
+        }
+    } @catch (__unused NSException *e) {}
+    return nil;
+}
+
+static NSString *TPBundleIDForScene(id scene) {
+    if (!scene) return nil;
+    id proc = [scene respondsToSelector:NSSelectorFromString(@"clientProcess")]
+        ? ((id (*)(id, SEL))objc_msgSend)(scene, NSSelectorFromString(@"clientProcess")) : nil;
+    NSString *bid = TPMsgStr(proc, @"bundleIdentifier");
+    if (bid.length) return bid;
+    NSString *sid = TPMsgStr(scene, @"identifier");
+    if (!sid.length) return nil;
+    NSRange r = [sid rangeOfString:@"-default"];
+    if (r.location != NSNotFound) return [sid substringToIndex:r.location];
+    r = [sid rangeOfString:@":"];
+    if (r.location != NSNotFound) return [sid substringToIndex:r.location];
+    return sid;
+}
+
+static NSInteger TPKeyboardPaneForFrontmostApp(void) {
+    NSString *front = TPFrontmostBundleID();
+    if (!front.length) return -1;
+    for (NSInteger pane = 0; pane <= 1; pane++) {
+        NSString *bid = TPBundleIDForScene(TPKeyboardSceneForPane(pane));
+        if (bid.length && [bid isEqualToString:front]) {
+            StagePadLog(@"topBottom keyboard pane from front app=%ld bundle=%@", (long)pane, front);
+            return pane;
+        }
+    }
+    StagePadLog(@"topBottom keyboard front app %@ not found in panes", front);
+    return -1;
+}
+
 static NSInteger TPKeyboardResolvePane(void) {
     // 用户刚点过的窗最可信：键盘就是由那次点击带出来的。
     if (gTPLastTouchedAt > 0.0 && (CACurrentMediaTime() - gTPLastTouchedAt) <= 45.0) {
@@ -1828,6 +1876,7 @@ static void TPKeyboardPromoteIfConfirmed(void) {
     NSInteger actualOwner = TPKeyboardOwningPane();
     gTPKeyboardOwnerConfirmed = (actualOwner >= 0);
     NSInteger selected = actualOwner;
+    if (selected < 0) selected = TPKeyboardPaneForFrontmostApp();
     if (selected < 0) selected = TPKeyboardResolvePane();
     gTPKeyboardPane = selected;
     StagePadLog(@"topBottom keyboard owner top=%d bottom=%d confirmed=%d focusedRole=%ld selected=%ld touched=%ld",
