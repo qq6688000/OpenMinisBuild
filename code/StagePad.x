@@ -586,6 +586,36 @@ static uint16_t forcePadIdiom = 0;
 }
 %end
 
+// 台前调度里“···”菜单的“添加另一个窗口/分屏”项，真正的闸门在这两个能力判定上。
+@interface SBApplication (StagePadDualMenu)
+- (BOOL)supportsMultiWindowLayoutsForSwitcherWindowManagementStyle:(long long)style displayIdentity:(id)identity;
+@end
+@interface SBWindowScene (StagePadDualMenu)
+- (BOOL)supportsMultitasking;
+@end
+
+%hook SBApplication
+- (BOOL)supportsMultiWindowLayoutsForSwitcherWindowManagementStyle:(long long)style displayIdentity:(id)identity {
+    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) {
+        static int mwlLog = 0;
+        if (mwlLog < 12) { mwlLog++; StagePadLog(@"topBottom dualmenu app multiwindow style=%lld -> YES", (long long)style); }
+        return YES;
+    }
+    return %orig;
+}
+%end
+
+%hook SBWindowScene
+- (BOOL)supportsMultitasking {
+    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) {
+        static int mtLog = 0;
+        if (mtLog < 12) { mtLog++; StagePadLog(@"topBottom dualmenu windowScene supportsMultitasking -> YES"); }
+        return YES;
+    }
+    return %orig;
+}
+%end
+
 %hook SBFluidSwitcherViewController
 - (BOOL)isSplitViewSupported {
     if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) {
