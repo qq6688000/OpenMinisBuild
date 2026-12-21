@@ -1082,13 +1082,13 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
         else gTPLastW2 = orig.size.width;
     }
     CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.10) ratio = 0.10;
-    if (ratio > 0.90) ratio = 0.90;
+    if (ratio < 0.05) ratio = 0.05;
+    if (ratio > 0.95) ratio = 0.95;
     CGFloat g = 8.0;
     CGFloat topH = floor((H - g) * ratio);
-    if (topH < 60.0) topH = 60.0;
+    if (topH < 40.0) topH = 40.0;
     CGFloat outH = rolePrimary ? topH : (H - g - topH);
-    if (outH < 60.0) return CGRectZero;
+    if (outH < 40.0) return CGRectZero;
     CGFloat y = rolePrimary ? 0.0 : (topH + g);
     CGRect out = CGRectMake(0.0, y, W, outH);
     gTPTopBottomActiveUntil = CACurrentMediaTime() + 2.0;
@@ -1239,8 +1239,8 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
         if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
         if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
         CGFloat r = gTPDragStartRatio + tr.y / H;
-        if (r < 0.10) r = 0.10;
-        if (r > 0.90) r = 0.90;
+        if (r < 0.05) r = 0.05;
+        if (r > 0.95) r = 0.95;
         gTPTopBottomRatio = r;
         if (phase == 3 || phase == 4) {
             [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
@@ -1304,8 +1304,8 @@ static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
             if (H < 1.0) return NO;
             CGPoint pt = [touch locationInView:v];
             CGFloat ratio = gTPTopBottomRatio;
-            if (ratio < 0.10) ratio = 0.10;
-            if (ratio > 0.90) ratio = 0.90;
+            if (ratio < 0.05) ratio = 0.05;
+            if (ratio > 0.95) ratio = 0.95;
             CGFloat seam = (H - 8.0) * ratio + 4.0;
             if (fabs(pt.y - seam) <= 65.0) {
                 static int glog2 = 0;
@@ -1936,7 +1936,7 @@ static void TPKeyboardStopProbe(void) {
 static void TPKeyboardRestoreNow(void) {
     if (!gTPKeyboardFullScreen) return;
     gTPKeyboardFullScreen = NO;
-    if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
+    if (gTPRatioBeforeKeyboard >= 0.05 && gTPRatioBeforeKeyboard <= 0.95) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
     TPKeyboardApplyFullScreen(NO);
     TPKeyboardApplySceneFrames(NO);
     StagePadLog(@"topBottom keyboard R586 confirmed-absent restore ratio=%.3f", gTPTopBottomRatio);
@@ -2123,7 +2123,7 @@ static void TPAttachKeyboardHost(id vc) {
 %ctor {
     pref = [TPPrefsObserver new];
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
-    if (savedRatio >= 0.10 && savedRatio <= 0.90) gTPTopBottomRatio = savedRatio;
+    if (savedRatio >= 0.05 && savedRatio <= 0.95) gTPTopBottomRatio = savedRatio;
     %init;
     StagePadLog(@"ctor topBottomSplit=%d dualMenu=%d windMode=%ld resolved=%ld cc=%d", pref.topBottomSplit, pref.snapTopBottomInStageManager, (long)pref.windowingMode, (long)windowingMode(), isControlCenterStageManagerEnabled());
 
