@@ -963,10 +963,29 @@ static CFTimeInterval gTPKeyboardLastHideEventAt = 0.0;
 static NSInteger gTPKeyboardPane = 0;          // 0 = top pane, 1 = bottom pane
 static CGFloat gTPRatioBeforeKeyboard = 0.5;
 static NSInteger gTPLastTouchedPane = 0;
+static NSInteger gTPFocusedRole = 0;   // 1 = 上窗（role 1），2 = 下窗（role 2），0 = 未知
 static __weak UIView *gTPPaneTop = nil;
 static __weak UIView *gTPPaneBottom = nil;
 static __weak UIView *gTPPaneHost = nil;
 static __weak id gTPKeyboardSwitcherVC = nil;
+
+static void TPNoteLayoutFocus(id layout) {
+    if (!layout) return;
+    @try {
+        SEL zSel = NSSelectorFromString(@"zOrderedItems");
+        SEL rSel = NSSelectorFromString(@"layoutRoleForItem:");
+        if (![layout respondsToSelector:zSel] || ![layout respondsToSelector:rSel]) return;
+        id items = ((id (*)(id, SEL))objc_msgSend)(layout, zSel);
+        if (![items isKindOfClass:[NSArray class]] || [(NSArray *)items count] == 0) return;
+        id first = [(NSArray *)items firstObject];
+        if (!first) return;
+        NSInteger role = ((NSInteger (*)(id, SEL, id))objc_msgSend)(layout, rSel, first);
+        if (role == 1 || role == 2) {
+            if (role != gTPFocusedRole) StagePadLog(@"topBottom focus role %ld -> %ld", (long)gTPFocusedRole, (long)role);
+            gTPFocusedRole = role;
+        }
+    } @catch (__unused NSException *e) {}
+}
 
 static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag, CGRect orig) {
     if (!pref.topBottomSplit) return CGRectZero;
@@ -1016,6 +1035,7 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerOrientation:(NSInteger)orientation windowScene:(id)windowScene {
     CGRect r = %orig;
     if (!TPIsSplitLayout(appLayout)) return r;
+    TPNoteLayoutFocus(appLayout);
     @try {
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "calc", r);
         if (!CGRectIsEmpty(t)) r = t;
@@ -1025,6 +1045,7 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerBounds:(CGRect)containerBounds containerOrientation:(NSInteger)orientation chamoisLayoutAttributes:(id)attrs floatingDockHeight:(CGFloat)dockHeight screenScale:(CGFloat)screenScale isChamoisWindowingUIEnabled:(BOOL)chamois prefersStripHidden:(BOOL)strip prefersDockHidden:(BOOL)dockHidden {
     CGRect r = %orig;
     if (!TPIsSplitLayout(appLayout)) return r;
+    TPNoteLayoutFocus(appLayout);
     @try {
         CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2", r);
         if (!CGRectIsEmpty(t)) r = t;
@@ -1101,6 +1122,7 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
 - (CGRect)frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
     CGRect r = %orig;
     if (!TPIsSplitLayout(layout)) return r;
+    TPNoteLayoutFocus(layout);
     @try {
         CGRect t = TPTopBottomHalfFrame(role, CGRectZero, "sc", r);
         if (!CGRectIsEmpty(t)) r = t;
@@ -1176,6 +1198,7 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)layout withBounds:(CGRect)bounds {
     CGRect r = %orig;
     if (!pref.topBottomSplit) return r;
+    TPNoteLayoutFocus(layout);
     @try {
         CGRect t = TPTopBottomHalfFrame(role, bounds, "gesture", r);
         if (!CGRectIsEmpty(t)) r = t;
@@ -1564,10 +1587,12 @@ static void TPKeyboardPromoteIfConfirmed(void) {
     if (gTPPaneHost) TPCacheKeyboardPanesFromHost(gTPPaneHost);
     NSInteger actualOwner = TPKeyboardOwningPane();
     gTPKeyboardOwnerConfirmed = (actualOwner >= 0);
-    gTPKeyboardPane = gTPKeyboardOwnerConfirmed ? actualOwner : gTPLastTouchedPane;
-    StagePadLog(@"topBottom keyboard owner top=%d bottom=%d confirmed=%d selected=%ld touched=%ld",
+    NSInteger selected = actualOwner;
+    if (selected < 0) selected = (gTPFocusedRole == 2) ? 1 : ((gTPFocusedRole == 1) ? 0 : gTPLastTouchedPane);
+    gTPKeyboardPane = selected;
+    StagePadLog(@"topBottom keyboard owner top=%d bottom=%d confirmed=%d focusedRole=%ld selected=%ld touched=%ld",
         TPViewContainsKeyboardHost(gTPPaneTop), TPViewContainsKeyboardHost(gTPPaneBottom), gTPKeyboardOwnerConfirmed,
-        (long)gTPKeyboardPane, (long)gTPLastTouchedPane);
+        (long)gTPFocusedRole, (long)gTPKeyboardPane, (long)gTPLastTouchedPane);
     gTPRatioBeforeKeyboard = gTPTopBottomRatio;
     gTPKeyboardFullScreen = YES;
     gTPKeyboardAbsentSamples = 0;
@@ -1689,8 +1714,11 @@ static void TPTopBottomLayoutProbe(UIView *host) {
         TPCacheKeyboardPanesFromHost(host);
         CGRect top = (gTPPaneTop && gTPPaneTop.superview) ? [host convertRect:gTPPaneTop.frame fromView:gTPPaneTop.superview] : CGRectZero;
         CGRect bottom = (gTPPaneBottom && gTPPaneBottom.superview) ? [host convertRect:gTPPaneBottom.frame fromView:gTPPaneBottom.superview] : CGRectZero;
-        StagePadLog(@"topBottom keyboard probe host=%@ top=%@ bottom=%@ pane=%ld",
-            NSStringFromCGRect(host.bounds), NSStringFromCGRect(top), NSStringFromCGRect(bottom), (long)gTPKeyboardPane);
+        NSInteger topIndex = (gTPPaneTop && gTPPaneTop.superview) ? (NSInteger)[gTPPaneTop.superview.subviews indexOfObject:gTPPaneTop] : -1;
+        NSInteger bottomIndex = (gTPPaneBottom && gTPPaneBottom.superview) ? (NSInteger)[gTPPaneBottom.superview.subviews indexOfObject:gTPPaneBottom] : -1;
+        StagePadLog(@"topBottom keyboard probe host=%@ top=%@ bottom=%@ pane=%ld zTop=%ld zBottom=%ld role=%ld",
+            NSStringFromCGRect(host.bounds), NSStringFromCGRect(top), NSStringFromCGRect(bottom), (long)gTPKeyboardPane,
+            (long)topIndex, (long)bottomIndex, (long)gTPFocusedRole);
     } @catch (__unused NSException *e) {}
 }
 
