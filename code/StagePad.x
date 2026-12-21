@@ -1548,31 +1548,8 @@ static BOOL TPKeyboardPushFrameToScene(id scene, CGRect frame) {
     } @catch (__unused NSException *e) { return NO; }
 }
 
-static BOOL TPKeyboardPushSceneFrame(NSString *bundleID, CGRect frame) {
-    id scene = TPKeyboardSceneForBundle(bundleID);
-    if (!scene) return NO;
-    @try {
-        SEL settingsSel = NSSelectorFromString(@"settings");
-        SEL updateSel = NSSelectorFromString(@"updateSettings:withTransitionContext:completion:");
-        if (![scene respondsToSelector:settingsSel] || ![scene respondsToSelector:updateSel]) return NO;
-        id settings = [((id (*)(id, SEL))objc_msgSend)(scene, settingsSel) mutableCopy];
-        if (!settings) return NO;
-        ((void (*)(id, SEL, CGRect))objc_msgSend)(settings, NSSelectorFromString(@"setFrame:"), frame);
-        ((void (*)(id, SEL, id, id, id))objc_msgSend)(scene, updateSel, settings, nil, nil);
-        return YES;
-    } @catch (__unused NSException *e) { return NO; }
-}
 
-static NSArray *TPKeyboardSplitBundleIDs(void) {
-    NSMutableArray *out = [NSMutableArray array];
-    if (gTPRoleBundleID1.length) [out addObject:gTPRoleBundleID1];
-    if (gTPRoleBundleID2.length && ![gTPRoleBundleID2 isEqualToString:gTPRoleBundleID1]) [out addObject:gTPRoleBundleID2];
-    return out;
-}
 
-static NSString *TPKeyboardBundleIDForPane(NSInteger pane) {
-    return (pane == 0) ? gTPRoleBundleID1 : gTPRoleBundleID2;
-}
 
 static id TPKeyboardSceneForPane(NSInteger pane) {
     UIView *v = (pane == 0) ? gTPPaneTop : gTPPaneBottom;
