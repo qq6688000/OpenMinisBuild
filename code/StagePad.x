@@ -23,6 +23,7 @@
 #endif
 
 static TPPrefsObserver* pref;
+static void StagePadLog(NSString *fmt, ...);
 
 typedef NS_ENUM(NSInteger, TPWindowingMode) {
     TPWindowingModeOff = 0,
@@ -593,7 +594,7 @@ static uint16_t forcePadIdiom = 0;
 - (BOOL)isSplitViewSupported {
     if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) {
         static int splitMenuSupportLog = 0;
-        if (splitMenuSupportLog < 12) { splitMenuSupportLog++; StagePadLog(@"topBottom ellipsis split-view supported=YES style=%lu", (unsigned long)((id (*)(id, SEL))objc_msgSend)([self switcherController], NSSelectorFromString(@"windowManagementStyle"))); }
+        if (splitMenuSupportLog < 12) { splitMenuSupportLog++; StagePadLog(@"topBottom ellipsis split-view supported=YES mode=%ld", (long)windowingMode()); }
         return YES;
     }
     return %orig;
