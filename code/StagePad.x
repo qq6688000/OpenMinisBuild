@@ -41,10 +41,6 @@ typedef struct {
     double trailingAlpha;
 } TPSwitcherGradientWallpaperAttributes;
 
-static BOOL isSnapInStageManagerMode(void) {
-    return pref.topBottomSplit && pref.snapTopBottomInStageManager;
-}
-
 static TPWindowingMode windowingMode() {
     if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) {
         return TPWindowingModeSplitView;
