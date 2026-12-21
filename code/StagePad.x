@@ -1418,7 +1418,9 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
     @try {
         gTPPaneTop.hidden = NO;
         gTPPaneBottom.hidden = NO;
-        other.hidden = full;
+        // 绝不能隐藏另一窗：台前调度会把被隐藏的窗口挪到屏幕外（日志里 x=-478），
+        // 键盘收起后它不会自己回来，用户看到的就是一块黑屏。只靠层级压住它。
+        other.hidden = NO;
         focused.hidden = NO;
         if (full) {
             if (!gTPKeyboardSavedFrameValid) {
@@ -1426,6 +1428,7 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
                 gTPKeyboardSavedFrameValid = YES;
             }
             focused.frame = [host convertRect:host.bounds toView:focused.superview];
+            [focused.superview bringSubviewToFront:focused];
             [focused setNeedsLayout];
         } else {
             if (gTPKeyboardSavedFrameValid) {
@@ -1438,7 +1441,9 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
         [focused.superview setNeedsLayout];
         [host setNeedsLayout];
     } @catch (__unused NSException *e) {}
-    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f ownerConfirmed=%d hiddenOther=%d", full, (long)gTPKeyboardPane, gTPTopBottomRatio, gTPKeyboardOwnerConfirmed, other.hidden);
+    NSInteger focusedZ = (focused.superview) ? (NSInteger)[focused.superview.subviews indexOfObject:focused] : -1;
+    NSInteger otherZ = (other.superview) ? (NSInteger)[other.superview.subviews indexOfObject:other] : -1;
+    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f hiddenOther=%d zFocused=%ld zOther=%ld", full, (long)gTPKeyboardPane, gTPTopBottomRatio, other.hidden, (long)focusedZ, (long)otherZ);
 }
 
 // R586 keyboard evidence: notifications are hints; SCREENServer is the
