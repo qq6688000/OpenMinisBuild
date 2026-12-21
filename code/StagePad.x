@@ -1172,9 +1172,20 @@ static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
     if (!pref.topBottomSplit) return NO;
     @try {
         if (TPIsSceneResizeRecognizer(self, recognizer)) {
-            static int glog2 = 0;
-            if (glog2 < 12) { glog2++; StagePadLog(@"topBottom sceneResize receiveTouch forced (orig=0) -> YES"); }
-            return YES;
+            UIView *v = recognizer.view;
+            if (!v) return NO;
+            CGFloat H = v.bounds.size.height;
+            if (H < 1.0) return NO;
+            CGPoint pt = [touch locationInView:v];
+            CGFloat g = 8.0, ratio = gTPTopBottomRatio;
+            if (ratio < 0.20) ratio = 0.20;
+            if (ratio > 0.80) ratio = 0.80;
+            CGFloat seam = (H - g) * ratio + g * 0.5;
+            if (fabs(pt.y - seam) <= 70.0) {
+                static int glog2 = 0;
+                if (glog2 < 12) { glog2++; StagePadLog(@"topBottom sceneResize receiveTouch forced at y=%.1f seam=%.1f H=%.1f", pt.y, seam, H); }
+                return YES;
+            }
         }
     } @catch (__unused NSException *e) {}
     return NO;
