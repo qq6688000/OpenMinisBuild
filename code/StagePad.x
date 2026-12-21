@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <dispatch/dispatch.h>
 #include <stdarg.h>
+#include <string.h>
 
 // #define DEBUG_LOG_IDIOM
 #ifdef DEBUG_LOG_IDIOM
@@ -1292,59 +1293,229 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
             }
             focused.frame = [host convertRect:host.bounds toView:focused.superview];
             [focused setNeedsLayout];
-            [focused layoutIfNeeded];
         } else {
             if (gTPKeyboardSavedFrameValid) {
                 focused.frame = gTPKeyboardSavedFocusedFrame;
             }
             gTPKeyboardSavedFrameValid = NO;
             [focused setNeedsLayout];
-            [focused layoutIfNeeded];
         }
         [focused setNeedsLayout];
-        [focused layoutIfNeeded];
     } @catch (__unused NSException *e) {}
     StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f", full, (long)gTPKeyboardPane, gTPTopBottomRatio);
 }
 
-static NSUInteger gTPKeyboardHideSerial = 0;
+// R586 keyboard evidence: notifications are hints; SCREENServer is the
+// source of truth. Never promote on WillShow alone or restore on WillHide alone.
+typedef void *(*TPKeyboardScreenServerPortFunction)(void);
+static id gTPKeyboardScreenServer = nil;
+static BOOL gTPKeyboardScreenServerResolved = NO;
+static NSTimer *gTPKeyboardProbeTimer = nil;
+static NSUInteger gTPKeyboardShowSamples = 0;
+static NSUInteger gTPKeyboardAbsentSamples = 0;
+static BOOL gTPKeyboardPendingShow = NO;
+static BOOL gTPKeyboardTerminalShowSeen = NO;
+static BOOL gTPKeyboardTerminalHideSeen = NO;
+static CGFloat gTPKeyboardLastFrameVisibleHeight = 0.0;
+
+static BOOL TPKeyboardReadCGRect(id object, SEL selector, CGRect *outRect) {
+    if (!object || ![object respondsToSelector:selector]) return NO;
+    NSMethodSignature *sig = [object methodSignatureForSelector:selector];
+    if (!sig || sig.numberOfArguments != 2) return NO;
+    const char *type = sig.methodReturnType;
+    while (*type && strchr("rnNoORV", *type)) type++;
+    NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+    inv.target = object; inv.selector = selector; [inv invoke];
+    if (strcmp(type, @encode(CGRect)) == 0 && sig.methodReturnLength == sizeof(CGRect)) {
+        [inv getReturnValue:outRect];
+    } else if (*type == '@' && sig.methodReturnLength == sizeof(id)) {
+        __unsafe_unretained id value = nil; [inv getReturnValue:&value];
+        if (![value isKindOfClass:NSValue.class] || strcmp([value objCType], @encode(CGRect)) != 0) return NO;
+        *outRect = [value CGRectValue];
+    } else return NO;
+    return isfinite(outRect->origin.x) && isfinite(outRect->origin.y) && isfinite(outRect->size.width) && isfinite(outRect->size.height);
+}
+
+static BOOL TPKeyboardReadNumber(id object, SEL selector, CGFloat *outValue) {
+    if (!object || ![object respondsToSelector:selector]) return NO;
+    NSMethodSignature *sig = [object methodSignatureForSelector:selector];
+    if (!sig || sig.numberOfArguments != 2 || sig.methodReturnLength > sizeof(double)) return NO;
+    const char *type = sig.methodReturnType;
+    while (*type && strchr("rnNoORV", *type)) type++;
+    union { signed char c; unsigned char C; short s; unsigned short S; int i; unsigned int I; long l; unsigned long L; long long q; unsigned long long Q; float f; double d; BOOL B; } val = {0};
+    if (!*type || !strchr("cCsSiIlLqQfdB", *type)) return NO;
+    NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+    inv.target = object; inv.selector = selector; [inv invoke]; [inv getReturnValue:&val];
+    switch (*type) {
+        case 'c': *outValue = val.c; break; case 'C': *outValue = val.C; break;
+        case 's': *outValue = val.s; break; case 'S': *outValue = val.S; break;
+        case 'i': *outValue = val.i; break; case 'I': *outValue = val.I; break;
+        case 'l': *outValue = val.l; break; case 'L': *outValue = val.L; break;
+        case 'q': *outValue = val.q; break; case 'Q': *outValue = val.Q; break;
+        case 'f': *outValue = val.f; break; case 'd': *outValue = val.d; break;
+        case 'B': *outValue = val.B; break; default: return NO;
+    }
+    return isfinite(*outValue);
+}
+
+static CGFloat TPKeyboardWindowServerHeight(void) {
+    if (!gTPKeyboardScreenServerResolved) {
+        gTPKeyboardScreenServerResolved = YES;
+        @try {
+            void *symbol = dlsym(RTLD_DEFAULT, "SCREENServerPort");
+            if (!symbol) symbol = dlsym(RTLD_DEFAULT, "_SCREENServerPort");
+            Class cls = NSClassFromString(@"SCREENServer");
+            if (symbol && cls) {
+                TPKeyboardScreenServerPortFunction portFn = (TPKeyboardScreenServerPortFunction)symbol;
+                void *port = portFn();
+                SEL initSel = NSSelectorFromString(@"initWithPort:");
+                if (port && [cls instancesRespondToSelector:initSel]) {
+                    NSMethodSignature *sig = [cls instanceMethodSignatureForSelector:initSel];
+                    NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+                    id target = [cls alloc];
+                    inv.target = target; inv.selector = initSel; [inv setArgument:&port atIndex:2]; [inv invoke];
+                    __unsafe_unretained id result = nil; [inv getReturnValue:&result];
+                    if (result) gTPKeyboardScreenServer = result;
+                }
+            }
+        } @catch (__unused NSException *e) { gTPKeyboardScreenServer = nil; }
+        StagePadLog(@"topBottom keyboard ScreenServer probe=%d", gTPKeyboardScreenServer != nil);
+    }
+    id server = gTPKeyboardScreenServer;
+    SEL allSel = NSSelectorFromString(@"allWindows");
+    if (!server || ![server respondsToSelector:allSel]) return -1.0;
+    NSArray *windows = nil;
+    @try { windows = ((id (*)(id, SEL))objc_msgSend)(server, allSel); }
+    @catch (__unused NSException *e) { return -1.0; }
+    if (![windows isKindOfClass:NSArray.class]) return -1.0;
+    CGFloat maxHeight = 0, screenH = UIScreen.mainScreen.bounds.size.height;
+    SEL boundsSel = NSSelectorFromString(@"bounds");
+    SEL layerSel = NSSelectorFromString(@"layer");
+    SEL ownerSel = NSSelectorFromString(@"windowOwnerName");
+    NSUInteger readable = 0, unreadable = 0;
+    @try {
+        for (id window in windows) {
+            CGRect b = CGRectZero;
+            if (!TPKeyboardReadCGRect(window, boundsSel, &b)) { unreadable++; continue; }
+            readable++;
+            CGFloat w = CGRectGetWidth(b), h = CGRectGetHeight(b);
+            if (w < 200 || h < 60 || h > screenH * 0.60) continue;
+            CGFloat layer = 0;
+            if (!TPKeyboardReadNumber(window, layerSel, &layer)) { unreadable++; continue; }
+            BOOL keyboardOwner = NO;
+            if ([window respondsToSelector:ownerSel]) {
+                id owner = ((id (*)(id, SEL))objc_msgSend)(window, ownerSel);
+                if ([owner isKindOfClass:NSString.class]) keyboardOwner = [(NSString *)owner rangeOfString:@"Keyboard" options:NSCaseInsensitiveSearch].location != NSNotFound;
+            }
+            if ((keyboardOwner && layer >= 100) || (layer >= 2000 && h >= 150)) maxHeight = MAX(maxHeight, h);
+        }
+    } @catch (__unused NSException *e) { return -1.0; }
+    if (maxHeight <= 0 && windows.count > 0 && (readable == 0 || unreadable > 0)) return -1.0;
+    return maxHeight;
+}
+
+static CGFloat TPKeyboardVisibleFrameHeight(CGRect frame) {
+    if (!isfinite(frame.origin.x) || !isfinite(frame.origin.y) || !isfinite(frame.size.width) || !isfinite(frame.size.height) || frame.size.width <= 0 || frame.size.height <= 0) return 0;
+    CGRect visible = CGRectIntersection(frame, UIScreen.mainScreen.bounds);
+    return CGRectIsNull(visible) ? 0 : CGRectGetHeight(visible);
+}
+
+static void TPKeyboardProbeTick(void);
+static void TPKeyboardEnsureProbe(void) {
+    if (gTPKeyboardProbeTimer) return;
+    gTPKeyboardProbeTimer = [NSTimer timerWithTimeInterval:0.25 repeats:YES block:^(__unused NSTimer *timer) { TPKeyboardProbeTick(); }];
+    [[NSRunLoop mainRunLoop] addTimer:gTPKeyboardProbeTimer forMode:NSRunLoopCommonModes];
+}
+static void TPKeyboardStopProbe(void) {
+    [gTPKeyboardProbeTimer invalidate]; gTPKeyboardProbeTimer = nil;
+}
 
 static void TPKeyboardRestoreNow(void) {
     if (!gTPKeyboardFullScreen) return;
     gTPKeyboardFullScreen = NO;
     if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
     TPKeyboardApplyFullScreen(NO);
+    StagePadLog(@"topBottom keyboard R586 confirmed-absent restore ratio=%.3f", gTPTopBottomRatio);
+    gTPKeyboardPendingShow = NO; gTPKeyboardTerminalShowSeen = NO; gTPKeyboardTerminalHideSeen = NO;
+    gTPKeyboardShowSamples = 0; gTPKeyboardAbsentSamples = 0;
+    TPKeyboardStopProbe();
+}
+
+static void TPKeyboardPromoteIfConfirmed(void) {
+    if (gTPKeyboardFullScreen || !pref.topBottomSplit) return;
+    gTPKeyboardPane = gTPLastTouchedPane;
+    gTPRatioBeforeKeyboard = gTPTopBottomRatio;
+    gTPKeyboardFullScreen = YES;
+    gTPKeyboardAbsentSamples = 0;
+    TPKeyboardApplyFullScreen(YES);
+    StagePadLog(@"topBottom keyboard R586 confirmed-visible pane=%ld ratio=%.3f", (long)gTPKeyboardPane, gTPTopBottomRatio);
+}
+
+static void TPKeyboardProbeTick(void) {
+    if (!pref.topBottomSplit) { TPKeyboardStopProbe(); return; }
+    CGFloat height = TPKeyboardWindowServerHeight();
+    if (height >= 0) {
+        if (height > 60) {
+            gTPKeyboardShowSamples = MIN((NSUInteger)2, gTPKeyboardShowSamples + 1);
+            gTPKeyboardAbsentSamples = 0;
+            if (gTPKeyboardPendingShow && gTPKeyboardShowSamples >= 2) TPKeyboardPromoteIfConfirmed();
+        } else {
+            gTPKeyboardShowSamples = 0;
+            if (gTPKeyboardFullScreen) {
+                gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
+                if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
+            } else if (!gTPKeyboardPendingShow) {
+                TPKeyboardStopProbe();
+            }
+        }
+        static int probeLog = 0;
+        if (probeLog < 30) { probeLog++; StagePadLog(@"topBottom keyboard R586 screenHeight=%.0f showSamples=%lu absentSamples=%lu full=%d", height, (unsigned long)gTPKeyboardShowSamples, (unsigned long)gTPKeyboardAbsentSamples, gTPKeyboardFullScreen); }
+        return;
+    }
+    // R586 fallback when WindowServer is unreadable: use stable terminal frame evidence,
+    // never a WillHide or WillShow notification by itself.
+    if (gTPKeyboardPendingShow && gTPKeyboardTerminalShowSeen && gTPKeyboardLastFrameVisibleHeight > 40) {
+        gTPKeyboardShowSamples = MIN((NSUInteger)2, gTPKeyboardShowSamples + 1);
+        if (!gTPKeyboardFullScreen && gTPKeyboardShowSamples >= 2) TPKeyboardPromoteIfConfirmed();
+    }
+    if (gTPKeyboardFullScreen && gTPKeyboardTerminalHideSeen && gTPKeyboardLastFrameVisibleHeight <= 1) {
+        gTPKeyboardAbsentSamples = MIN((NSUInteger)3, gTPKeyboardAbsentSamples + 1);
+        if (gTPKeyboardAbsentSamples >= 3) TPKeyboardRestoreNow();
+    }
 }
 
 static void TPKeyboardNotification(NSNotification *note) {
     if (!pref.topBottomSplit) return;
     NSString *name = note.name;
-    CGRect kf = CGRectZero; NSValue *v = note.userInfo[UIKeyboardFrameEndUserInfoKey];
-    if ([v isKindOfClass:NSValue.class]) kf = v.CGRectValue;
-    BOOL isHide = [name isEqualToString:UIKeyboardWillHideNotification] || [name isEqualToString:UIKeyboardDidHideNotification];
-    BOOL isShow = [name isEqualToString:UIKeyboardWillShowNotification] || [name isEqualToString:UIKeyboardDidShowNotification] || [name isEqualToString:UIKeyboardWillChangeFrameNotification];
-    // Ignore tiny accessory/candidate bars and empty frames; real keyboards are >120pt.
-    BOOL visible = kf.size.height > 120.0;
+    CGRect frame = CGRectZero; NSValue *v = note.userInfo[UIKeyboardFrameEndUserInfoKey];
+    if ([v isKindOfClass:NSValue.class]) frame = v.CGRectValue;
+    CGFloat visibleHeight = TPKeyboardVisibleFrameHeight(frame);
+    BOOL willHide = [name isEqualToString:UIKeyboardWillHideNotification];
+    BOOL didHide = [name isEqualToString:UIKeyboardDidHideNotification];
+    BOOL didShow = [name isEqualToString:UIKeyboardDidShowNotification];
+    BOOL didChange = [name isEqualToString:UIKeyboardDidChangeFrameNotification];
+    BOOL showEvent = [name isEqualToString:UIKeyboardWillShowNotification] || [name isEqualToString:UIKeyboardWillChangeFrameNotification] || didShow || didChange;
+    if (showEvent && visibleHeight > 40 && !willHide && !didHide) {
+        gTPKeyboardPendingShow = YES;
+        gTPKeyboardTerminalShowSeen |= didShow || didChange;
+        gTPKeyboardTerminalHideSeen = NO;
+        gTPKeyboardLastFrameVisibleHeight = visibleHeight;
+        gTPKeyboardAbsentSamples = 0;
+        if (didShow || didChange) gTPKeyboardShowSamples = MAX((NSUInteger)1, gTPKeyboardShowSamples);
+    } else if (didHide || (didChange && visibleHeight <= 1)) {
+        gTPKeyboardTerminalHideSeen = YES;
+        gTPKeyboardLastFrameVisibleHeight = visibleHeight;
+        gTPKeyboardPendingShow = NO;
+        gTPKeyboardShowSamples = 0;
+    } else if (willHide) {
+        // Candidate only. A hide notice can carry stale visible frame; WindowServer decides.
+        gTPKeyboardLastFrameVisibleHeight = visibleHeight;
+    }
     static int klog = 0;
-    if (klog < 80) { klog++; StagePadLog(@"topBottom keyboard event %@ h=%.0f full=%d", name, kf.size.height, gTPKeyboardFullScreen); }
-    if (isShow && visible) {
-        gTPKeyboardHideSerial++;
-        if (!gTPKeyboardFullScreen) {
-            gTPKeyboardPane = gTPLastTouchedPane;
-            gTPRatioBeforeKeyboard = gTPTopBottomRatio;
-            gTPKeyboardFullScreen = YES;
-            TPKeyboardApplyFullScreen(YES);
-        }
-        return;
-    }
-    if (isHide) {
-        // System emits hide/show flicker while animation runs. Restore only if
-        // no visible keyboard frame arrives within 0.18s.
-        NSUInteger serial = ++gTPKeyboardHideSerial;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.18 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            if (serial == gTPKeyboardHideSerial && gTPKeyboardFullScreen) TPKeyboardRestoreNow();
-        });
-    }
+    if (klog < 120) { klog++; StagePadLog(@"topBottom keyboard event %@ frame=%@ visible=%.0f full=%d", name, NSStringFromCGRect(frame), visibleHeight, gTPKeyboardFullScreen); }
+    TPKeyboardEnsureProbe();
+    // Poll once immediately for low latency; actual promotion is still evidence-gated.
+    TPKeyboardProbeTick();
 }
 
 static void TPKeyboardInstall(void) {
