@@ -575,13 +575,19 @@ static uint16_t forcePadIdiom = 0;
 %group TPStageManagerSplitViewModeHooks
 %hook SBSwitcherController
 - (BOOL)isChamoisWindowingUIEnabled {
-    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) return YES;
-    if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) return NO;
+    // 双模式：不碰这个开关，台前调度开不开全听系统的，
+    // 否则强制 YES 会把「···」里选的分屏布局压成浮动窗，永远分不出来。
+    if (pref.topBottomSplit && pref.snapTopBottomInStageManager) {
+        static int chamoisLog = 0;
+        BOOL orig = %orig;
+        if (chamoisLog < 12) { chamoisLog++; StagePadLog(@"topBottom dualmenu chamois passthrough=%d", (int)orig); }
+        return orig;
+    }
+    if (pref.topBottomSplit) return NO;
     return %orig;
 }
 - (void)setChamoisWindowingUIEnabled:(BOOL)enabled {
-    if (pref.topBottomSplit && pref.snapTopBottomInStageManager && isControlCenterStageManagerEnabled()) enabled = YES;
-    else if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) enabled = NO;
+    if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) enabled = NO;
     %orig(enabled);
 }
 %end
