@@ -40,5 +40,6 @@ keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)contex
     id mirrorStageManagerSwitcher = [defaults objectForKey:@"TPMirrorStageManagerSwitcher"];
     self.mirrorStageManagerSwitcher = mirrorStageManagerSwitcher ? [mirrorStageManagerSwitcher boolValue] : YES;
     self.topBottomSplit = [defaults boolForKey:@"TPTopBottomSplit"];
+    self.snapTopBottomInStageManager = [defaults boolForKey:@"TPSnapTopBottomInStageManager"];
 }
 @end
