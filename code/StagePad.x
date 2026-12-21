@@ -1054,17 +1054,16 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
 }
 
 static int gTPSnapLogCount = 0;
+static int gTPSnapDiagCount = 0;
 
-// 台前调度里把一个“几乎占满屏幕”的窗拖到上/下三分之一，就吸附成上/下半屏。
+// 台前调度里将落在屏幕上/下方的主舞台窗口吸附成对应半屏。
 static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig) {
-    if (!isSnapInStageManagerMode()) return CGRectZero;
-    if (gTPKeyboardFullScreen) return CGRectZero;
-    if (!layout) return CGRectZero;
+    if (!isSnapInStageManagerMode() || gTPKeyboardFullScreen) return CGRectZero;
     CGFloat W = bounds.size.width, H = bounds.size.height;
-    if (W <= 1.0 || H <= 1.0) return CGRectZero;
-    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return CGRectZero;
-    if (orig.size.width < 0.80 * W) return CGRectZero;
-    if (orig.size.height < 0.60 * H) return CGRectZero;
+    if (W <= 1.0 || H <= 1.0 || orig.size.width <= 1.0 || orig.size.height <= 1.0) return CGRectZero;
+    if (gTPSnapDiagCount < 20) { gTPSnapDiagCount++; StagePadLog(@"topBottom snap candidate layout=%@ split=%d frame=%@ bounds=%@", layout ? NSStringFromClass(object_getClass(layout)) : @"center", TPIsSplitLayout(layout), NSStringFromCGRect(orig), NSStringFromCGRect(bounds)); }
+    if (orig.size.width < 0.55 * W) return CGRectZero;
+    if (orig.size.height < 0.42 * H) return CGRectZero;
     CGFloat ratio = gTPTopBottomRatio;
     if (ratio < 0.10) ratio = 0.10;
     if (ratio > 0.90) ratio = 0.90;
@@ -1154,6 +1153,10 @@ static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig)
 %hook SBDisplayItemLayoutAttributesCalculator
 - (CGRect)frameForCenterItemWithConfiguration:(long long)config interfaceOrientation:(long long)orientation bounds:(CGRect)bounds {
     CGRect r = %orig;
+    if (isSnapInStageManagerMode() && !gTPKeyboardFullScreen) {
+        CGRect snap = TPSnapTopBottomChamoisFrame(nil, bounds, r);
+        if (!CGRectIsEmpty(snap)) return snap;
+    }
     if (!pref.topBottomSplit || !gTPKeyboardFullScreen) return r;
     if (bounds.size.width <= 1.0 || bounds.size.height <= 1.0) return r;
     CGRect full = CGRectMake(0.0, 0.0, bounds.size.width, bounds.size.height);
@@ -1168,6 +1171,11 @@ static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig)
 %hook SBFluidSwitcherViewController
 - (CGRect)_frameForCenterItemInInterfaceOrientation:(long long)orientation centerConfiguration:(long long)config {
     CGRect r = %orig;
+    if (isSnapInStageManagerMode() && !gTPKeyboardFullScreen) {
+        CGRect b = UIScreen.mainScreen.bounds;
+        CGRect snap = TPSnapTopBottomChamoisFrame(nil, b, r);
+        if (!CGRectIsEmpty(snap)) return snap;
+    }
     if (!pref.topBottomSplit || !gTPKeyboardFullScreen) return r;
     CGRect b = UIScreen.mainScreen.bounds;
     if (b.size.width <= 1.0 || b.size.height <= 1.0) return r;
@@ -2117,7 +2125,7 @@ static void TPAttachKeyboardHost(id vc) {
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
     if (savedRatio >= 0.10 && savedRatio <= 0.90) gTPTopBottomRatio = savedRatio;
     %init;
-    StagePadLog(@"ctor topBottomSplit=%d windMode=%ld cc=%d", pref.topBottomSplit, (long)pref.windowingMode, isControlCenterStageManagerEnabled());
+    StagePadLog(@"ctor topBottomSplit=%d snapInStage=%d windMode=%ld resolved=%ld cc=%d", pref.topBottomSplit, pref.snapTopBottomInStageManager, (long)pref.windowingMode, (long)windowingMode(), isControlCenterStageManagerEnabled());
 
     if (@available(iOS 18.0, *)) {
         // These private MobileGestalt functions are unsafe to hook on iOS 18.
