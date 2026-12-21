@@ -40,8 +40,12 @@ typedef struct {
     double trailingAlpha;
 } TPSwitcherGradientWallpaperAttributes;
 
+static BOOL isSnapInStageManagerMode(void) {
+    return pref.topBottomSplit && pref.snapTopBottomInStageManager;
+}
+
 static TPWindowingMode windowingMode() {
-    if (pref.topBottomSplit) {
+    if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) {
         return TPWindowingModeSplitView;
     }
     switch (pref.windowingMode) {
@@ -574,11 +578,11 @@ static uint16_t forcePadIdiom = 0;
 %group TPStageManagerSplitViewModeHooks
 %hook SBSwitcherController
 - (BOOL)isChamoisWindowingUIEnabled {
-    if (pref.topBottomSplit) return NO;
+    if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) return NO;
     return %orig;
 }
 - (void)setChamoisWindowingUIEnabled:(BOOL)enabled {
-    if (pref.topBottomSplit) enabled = NO;
+    if (pref.topBottomSplit && !pref.snapTopBottomInStageManager) enabled = NO;
     %orig(enabled);
 }
 %end
@@ -1049,6 +1053,38 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     return out;
 }
 
+static int gTPSnapLogCount = 0;
+
+// 台前调度里把一个“几乎占满屏幕”的窗拖到上/下三分之一，就吸附成上/下半屏。
+static CGRect TPSnapTopBottomChamoisFrame(id layout, CGRect bounds, CGRect orig) {
+    if (!isSnapInStageManagerMode()) return CGRectZero;
+    if (gTPKeyboardFullScreen) return CGRectZero;
+    if (!layout) return CGRectZero;
+    CGFloat W = bounds.size.width, H = bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return CGRectZero;
+    if (orig.size.width <= 1.0 || orig.size.height <= 1.0) return CGRectZero;
+    if (orig.size.width < 0.80 * W) return CGRectZero;
+    if (orig.size.height < 0.60 * H) return CGRectZero;
+    CGFloat ratio = gTPTopBottomRatio;
+    if (ratio < 0.10) ratio = 0.10;
+    if (ratio > 0.90) ratio = 0.90;
+    CGFloat g = 8.0;
+    CGFloat topH = floor((H - g) * ratio);
+    if (topH < 60.0) topH = 60.0;
+    CGFloat cy = CGRectGetMidY(orig);
+    CGRect out = CGRectZero;
+    if (cy < H * 0.38) {
+        out = CGRectMake(0.0, 0.0, W, topH);
+    } else if (cy > H * 0.62) {
+        out = CGRectMake(0.0, topH + g, W, H - g - topH);
+    } else {
+        return CGRectZero;
+    }
+    if (fabs(orig.origin.y - out.origin.y) < 1.0 && fabs(orig.size.height - out.size.height) < 1.0) return CGRectZero;
+    if (gTPSnapLogCount < 24) { gTPSnapLogCount++; StagePadLog(@"topBottom snap %@ -> %@", NSStringFromCGRect(orig), NSStringFromCGRect(out)); }
+    return out;
+}
+
 %group TPTopBottomCalcHooks
 %hook SBDisplayItemLayoutAttributesCalculator
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerOrientation:(NSInteger)orientation windowScene:(id)windowScene {
@@ -1063,7 +1099,13 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
 }
 - (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)appLayout containerBounds:(CGRect)containerBounds containerOrientation:(NSInteger)orientation chamoisLayoutAttributes:(id)attrs floatingDockHeight:(CGFloat)dockHeight screenScale:(CGFloat)screenScale isChamoisWindowingUIEnabled:(BOOL)chamois prefersStripHidden:(BOOL)strip prefersDockHidden:(BOOL)dockHidden {
     CGRect r = %orig;
-    if (!TPIsSplitLayout(appLayout)) return r;
+    if (!TPIsSplitLayout(appLayout)) {
+        @try {
+            CGRect snap = TPSnapTopBottomChamoisFrame(appLayout, containerBounds, r);
+            if (!CGRectIsEmpty(snap)) return snap;
+        } @catch (__unused NSException *e) {}
+        return r;
+    }
     TPNoteLayoutFocus(appLayout);
     @try {
         CGRect t = TPTopBottomHalfFrame(role, containerBounds, "calc2", r);
