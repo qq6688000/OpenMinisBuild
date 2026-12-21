@@ -953,6 +953,8 @@ static BOOL TPIsSplitLayout(id layout) {
 static int gTPTopBottomLogCount = 0;
 static CGFloat gTPTopBottomRatio = 0.5;
 static CGFloat gTPLastW1 = 0.0, gTPLastW2 = 0.0;
+static CGFloat gTPDragStartRatio = 0.5;
+static CFTimeInterval gTPTopBottomActiveUntil = 0.0;
 
 static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag, CGRect orig) {
     if (!pref.topBottomSplit) return CGRectZero;
@@ -977,6 +979,7 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     if (outH < 60.0) return CGRectZero;
     CGFloat y = rolePrimary ? 0.0 : (topH + g);
     CGRect out = CGRectMake(0.0, y, W, outH);
+    gTPTopBottomActiveUntil = CACurrentMediaTime() + 2.0;
     if (gTPTopBottomLogCount < 12) {
         gTPTopBottomLogCount++;
         StagePadLog(@"topBottom %s role=%ld -> %@", tag, (long)role, NSStringFromCGRect(out));
@@ -1073,259 +1076,99 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
 }
 
-@class TPTopBottomDividerPanTarget;
-
-@interface TPTopBottomDividerPanTarget : NSObject <UIGestureRecognizerDelegate>
-@property(nonatomic, weak) id switcherVC;
-@property(nonatomic, weak) UIView *dragHost;
-@property(nonatomic, weak) UIView *topContainer;
-@property(nonatomic, weak) UIView *bottomContainer;
-@property(nonatomic, strong) CADisplayLink *dragLink;
-@property(nonatomic, assign) CGFloat startRatio;
-@property(nonatomic, assign) CGFloat pendingRatio;
-@property(nonatomic, assign) CGFloat grabOffset;
-@property(nonatomic, assign) BOOL dragDirty;
-@property(nonatomic, assign) CFTimeInterval nextApplyAt;
-+ (instancetype)shared;
-- (void)dragTick:(CADisplayLink *)link;
-- (void)handlePan:(UIPanGestureRecognizer *)pan;
-@end
-
-@implementation TPTopBottomDividerPanTarget
-+ (instancetype)shared {
-    static TPTopBottomDividerPanTarget *target;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ target = [TPTopBottomDividerPanTarget new]; });
-    return target;
-}
-
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
-    if (!pref.topBottomSplit || !gestureRecognizer.view) return NO;
-    UIView *host = gestureRecognizer.view;
-    CGPoint pt = [touch locationInView:host];
-    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
-    if (W < 1.0 || H < 1.0) return NO;
-    CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.20) ratio = 0.20;
-    if (ratio > 0.80) ratio = 0.80;
-    CGFloat seam = (H - 8.0) * ratio + 4.0;
-    return fabs(pt.y - seam) <= 95.0 && fabs(pt.x - W * 0.5) <= 130.0;
-}
-
-- (NSArray *)findVisiblePaneContainersInHost:(UIView *)host {
-    NSMutableArray *arr = [NSMutableArray array];
-    id vc = self.switcherVC;
-    if (vc) {
-        SEL sel = NSSelectorFromString(@"visibleItemContainers");
-        if ([vc respondsToSelector:sel]) {
-            id dict = ((id (*)(id, SEL))objc_msgSend)(vc, sel);
-            if ([dict isKindOfClass:[NSDictionary class]]) {
-                for (id value in [dict allValues]) {
-                    if (![value isKindOfClass:[UIView class]]) continue;
-                    UIView *v = (UIView *)value;
-                    if (v.hidden || v.alpha < 0.01 || v.window != host.window || !v.superview) continue;
-                    [arr addObject:v];
-                }
-            }
-        }
-    }
-    if (arr.count < 2) {
-        [arr removeAllObjects];
-        NSMutableArray *stack = [NSMutableArray arrayWithObject:host];
-        NSUInteger guard = 0;
-        while (stack.count && guard++ < 4000) {
-            UIView *v = stack.lastObject;
-            [stack removeLastObject];
-            for (UIView *sub in v.subviews) {
-                NSString *cn = NSStringFromClass([sub class]);
-                if ([cn rangeOfString:@"ItemContainer"].location != NSNotFound) {
-                    if (!sub.hidden && sub.alpha > 0.01 && sub.superview) [arr addObject:sub];
-                } else {
-                    [stack addObject:sub];
-                }
-            }
-        }
-    }
-    CGFloat W = host.bounds.size.width;
-    NSMutableArray *filtered = [NSMutableArray array];
-    for (UIView *v in arr) {
-        if (!v.superview) continue;
-        CGRect r = [host convertRect:v.frame fromView:v.superview];
-        if (r.size.width < W * 0.55 || r.size.height < 40.0) continue;
-        [filtered addObject:v];
-    }
-    if (filtered.count < 2) filtered = arr;
-    [filtered sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
-        CGRect ar = [host convertRect:a.frame fromView:a.superview];
-        CGRect br = [host convertRect:b.frame fromView:b.superview];
-        if (ar.origin.y < br.origin.y) return NSOrderedAscending;
-        if (ar.origin.y > br.origin.y) return NSOrderedDescending;
-        return NSOrderedSame;
-    }];
-    return filtered;
-}
-
-- (void)refreshCachedContainersForHost:(UIView *)host {
-    NSArray *arr = [self findVisiblePaneContainersInHost:host];
-    if (arr.count < 2) { self.topContainer = nil; self.bottomContainer = nil; return; }
-    self.topContainer = arr[0];
-    self.bottomContainer = arr[1];
-}
-
-- (void)applyPaneFrames {
-    UIView *host = self.dragHost;
-    UIView *top = self.topContainer;
-    UIView *bottom = self.bottomContainer;
-    if (!host || !pref.topBottomSplit) return;
-    if (!top || !bottom || top == bottom) {
-        [self refreshCachedContainersForHost:host];
-        top = self.topContainer;
-        bottom = self.bottomContainer;
-    }
-    if (!top || !bottom || top == bottom) return;
-    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
-    if (W <= 1.0 || H <= 1.0) return;
-    CGFloat ratio = gTPTopBottomRatio;
-    if (ratio < 0.20) ratio = 0.20;
-    if (ratio > 0.80) ratio = 0.80;
-    CGFloat totalH = H - 8.0;
-    CGFloat topH = round(totalH * ratio);
-    if (topH < 60.0) topH = 60.0;
-    if (totalH - topH < 60.0) topH = totalH - 60.0;
-    CGRect topTarget = CGRectMake(0, 0, W, topH);
-    CGRect bottomTarget = CGRectMake(0, topH + 8.0, W, totalH - topH);
+static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
+    if (!event || !pref.topBottomSplit) return;
     @try {
-        CGRect topLocal = [host convertRect:topTarget toView:top.superview];
-        CGRect bottomLocal = [host convertRect:bottomTarget toView:bottom.superview];
-        top.frame = topLocal;
-        bottom.frame = bottomLocal;
+        SEL phSel = NSSelectorFromString(@"phase");
+        if (![(id)event respondsToSelector:phSel]) return;
+        NSInteger phase = (NSInteger)((NSInteger (*)(id, SEL))objc_msgSend)(event, phSel);
+        CGPoint tr = CGPointZero;
+        SEL trSel = NSSelectorFromString(@"translationInContainerView");
+        if ([(id)event respondsToSelector:trSel]) tr = ((CGPoint (*)(id, SEL))objc_msgSend)(event, trSel);
+        CGFloat H = 0.0;
+        SEL boundsSel = NSSelectorFromString(@"switcherViewBounds");
+        if ([(id)selfObj respondsToSelector:boundsSel]) {
+            CGRect sb = ((CGRect (*)(id, SEL))objc_msgSend)(selfObj, boundsSel);
+            H = sb.size.height;
+        }
+        if (H < 1.0) H = [UIScreen mainScreen].bounds.size.height;
+        if (phase == 1) gTPDragStartRatio = gTPTopBottomRatio;
+        CGFloat r = gTPDragStartRatio + tr.y / H;
+        if (r < 0.20) r = 0.20;
+        if (r > 0.80) r = 0.80;
+        gTPTopBottomRatio = r;
+        if (phase == 3 || phase == 4) {
+            [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
+        }
+        static int glog = 0;
+        if (glog < 60) { glog++; StagePadLog(@"topBottom gesture(%s) phase=%ld ty=%.1f H=%.1f ratio=%.3f", where, (long)phase, tr.y, H, r); }
     } @catch (__unused NSException *e) {}
 }
 
-- (void)applyPendingOnMain {
-    if (![NSThread isMainThread]) {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self applyPendingOnMain]; });
-        return;
-    }
-    if (!self.dragDirty) return;
-    self.dragDirty = NO;
-    if (!self.dragHost || !pref.topBottomSplit) return;
-    [UIView performWithoutAnimation:^{
-        [self applyPaneFrames];
-    }];
+%group TPTopBottomResizeGestureHooks
+%hook SBSceneResizeGestureSwitcherModifier
+- (id)handleGestureEvent:(id)event {
+    TPGestureNoteEvent(self, event, "hge");
+    return %orig;
 }
-
-- (void)dragTick:(CADisplayLink *)link {
-    if (link != self.dragLink) return;
-    if (!self.dragDirty) { link.paused = YES; return; }
-    CFTimeInterval now = NSProcessInfo.processInfo.systemUptime;
-    if (now < self.nextApplyAt) return;
-    self.nextApplyAt = now + 1.0 / 60.0;
-    [self applyPendingOnMain];
-    if (self.dragLink == link && !self.dragDirty) link.paused = YES;
+- (id)_handleGestureEventChangedWithEvent:(id)event {
+    TPGestureNoteEvent(self, event, "changed");
+    return %orig;
 }
-
-- (void)startDragLinkIfNeeded {
-    if (self.dragLink) { self.dragLink.paused = NO; return; }
-    CADisplayLink *link = [CADisplayLink displayLinkWithTarget:self selector:@selector(dragTick:)];
-    link.preferredFramesPerSecond = MIN(60, MAX(1, UIScreen.mainScreen.maximumFramesPerSecond));
-    self.dragLink = link;
-    [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+- (id)_handleGestureEventEndedWithEvent:(id)event {
+    TPGestureNoteEvent(self, event, "ended");
+    return %orig;
 }
-
-- (void)stopDragLink {
-    CADisplayLink *link = self.dragLink;
-    self.dragLink = nil;
-    [link invalidate];
-    self.dragDirty = NO;
+- (CGRect)frameForLayoutRole:(NSInteger)role inAppLayout:(id)layout withBounds:(CGRect)bounds {
+    CGRect r = %orig;
+    if (!pref.topBottomSplit) return r;
+    @try {
+        CGRect t = TPTopBottomHalfFrame(role, bounds, "gesture", r);
+        if (!CGRectIsEmpty(t)) r = t;
+    } @catch (__unused NSException *e) {}
+    return r;
 }
+%end
+%end
 
-- (void)handlePan:(UIPanGestureRecognizer *)pan {
-    if (!pref.topBottomSplit || !pan.view) return;
-    UIView *host = pan.view;
-    CGFloat H = host.bounds.size.height;
-    if (H < 1.0) return;
-    if (pan.state == UIGestureRecognizerStateBegan) {
-        self.dragHost = host;
-        self.startRatio = gTPTopBottomRatio;
-        self.pendingRatio = gTPTopBottomRatio;
-        self.nextApplyAt = 0;
-        [self refreshCachedContainersForHost:host];
-        CGFloat seamY = (H - 8.0) * gTPTopBottomRatio + 4.0;
-        CGPoint p = [pan locationInView:host];
-        self.grabOffset = seamY - p.y;
-        [self startDragLinkIfNeeded];
-        StagePadLog(@"topBottom safePan began ratio=%.3f H=%.1f panes=%d,%d", self.startRatio, H, self.topContainer != nil, self.bottomContainer != nil);
-    }
-    if (pan.state == UIGestureRecognizerStateBegan || pan.state == UIGestureRecognizerStateChanged) {
-        CGPoint p = [pan locationInView:host];
-        CGFloat r = (p.y + self.grabOffset - 4.0) / MAX(1.0, H - 8.0);
-        if (r < 0.20) r = 0.20;
-        if (r > 0.80) r = 0.80;
-        if (fabs(r - gTPTopBottomRatio) > 0.0005) {
-            gTPTopBottomRatio = r;
-            self.pendingRatio = r;
-            self.dragDirty = YES;
-            self.dragLink.paused = NO;
+static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
+    if (!mgr || !rec) return NO;
+    @try {
+        SEL s = NSSelectorFromString(@"sceneResizePanGestureRecognizer");
+        if ([(id)mgr respondsToSelector:s]) {
+            id r = ((id (*)(id, SEL))objc_msgSend)(mgr, s);
+            if (r) return r == rec;
         }
-        static int count = 0;
-        if (count++ < 40) StagePadLog(@"topBottom safePan changed y=%.1f ratio=%.3f", p.y, r);
-    } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled || pan.state == UIGestureRecognizerStateFailed) {
-        if (pan.state == UIGestureRecognizerStateEnded) {
-            CGPoint p = [pan locationInView:host];
-            CGFloat r = (p.y + self.grabOffset - 4.0) / MAX(1.0, H - 8.0);
-            if (r < 0.20) r = 0.20;
-            if (r > 0.80) r = 0.80;
-            gTPTopBottomRatio = r;
-            [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
-        } else {
-            gTPTopBottomRatio = self.startRatio;
+    } @catch (__unused NSException *e) {}
+    return NO;
+}
+
+%group TPTopBottomGestureReceiveHook
+%hook SBFluidSwitcherGestureManager
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
+    BOOL orig = %orig;
+    if (orig) return YES;
+    if (!pref.topBottomSplit) return NO;
+    if (CACurrentMediaTime() > gTPTopBottomActiveUntil) return NO;
+    @try {
+        if (TPIsSceneResizeRecognizer(self, recognizer)) {
+            UIView *v = recognizer.view;
+            if (!v) return NO;
+            CGFloat H = v.bounds.size.height;
+            if (H < 1.0) return NO;
+            CGPoint pt = [touch locationInView:v];
+            CGFloat ratio = gTPTopBottomRatio;
+            if (ratio < 0.20) ratio = 0.20;
+            if (ratio > 0.80) ratio = 0.80;
+            CGFloat seam = (H - 8.0) * ratio + 4.0;
+            if (fabs(pt.y - seam) <= 65.0) {
+                static int glog2 = 0;
+                if (glog2 < 20) { glog2++; StagePadLog(@"topBottom sceneResize receiveTouch forced at y=%.1f seam=%.1f H=%.1f", pt.y, seam, H); }
+                return YES;
+            }
         }
-        self.dragDirty = YES;
-        [self applyPendingOnMain];
-        [self stopDragLink];
-        self.topContainer = nil;
-        self.bottomContainer = nil;
-        StagePadLog(@"topBottom safePan end state=%ld ratio=%.3f", (long)pan.state, gTPTopBottomRatio);
-    }
-}
-@end
-
-static const void *TPTopBottomSafePanKey = &TPTopBottomSafePanKey;
-
-static void TPAttachTopBottomPanToVC(id vc) {
-    if (!vc || !pref.topBottomSplit || ![vc isKindOfClass:[UIViewController class]]) return;
-    if (![NSThread isMainThread]) {
-        __weak id weakVC = vc;
-        dispatch_async(dispatch_get_main_queue(), ^{ TPAttachTopBottomPanToVC(weakVC); });
-        return;
-    }
-    UIView *host = ((UIViewController *)vc).view;
-    if (!host) return;
-    if (objc_getAssociatedObject(vc, TPTopBottomSafePanKey)) return;
-    TPTopBottomDividerPanTarget *target = [TPTopBottomDividerPanTarget shared];
-    target.switcherVC = vc;
-    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:target action:@selector(handlePan:)];
-    pan.delegate = target;
-    pan.minimumNumberOfTouches = 1;
-    pan.maximumNumberOfTouches = 1;
-    pan.cancelsTouchesInView = NO;
-    pan.delaysTouchesBegan = NO;
-    pan.delaysTouchesEnded = NO;
-    [host addGestureRecognizer:pan];
-    objc_setAssociatedObject(vc, TPTopBottomSafePanKey, pan, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    StagePadLog(@"topBottom safePan installed host=%@ bounds=%@", NSStringFromClass([host class]), NSStringFromCGRect(host.bounds));
-}
-
-%group TPTopBottomSafePanInstallHook
-%hook SBFluidSwitcherViewController
-- (void)viewDidLayoutSubviews {
-    %orig;
-    TPAttachTopBottomPanToVC(self);
-}
-- (void)viewDidAppear:(BOOL)animated {
-    %orig;
-    TPAttachTopBottomPanToVC(self);
+    } @catch (__unused NSException *e) {}
+    return NO;
 }
 %end
 %end
@@ -1377,10 +1220,13 @@ static void TPAttachTopBottomPanToVC(id vc) {
     if (canInstallStageManagerSwitcherHook()) {
         %init(TPTopBottomFrameHooks);
     }
-    if (objc_getClass("SBFluidSwitcherViewController")) {
-        %init(TPTopBottomSafePanInstallHook);
+    if (objc_getClass("SBSceneResizeGestureSwitcherModifier")) {
+        %init(TPTopBottomResizeGestureHooks);
     }
-    StagePadLog(@"topBottom safe pan init ratio=%.3f systemResponseHook=disabled directContainer=1", gTPTopBottomRatio);
+    if (objc_getClass("SBFluidSwitcherGestureManager")) {
+        %init(TPTopBottomGestureReceiveHook);
+    }
+    StagePadLog(@"topBottom native resize init ratio=%.3f gestureCls=%d", gTPTopBottomRatio, objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil);
 
     // Unlock external display support for MDC versions
     void *sbFoundationHandle = dlopen("/System/Library/PrivateFrameworks/SpringBoardFoundation.framework/SpringBoardFoundation", RTLD_GLOBAL);
