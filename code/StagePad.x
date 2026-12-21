@@ -1185,8 +1185,11 @@ static CGFloat TPTopBottomCornerRadius(void) {
     @try {
         UIScreen *screen = [UIScreen mainScreen];
         UITraitCollection *tc = screen.traitCollection;
-        CGFloat dc = tc.displayCornerRadius;
-        if (dc > 12.0) r = dc;
+        SEL sel = NSSelectorFromString(@"displayCornerRadius");
+        if (tc && [tc respondsToSelector:sel]) {
+            CGFloat dc = ((CGFloat (*)(id, SEL))objc_msgSend)(tc, sel);
+            if (dc > 12.0) r = dc;
+        }
     } @catch (__unused NSException *e) {}
     return r;
 }
