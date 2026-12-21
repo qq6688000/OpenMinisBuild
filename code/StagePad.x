@@ -972,12 +972,9 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
     CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return CGRectZero;
-    if (gTPKeyboardFullScreen) {
-        BOOL focusedIsPrimary = (gTPKeyboardPane == 0);
-        if (focusedIsPrimary == rolePrimary) return CGRectMake(0.0, 0.0, W, H);
-        // Keep the unfocused pane at its normal split geometry. Hiding it or
-        // shoving it off-screen left a large black hole when the keyboard rose.
-    }
+    // Keep the native layout result during keyboard full-screen mode; the
+    // window container is expanded separately without touching the system's
+    // layout loop (which otherwise oscillates on every keyboard frame update).
     // Learn the native Split View width ratio from the raw horizontal pane frames.
     if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
         if (rolePrimary) gTPLastW1 = orig.size.width;
@@ -1267,6 +1264,9 @@ static void TPCacheKeyboardPanesFromHost(UIView *host) {
     gTPPaneTop = arr[0]; gTPPaneBottom = arr[arr.count - 1]; gTPPaneHost = host;
 }
 
+static CGRect gTPKeyboardSavedFocusedFrame = {0};
+static BOOL gTPKeyboardSavedFrameValid = NO;
+
 static void TPKeyboardApplyFullScreen(BOOL full) {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{ TPKeyboardApplyFullScreen(full); });
@@ -1278,23 +1278,42 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
     if (!gTPPaneTop || !gTPPaneBottom) return;
     UIView *focused = (gTPKeyboardPane == 0) ? gTPPaneTop : gTPPaneBottom;
     UIView *other = (gTPKeyboardPane == 0) ? gTPPaneBottom : gTPPaneTop;
+    if (!focused || !other || !focused.superview) return;
     gTPTopBottomActiveUntil = 0.0;
     @try {
         gTPPaneTop.hidden = NO;
         gTPPaneBottom.hidden = NO;
         other.hidden = NO;
         focused.hidden = NO;
-        id vc = gTPKeyboardSwitcherVC;
-        if (vc) {
-            SEL layoutSel = NSSelectorFromString(@"_updateLayoutWithCompletion:");
-            if ([vc respondsToSelector:layoutSel]) {
-                ((void (*)(id, SEL, id))objc_msgSend)(vc, layoutSel, nil);
+        if (full) {
+            if (!gTPKeyboardSavedFrameValid) {
+                gTPKeyboardSavedFocusedFrame = focused.frame;
+                gTPKeyboardSavedFrameValid = YES;
             }
+            focused.frame = [host convertRect:host.bounds toView:focused.superview];
+            [focused setNeedsLayout];
+            [focused layoutIfNeeded];
+        } else {
+            if (gTPKeyboardSavedFrameValid) {
+                focused.frame = gTPKeyboardSavedFocusedFrame;
+            }
+            gTPKeyboardSavedFrameValid = NO;
+            [focused setNeedsLayout];
+            [focused layoutIfNeeded];
         }
-        [host setNeedsLayout];
-        [host layoutIfNeeded];
+        [focused setNeedsLayout];
+        [focused layoutIfNeeded];
     } @catch (__unused NSException *e) {}
     StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f", full, (long)gTPKeyboardPane, gTPTopBottomRatio);
+}
+
+static NSUInteger gTPKeyboardHideSerial = 0;
+
+static void TPKeyboardRestoreNow(void) {
+    if (!gTPKeyboardFullScreen) return;
+    gTPKeyboardFullScreen = NO;
+    if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
+    TPKeyboardApplyFullScreen(NO);
 }
 
 static void TPKeyboardNotification(NSNotification *note) {
@@ -1303,24 +1322,28 @@ static void TPKeyboardNotification(NSNotification *note) {
     CGRect kf = CGRectZero; NSValue *v = note.userInfo[UIKeyboardFrameEndUserInfoKey];
     if ([v isKindOfClass:NSValue.class]) kf = v.CGRectValue;
     BOOL isHide = [name isEqualToString:UIKeyboardWillHideNotification] || [name isEqualToString:UIKeyboardDidHideNotification];
-    BOOL isShow = [name isEqualToString:UIKeyboardWillShowNotification] || [name isEqualToString:UIKeyboardDidShowNotification];
-    BOOL visible = kf.size.height > 40.0;
+    BOOL isShow = [name isEqualToString:UIKeyboardWillShowNotification] || [name isEqualToString:UIKeyboardDidShowNotification] || [name isEqualToString:UIKeyboardWillChangeFrameNotification];
+    // Ignore tiny accessory/candidate bars and empty frames; real keyboards are >120pt.
+    BOOL visible = kf.size.height > 120.0;
     static int klog = 0;
-    if (klog < 50) { klog++; StagePadLog(@"topBottom keyboard event %@ h=%.0f full=%d", name, kf.size.height, gTPKeyboardFullScreen); }
-    if (isHide) {
-        if (gTPKeyboardFullScreen) {
-            gTPKeyboardFullScreen = NO;
-            if (gTPRatioBeforeKeyboard >= 0.10 && gTPRatioBeforeKeyboard <= 0.90) gTPTopBottomRatio = gTPRatioBeforeKeyboard;
-            TPKeyboardApplyFullScreen(NO);
+    if (klog < 80) { klog++; StagePadLog(@"topBottom keyboard event %@ h=%.0f full=%d", name, kf.size.height, gTPKeyboardFullScreen); }
+    if (isShow && visible) {
+        gTPKeyboardHideSerial++;
+        if (!gTPKeyboardFullScreen) {
+            gTPKeyboardPane = gTPLastTouchedPane;
+            gTPRatioBeforeKeyboard = gTPTopBottomRatio;
+            gTPKeyboardFullScreen = YES;
+            TPKeyboardApplyFullScreen(YES);
         }
         return;
     }
-    if (!visible) return; // ignore empty WillChangeFrame frames
-    if (!gTPKeyboardFullScreen && (isShow || [name isEqualToString:UIKeyboardWillChangeFrameNotification])) {
-        gTPKeyboardPane = gTPLastTouchedPane;
-        gTPRatioBeforeKeyboard = gTPTopBottomRatio;
-        gTPKeyboardFullScreen = YES;
-        TPKeyboardApplyFullScreen(YES);
+    if (isHide) {
+        // System emits hide/show flicker while animation runs. Restore only if
+        // no visible keyboard frame arrives within 0.18s.
+        NSUInteger serial = ++gTPKeyboardHideSerial;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.18 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (serial == gTPKeyboardHideSerial && gTPKeyboardFullScreen) TPKeyboardRestoreNow();
+        });
     }
 }
 
