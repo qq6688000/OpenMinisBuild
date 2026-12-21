@@ -957,6 +957,9 @@ static CGFloat gTPLastW1 = 0.0, gTPLastW2 = 0.0;
 static CGFloat gTPDragStartRatio = 0.5;
 static CFTimeInterval gTPTopBottomActiveUntil = 0.0;
 static BOOL gTPKeyboardFullScreen = NO;
+static BOOL gTPKeyboardOwnerConfirmed = NO;
+static CFTimeInterval gTPKeyboardLastVisibleEventAt = 0.0;
+static CFTimeInterval gTPKeyboardLastHideEventAt = 0.0;
 static NSInteger gTPKeyboardPane = 0;          // 0 = top pane, 1 = bottom pane
 static CGFloat gTPRatioBeforeKeyboard = 0.5;
 static NSInteger gTPLastTouchedPane = 0;
@@ -1351,9 +1354,6 @@ static BOOL gTPKeyboardPendingShow = NO;
 static BOOL gTPKeyboardTerminalShowSeen = NO;
 static BOOL gTPKeyboardTerminalHideSeen = NO;
 static CGFloat gTPKeyboardLastFrameVisibleHeight = 0.0;
-static BOOL gTPKeyboardOwnerConfirmed = NO;
-static CFTimeInterval gTPKeyboardLastVisibleEventAt = 0.0;
-static CFTimeInterval gTPKeyboardLastHideEventAt = 0.0;
 
 static BOOL TPKeyboardReadCGRect(id object, SEL selector, CGRect *outRect) {
     if (!object || ![object respondsToSelector:selector]) return NO;
