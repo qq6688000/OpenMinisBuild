@@ -2,6 +2,7 @@
 #import "MobileGestalt.h"
 #import <objc/runtime.h>
 #import <objc/message.h>
+#import <QuartzCore/QuartzCore.h>
 #import "SpringBoard.h"
 #import "TPPrefsObserver.h"
 #import "UIKitPrivate.h"
@@ -1072,18 +1073,21 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
     return c && class_getInstanceMethod(c, @selector(isChamoisWindowingUIEnabled)) != NULL;
 }
 
-static __weak id gTPLastSwitcherVC = nil;
-static __weak UIView *gTPDividerHost = nil;
-
 @class TPTopBottomDividerPanTarget;
 
 @interface TPTopBottomDividerPanTarget : NSObject <UIGestureRecognizerDelegate>
 @property(nonatomic, weak) id switcherVC;
+@property(nonatomic, weak) UIView *dragHost;
+@property(nonatomic, weak) UIView *topContainer;
+@property(nonatomic, weak) UIView *bottomContainer;
+@property(nonatomic, strong) CADisplayLink *dragLink;
 @property(nonatomic, assign) CGFloat startRatio;
+@property(nonatomic, assign) CGFloat pendingRatio;
+@property(nonatomic, assign) CGFloat grabOffset;
+@property(nonatomic, assign) BOOL dragDirty;
+@property(nonatomic, assign) CFTimeInterval nextApplyAt;
 + (instancetype)shared;
-- (NSArray *)topBottomContainersInHost:(UIView *)host;
-- (void)applyContainerFrames:(UIView *)host;
-- (void)refreshLayout:(UIView *)host;
+- (void)dragTick:(CADisplayLink *)link;
 - (void)handlePan:(UIPanGestureRecognizer *)pan;
 @end
 
@@ -1105,67 +1109,135 @@ static __weak UIView *gTPDividerHost = nil;
     if (ratio < 0.20) ratio = 0.20;
     if (ratio > 0.80) ratio = 0.80;
     CGFloat seam = (H - 8.0) * ratio + 4.0;
-    return fabs(pt.y - seam) <= 90.0 && fabs(pt.x - W * 0.5) <= 120.0;
+    return fabs(pt.y - seam) <= 95.0 && fabs(pt.x - W * 0.5) <= 130.0;
 }
 
-- (NSArray *)topBottomContainersInHost:(UIView *)host {
+- (NSArray *)findVisiblePaneContainersInHost:(UIView *)host {
     NSMutableArray *arr = [NSMutableArray array];
-    NSMutableArray *stack = [NSMutableArray arrayWithObject:host];
-    NSUInteger guard = 0;
-    while (stack.count && guard++ < 4000) {
-        UIView *v = stack.lastObject;
-        [stack removeLastObject];
-        for (UIView *sub in v.subviews) {
-            NSString *cn = NSStringFromClass([sub class]);
-            if ([cn rangeOfString:@"ItemContainer"].location != NSNotFound && !sub.hidden && sub.alpha > 0.01) [arr addObject:sub];
-            else [stack addObject:sub];
+    id vc = self.switcherVC;
+    if (vc) {
+        SEL sel = NSSelectorFromString(@"visibleItemContainers");
+        if ([vc respondsToSelector:sel]) {
+            id dict = ((id (*)(id, SEL))objc_msgSend)(vc, sel);
+            if ([dict isKindOfClass:[NSDictionary class]]) {
+                for (id value in [dict allValues]) {
+                    if (![value isKindOfClass:[UIView class]]) continue;
+                    UIView *v = (UIView *)value;
+                    if (v.hidden || v.alpha < 0.01 || v.window != host.window || !v.superview) continue;
+                    [arr addObject:v];
+                }
+            }
         }
     }
-    return arr;
-}
-
-- (void)applyContainerFrames:(UIView *)host {
-    if (!host || !pref.topBottomSplit) return;
+    if (arr.count < 2) {
+        [arr removeAllObjects];
+        NSMutableArray *stack = [NSMutableArray arrayWithObject:host];
+        NSUInteger guard = 0;
+        while (stack.count && guard++ < 4000) {
+            UIView *v = stack.lastObject;
+            [stack removeLastObject];
+            for (UIView *sub in v.subviews) {
+                NSString *cn = NSStringFromClass([sub class]);
+                if ([cn rangeOfString:@"ItemContainer"].location != NSNotFound) {
+                    if (!sub.hidden && sub.alpha > 0.01 && sub.superview) [arr addObject:sub];
+                } else {
+                    [stack addObject:sub];
+                }
+            }
+        }
+    }
     CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
-    if (W <= 1.0 || H <= 1.0) return;
-    NSArray *arr = [self topBottomContainersInHost:host];
-    if (arr.count < 2) return;
-    NSArray *sorted = [arr sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
-        CGFloat ay = [host convertPoint:a.center fromView:a.superview].y;
-        CGFloat by = [host convertPoint:b.center fromView:b.superview].y;
-        if (ay < by) return NSOrderedAscending;
-        if (ay > by) return NSOrderedDescending;
+    NSMutableArray *filtered = [NSMutableArray array];
+    for (UIView *v in arr) {
+        if (!v.superview) continue;
+        CGRect r = [host convertRect:v.frame fromView:v.superview];
+        if (r.size.width < W * 0.55 || r.size.height < 40.0) continue;
+        [filtered addObject:v];
+    }
+    if (filtered.count < 2) filtered = arr;
+    [filtered sortUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+        CGRect ar = [host convertRect:a.frame fromView:a.superview];
+        CGRect br = [host convertRect:b.frame fromView:b.superview];
+        if (ar.origin.y < br.origin.y) return NSOrderedAscending;
+        if (ar.origin.y > br.origin.y) return NSOrderedDescending;
         return NSOrderedSame;
     }];
-    CGFloat g = 8.0, totalH = H - g;
+    return filtered;
+}
+
+- (void)refreshCachedContainersForHost:(UIView *)host {
+    NSArray *arr = [self findVisiblePaneContainersInHost:host];
+    if (arr.count < 2) { self.topContainer = nil; self.bottomContainer = nil; return; }
+    self.topContainer = arr[0];
+    self.bottomContainer = arr[1];
+}
+
+- (void)applyPaneFrames {
+    UIView *host = self.dragHost;
+    UIView *top = self.topContainer;
+    UIView *bottom = self.bottomContainer;
+    if (!host || !pref.topBottomSplit) return;
+    if (!top || !bottom || top == bottom) {
+        [self refreshCachedContainersForHost:host];
+        top = self.topContainer;
+        bottom = self.bottomContainer;
+    }
+    if (!top || !bottom || top == bottom) return;
+    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
+    if (W <= 1.0 || H <= 1.0) return;
     CGFloat ratio = gTPTopBottomRatio;
     if (ratio < 0.20) ratio = 0.20;
     if (ratio > 0.80) ratio = 0.80;
-    CGFloat topH = floor(totalH * ratio);
+    CGFloat totalH = H - 8.0;
+    CGFloat topH = round(totalH * ratio);
     if (topH < 60.0) topH = 60.0;
     if (totalH - topH < 60.0) topH = totalH - 60.0;
-    for (NSUInteger i = 0; i < 2; i++) {
-        UIView *container = sorted[i];
-        CGRect target = (i == 0) ? CGRectMake(0, 0, W, topH) : CGRectMake(0, topH + g, W, totalH - topH);
-        @try {
-            CGRect local = [host convertRect:target toView:container.superview];
-            container.frame = local;
-            container.transform = CGAffineTransformIdentity;
-        } @catch (__unused NSException *e) {}
-    }
+    CGRect topTarget = CGRectMake(0, 0, W, topH);
+    CGRect bottomTarget = CGRectMake(0, topH + 8.0, W, totalH - topH);
+    @try {
+        CGRect topLocal = [host convertRect:topTarget toView:top.superview];
+        CGRect bottomLocal = [host convertRect:bottomTarget toView:bottom.superview];
+        top.frame = topLocal;
+        bottom.frame = bottomLocal;
+    } @catch (__unused NSException *e) {}
 }
 
-- (void)refreshLayout:(UIView *)host {
-    id vc = self.switcherVC ?: gTPLastSwitcherVC;
-    if (vc) {
-        SEL sel = NSSelectorFromString(@"_updateLayoutWithCompletion:");
-        if ([vc respondsToSelector:sel]) {
-            @try {
-                ((void (*)(id, SEL, id))objc_msgSend)(vc, sel, nil);
-            } @catch (__unused NSException *e) {}
-        }
+- (void)applyPendingOnMain {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self applyPendingOnMain]; });
+        return;
     }
-    [host setNeedsLayout];
+    if (!self.dragDirty) return;
+    self.dragDirty = NO;
+    if (!self.dragHost || !pref.topBottomSplit) return;
+    [UIView performWithoutAnimation:^{
+        [self applyPaneFrames];
+    }];
+}
+
+- (void)dragTick:(CADisplayLink *)link {
+    if (link != self.dragLink) return;
+    if (!self.dragDirty) { link.paused = YES; return; }
+    CFTimeInterval now = NSProcessInfo.processInfo.systemUptime;
+    if (now < self.nextApplyAt) return;
+    self.nextApplyAt = now + 1.0 / 60.0;
+    [self applyPendingOnMain];
+    if (self.dragLink == link && !self.dragDirty) link.paused = YES;
+}
+
+- (void)startDragLinkIfNeeded {
+    if (self.dragLink) { self.dragLink.paused = NO; return; }
+    CADisplayLink *link = [CADisplayLink displayLinkWithTarget:self selector:@selector(dragTick:)];
+    link.preferredFramesPerSecond = MIN(60, MAX(1, UIScreen.mainScreen.maximumFramesPerSecond));
+    self.dragLink = link;
+    [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+
+- (void)stopDragLink {
+    CADisplayLink *link = self.dragLink;
+    self.dragLink = nil;
+    [link invalidate];
+    self.dragDirty = NO;
 }
 
 - (void)handlePan:(UIPanGestureRecognizer *)pan {
@@ -1174,28 +1246,46 @@ static __weak UIView *gTPDividerHost = nil;
     CGFloat H = host.bounds.size.height;
     if (H < 1.0) return;
     if (pan.state == UIGestureRecognizerStateBegan) {
+        self.dragHost = host;
         self.startRatio = gTPTopBottomRatio;
-        StagePadLog(@"topBottom safePan began ratio=%.3f H=%.1f", self.startRatio, H);
+        self.pendingRatio = gTPTopBottomRatio;
+        self.nextApplyAt = 0;
+        [self refreshCachedContainersForHost:host];
+        CGFloat seamY = (H - 8.0) * gTPTopBottomRatio + 4.0;
+        CGPoint p = [pan locationInView:host];
+        self.grabOffset = seamY - p.y;
+        [self startDragLinkIfNeeded];
+        StagePadLog(@"topBottom safePan began ratio=%.3f H=%.1f panes=%d,%d", self.startRatio, H, self.topContainer != nil, self.bottomContainer != nil);
     }
     if (pan.state == UIGestureRecognizerStateBegan || pan.state == UIGestureRecognizerStateChanged) {
-        CGFloat r = self.startRatio + [pan translationInView:host].y / H;
+        CGPoint p = [pan locationInView:host];
+        CGFloat r = (p.y + self.grabOffset - 4.0) / MAX(1.0, H - 8.0);
         if (r < 0.20) r = 0.20;
         if (r > 0.80) r = 0.80;
-        gTPTopBottomRatio = r;
-        [self applyContainerFrames:host];
-        [self refreshLayout:host];
+        if (fabs(r - gTPTopBottomRatio) > 0.0005) {
+            gTPTopBottomRatio = r;
+            self.pendingRatio = r;
+            self.dragDirty = YES;
+            self.dragLink.paused = NO;
+        }
         static int count = 0;
-        if (count++ < 30) StagePadLog(@"topBottom safePan changed ty=%.1f ratio=%.3f", [pan translationInView:host].y, r);
+        if (count++ < 40) StagePadLog(@"topBottom safePan changed y=%.1f ratio=%.3f", p.y, r);
     } else if (pan.state == UIGestureRecognizerStateEnded || pan.state == UIGestureRecognizerStateCancelled || pan.state == UIGestureRecognizerStateFailed) {
         if (pan.state == UIGestureRecognizerStateEnded) {
-            CGFloat r = self.startRatio + [pan translationInView:host].y / H;
+            CGPoint p = [pan locationInView:host];
+            CGFloat r = (p.y + self.grabOffset - 4.0) / MAX(1.0, H - 8.0);
             if (r < 0.20) r = 0.20;
             if (r > 0.80) r = 0.80;
             gTPTopBottomRatio = r;
             [[NSUserDefaults standardUserDefaults] setDouble:r forKey:@"TPTopBottomRatio"];
+        } else {
+            gTPTopBottomRatio = self.startRatio;
         }
-        [self applyContainerFrames:host];
-        [self refreshLayout:host];
+        self.dragDirty = YES;
+        [self applyPendingOnMain];
+        [self stopDragLink];
+        self.topContainer = nil;
+        self.bottomContainer = nil;
         StagePadLog(@"topBottom safePan end state=%ld ratio=%.3f", (long)pan.state, gTPTopBottomRatio);
     }
 }
@@ -1204,8 +1294,7 @@ static __weak UIView *gTPDividerHost = nil;
 static const void *TPTopBottomSafePanKey = &TPTopBottomSafePanKey;
 
 static void TPAttachTopBottomPanToVC(id vc) {
-    if (!vc || !pref.topBottomSplit) return;
-    if (![vc isKindOfClass:[UIViewController class]]) return;
+    if (!vc || !pref.topBottomSplit || ![vc isKindOfClass:[UIViewController class]]) return;
     if (![NSThread isMainThread]) {
         __weak id weakVC = vc;
         dispatch_async(dispatch_get_main_queue(), ^{ TPAttachTopBottomPanToVC(weakVC); });
@@ -1213,8 +1302,6 @@ static void TPAttachTopBottomPanToVC(id vc) {
     }
     UIView *host = ((UIViewController *)vc).view;
     if (!host) return;
-    gTPLastSwitcherVC = vc;
-    gTPDividerHost = host;
     if (objc_getAssociatedObject(vc, TPTopBottomSafePanKey)) return;
     TPTopBottomDividerPanTarget *target = [TPTopBottomDividerPanTarget shared];
     target.switcherVC = vc;
