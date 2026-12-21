@@ -1152,47 +1152,6 @@ static void TPGestureNoteEvent(id selfObj, id event, const char *where) {
 %end
 %end
 
-static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
-    if (!mgr || !rec) return NO;
-    @try {
-        SEL s = NSSelectorFromString(@"sceneResizePanGestureRecognizer");
-        if ([(id)mgr respondsToSelector:s]) {
-            id r = ((id (*)(id, SEL))objc_msgSend)(mgr, s);
-            if (r) return r == rec;
-        }
-    } @catch (__unused NSException *e) {}
-    return NO;
-}
-
-%group TPTopBottomGestureReceiveHook
-%hook SBFluidSwitcherGestureManager
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
-    BOOL orig = %orig;
-    if (orig) return YES;
-    if (!pref.topBottomSplit) return NO;
-    @try {
-        if (TPIsSceneResizeRecognizer(self, recognizer)) {
-            UIView *v = recognizer.view;
-            if (!v) return NO;
-            CGFloat H = v.bounds.size.height;
-            if (H < 1.0) return NO;
-            CGPoint pt = [touch locationInView:v];
-            CGFloat g = 8.0, ratio = gTPTopBottomRatio;
-            if (ratio < 0.20) ratio = 0.20;
-            if (ratio > 0.80) ratio = 0.80;
-            CGFloat seam = (H - g) * ratio + g * 0.5;
-            if (fabs(pt.y - seam) <= 70.0) {
-                static int glog2 = 0;
-                if (glog2 < 12) { glog2++; StagePadLog(@"topBottom sceneResize receiveTouch forced at y=%.1f seam=%.1f H=%.1f", pt.y, seam, H); }
-                return YES;
-            }
-        }
-    } @catch (__unused NSException *e) {}
-    return NO;
-}
-%end
-%end
-
 %ctor {
     pref = [TPPrefsObserver new];
     double savedRatio = [[NSUserDefaults standardUserDefaults] doubleForKey:@"TPTopBottomRatio"];
@@ -1243,10 +1202,7 @@ static BOOL TPIsSceneResizeRecognizer(id mgr, id rec) {
     if (objc_getClass("SBSceneResizeGestureSwitcherModifier")) {
         %init(TPTopBottomResizeGestureHooks);
     }
-    if (objc_getClass("SBFluidSwitcherGestureManager")) {
-        %init(TPTopBottomGestureReceiveHook);
-    }
-    StagePadLog(@"topBottom gesture hooks init gestureCls=%d ratio=%.3f", objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil, gTPTopBottomRatio);
+    StagePadLog(@"topBottom gesture hooks init gestureCls=%d ratio=%.3f receiveTouchOverride=disabled", objc_getClass("SBSceneResizeGestureSwitcherModifier") != Nil, gTPTopBottomRatio);
 
     // Unlock external display support for MDC versions
     void *sbFoundationHandle = dlopen("/System/Library/PrivateFrameworks/SpringBoardFoundation.framework/SpringBoardFoundation", RTLD_GLOBAL);
