@@ -3,5 +3,5 @@
 @interface TPPrefsObserver : NSObject
 @property(nonatomic, assign) BOOL allowLandscapeHomeScreen, forceEnableMedusaForLandscapeOnlyApps, hideStageManagerResizeCorners, useiPadAppSwitchingAnimation, isFloatingDockSupported, scaleGridSwitcher, mirrorStageManagerSwitcher;
 @property(nonatomic, assign) NSInteger windowingMode, stageManagerSide;
-@property(nonatomic, assign) BOOL topBottomSplit;
+@property(nonatomic, assign) BOOL topBottomSplit, snapTopBottomInStageManager;
 @end
