@@ -967,7 +967,8 @@ static CFTimeInterval gTPLastTouchedAt = 0.0;
 static NSInteger gTPFocusedRole = 0;   // 1 = 上窗（role 1），2 = 下窗（role 2），0 = 未知
 static NSInteger gTPFocusedRolePending = 0;
 static CFTimeInterval gTPFocusedRolePendingAt = 0.0;
-static __unsafe_unretained id gTPLastSplitLayout = nil;
+static NSString *gTPRoleBundleID1 = nil;
+static NSString *gTPRoleBundleID2 = nil;
 static __weak UIView *gTPPaneTop = nil;
 static __weak UIView *gTPPaneBottom = nil;
 static __weak UIView *gTPPaneHost = nil;
@@ -985,7 +986,18 @@ static void TPNoteLayoutFocus(id layout) {
         if (!first) return;
         NSInteger role = ((NSInteger (*)(id, SEL, id))objc_msgSend)(layout, rSel, first);
         if (role != 1 && role != 2) return;
-        gTPLastSplitLayout = layout;
+        SEL itemSel = NSSelectorFromString(@"itemForLayoutRole:");
+        SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
+        if ([layout respondsToSelector:itemSel]) {
+            for (NSInteger r = 1; r <= 2; r++) {
+                id item = ((id (*)(id, SEL, NSInteger))objc_msgSend)(layout, itemSel, r);
+                if (!item || ![item respondsToSelector:bidSel]) continue;
+                id bid = ((id (*)(id, SEL))objc_msgSend)(item, bidSel);
+                if (![bid isKindOfClass:[NSString class]] || ![(NSString *)bid length]) continue;
+                if (r == 1) { if (![gTPRoleBundleID1 isEqualToString:bid]) gTPRoleBundleID1 = [bid copy]; }
+                else { if (![gTPRoleBundleID2 isEqualToString:bid]) gTPRoleBundleID2 = [bid copy]; }
+            }
+        }
         if (role == gTPFocusedRole) { gTPFocusedRolePending = 0; return; }
         CFTimeInterval now = CACurrentMediaTime();
         if (role != gTPFocusedRolePending) { gTPFocusedRolePending = role; gTPFocusedRolePendingAt = now; return; }
@@ -1377,18 +1389,16 @@ static NSInteger TPKeyboardResolvePane(void) {
                     id arr = ((id (*)(id, SEL))objc_msgSend)(kbLayout, itemsSel);
                     if ([arr isKindOfClass:[NSArray class]] && [(NSArray *)arr count]) kbItem = [(NSArray *)arr firstObject];
                 }
-                id split = gTPLastSplitLayout;
-                StagePadLog(@"topBottom kbFocusedAppLayout class=%@ item=%@ split=%d",
-                    NSStringFromClass([kbLayout class]), kbItem ? @"yes" : @"nil", split != nil);
-                if (kbItem && split) {
-                    SEL itemSel = NSSelectorFromString(@"itemForLayoutRole:");
-                    for (NSInteger role = 1; role <= 2; role++) {
-                        id it = ((id (*)(id, SEL, NSInteger))objc_msgSend)(split, itemSel, role);
-                        if (it && [it isEqual:kbItem]) {
-                            StagePadLog(@"topBottom keyboard focused layout role=%ld", (long)role);
-                            return role == 1 ? 0 : 1;
-                        }
-                    }
+                SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
+                NSString *kbBundle = (kbItem && [kbItem respondsToSelector:bidSel])
+                    ? ((id (*)(id, SEL))objc_msgSend)(kbItem, bidSel) : nil;
+                if (![kbBundle isKindOfClass:[NSString class]]) kbBundle = nil;
+                StagePadLog(@"topBottom kbFocusedAppLayout class=%@ bundle=%@ r1=%@ r2=%@",
+                    NSStringFromClass([kbLayout class]), kbBundle ?: @"nil",
+                    gTPRoleBundleID1 ?: @"nil", gTPRoleBundleID2 ?: @"nil");
+                if (kbBundle.length) {
+                    if ([kbBundle isEqualToString:gTPRoleBundleID1]) { StagePadLog(@"topBottom keyboard pane from kbFocus=0"); return 0; }
+                    if ([kbBundle isEqualToString:gTPRoleBundleID2]) { StagePadLog(@"topBottom keyboard pane from kbFocus=1"); return 1; }
                 }
             }
         } @catch (__unused NSException *e) {}
@@ -1509,9 +1519,9 @@ static id TPKeyboardSceneForBundle(NSString *bundleID) {
     if (!bundleID.length) return nil;
     @try {
         NSUInteger count = 0;
-        id scene = TPKeyboardSceneInManager(bundleID, &count);
+        id scene = TPKeyboardSceneInView(gTPPaneTop, bundleID) ?: TPKeyboardSceneInView(gTPPaneBottom, bundleID);
         if (scene) return scene;
-        scene = TPKeyboardSceneInView(gTPPaneTop, bundleID) ?: TPKeyboardSceneInView(gTPPaneBottom, bundleID);
+        scene = TPKeyboardSceneInManager(bundleID, &count);
         static int sceneDiag = 0;
         if (sceneDiag < 6) {
             sceneDiag++;
@@ -1540,26 +1550,23 @@ static BOOL TPKeyboardPushSceneFrame(NSString *bundleID, CGRect frame) {
 
 static NSArray *TPKeyboardSplitBundleIDs(void) {
     NSMutableArray *out = [NSMutableArray array];
-    id layout = gTPLastSplitLayout;
-    if (!layout) return out;
-    @try {
-        SEL itemSel = NSSelectorFromString(@"itemForLayoutRole:");
-        SEL bidSel = NSSelectorFromString(@"bundleIdentifier");
-        for (NSInteger role = 1; role <= 2; role++) {
-            id item = ((id (*)(id, SEL, NSInteger))objc_msgSend)(layout, itemSel, role);
-            if (!item || ![item respondsToSelector:bidSel]) continue;
-            id bid = ((id (*)(id, SEL))objc_msgSend)(item, bidSel);
-            if ([bid isKindOfClass:[NSString class]] && [(NSString *)bid length]) [out addObject:bid];
-        }
-    } @catch (__unused NSException *e) {}
+    if (gTPRoleBundleID1.length) [out addObject:gTPRoleBundleID1];
+    if (gTPRoleBundleID2.length && ![gTPRoleBundleID2 isEqualToString:gTPRoleBundleID1]) [out addObject:gTPRoleBundleID2];
     return out;
+}
+
+static NSString *TPKeyboardBundleIDForPane(NSInteger pane) {
+    return (pane == 0) ? gTPRoleBundleID1 : gTPRoleBundleID2;
 }
 
 static void TPKeyboardApplySceneFrames(BOOL full) {
     if (!gTPKeyboardSceneFrames) gTPKeyboardSceneFrames = [NSMutableDictionary dictionary];
     CGRect screen = UIScreen.mainScreen.bounds;
     CGRect target = CGRectMake(0.0, 0.0, screen.size.width, screen.size.height);
-    for (NSString *bid in TPKeyboardSplitBundleIDs()) {
+    NSArray *wanted = TPKeyboardSplitBundleIDs();
+    NSString *only = TPKeyboardBundleIDForPane(gTPKeyboardPane);
+    if (only.length) wanted = @[only];
+    for (NSString *bid in wanted) {
         id scene = TPKeyboardSceneForBundle(bid);
         if (!scene) { StagePadLog(@"topBottom scene frame %@ scene=nil full=%d", bid, full); continue; }
         SEL settingsSel = NSSelectorFromString(@"settings");
@@ -1850,7 +1857,10 @@ static void TPKeyboardProbeTick(void) {
     CGFloat height = TPKeyboardWindowServerHeight();
     if (height >= 0) {
         if (height > 60) {
-            if (gTPKeyboardFullScreen && gTPKeyboardSceneFrames.count) TPKeyboardApplySceneFrames(YES);
+            if (gTPKeyboardFullScreen && gTPKeyboardSceneFrames.count) {
+                static CFTimeInterval lastScenePush = 0.0;
+                if (CACurrentMediaTime() - lastScenePush >= 1.0) { lastScenePush = CACurrentMediaTime(); TPKeyboardApplySceneFrames(YES); }
+            }
             gTPKeyboardTerminalHideSeen = NO;
             gTPKeyboardLastHideEventAt = 0.0;
             gTPKeyboardShowSamples = MIN((NSUInteger)2, gTPKeyboardShowSamples + 1);
@@ -1945,8 +1955,17 @@ static void TPKeyboardInstall(void) {
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)o { return YES; }
 - (void)handleTap:(UITapGestureRecognizer *)g {
     UIView *v=g.view; if (!v) return; CGPoint p=[g locationInView:v];
-    if (gTPPaneTop && gTPPaneTop.superview) { CGPoint q=[v convertPoint:p toView:gTPPaneTop.superview]; if (CGRectContainsPoint(gTPPaneTop.frame,q)) { gTPLastTouchedPane=0; gTPLastTouchedAt=CACurrentMediaTime(); return; } }
-    if (gTPPaneBottom && gTPPaneBottom.superview) { CGPoint q=[v convertPoint:p toView:gTPPaneBottom.superview]; if (CGRectContainsPoint(gTPPaneBottom.frame,q)) { gTPLastTouchedPane=1; gTPLastTouchedAt=CACurrentMediaTime(); } }
+    NSInteger best = -1, bestZ = -1;
+    if (gTPPaneTop && gTPPaneTop.superview) {
+        CGPoint q=[v convertPoint:p toView:gTPPaneTop.superview];
+        if (CGRectContainsPoint(gTPPaneTop.frame,q)) { best=0; bestZ=(NSInteger)[gTPPaneTop.superview.subviews indexOfObject:gTPPaneTop]; }
+    }
+    if (gTPPaneBottom && gTPPaneBottom.superview) {
+        CGPoint q=[v convertPoint:p toView:gTPPaneBottom.superview];
+        NSInteger z=(NSInteger)[gTPPaneBottom.superview.subviews indexOfObject:gTPPaneBottom];
+        if (CGRectContainsPoint(gTPPaneBottom.frame,q) && z > bestZ) { best=1; }
+    }
+    if (best >= 0) { gTPLastTouchedPane=best; gTPLastTouchedAt=CACurrentMediaTime(); }
 }
 @end
 
