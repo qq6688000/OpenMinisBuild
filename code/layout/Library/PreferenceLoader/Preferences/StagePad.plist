@@ -37,6 +37,28 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
+			<string>打开后不再强制关闭台前调度：控制中心开着台前调度时照常进出多任务，另外把窗口拖到屏幕上方三分之一或下方三分之一，就会吸附成上/下半屏（比例沿用上下分屏的比例）。关闭本开关则恢复原来的纯 Split View 模式。</string>
+			<key>label</key>
+			<string>双模式（台前调度 + 上下吸附）</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.apple.springboard.settingschanged</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>com.apple.springboard</string>
+			<key>key</key>
+			<string>TPSnapTopBottomInStageManager</string>
+			<key>label</key>
+			<string>台前调度里上下吸附</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
 			<string>台前调度模式：控制中心开关打开后，App 从底部上滑会缩成窗口。上下分屏模式：打开本开关并注销后，系统进入 Split View，单屏上下显示两个应用。</string>
 			<key>label</key>
 			<string>说明</string>
