@@ -973,9 +973,18 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     CGFloat W = bounds.size.width > 0 ? bounds.size.width : [UIScreen mainScreen].bounds.size.width;
     CGFloat H = bounds.size.height > 0 ? bounds.size.height : [UIScreen mainScreen].bounds.size.height;
     if (W <= 1.0 || H <= 1.0) return CGRectZero;
-    // Keep the native layout result during keyboard full-screen mode; the
-    // window container is expanded separately without touching the system's
-    // layout loop (which otherwise oscillates on every keyboard frame update).
+    // R586-style promotion must survive SpringBoard's next layout pass.
+    // Expanding the container once is not enough: the calculator will otherwise
+    // immediately write the half-screen frame back over it.
+    if (gTPKeyboardFullScreen) {
+        BOOL focusedRole = (gTPKeyboardPane == 0 && rolePrimary) || (gTPKeyboardPane == 1 && roleSide);
+        if (focusedRole) {
+            CGRect full = CGRectMake(0.0, 0.0, W, H);
+            static int keyboardFrameLog = 0;
+            if (keyboardFrameLog < 24) { keyboardFrameLog++; StagePadLog(@"topBottom keyboard layout role=%ld pane=%ld -> %@", (long)role, (long)gTPKeyboardPane, NSStringFromCGRect(full)); }
+            return full;
+        }
+    }
     // Learn the native Split View width ratio from the raw horizontal pane frames.
     if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
         if (rolePrimary) gTPLastW1 = orig.size.width;
@@ -1284,7 +1293,7 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
     @try {
         gTPPaneTop.hidden = NO;
         gTPPaneBottom.hidden = NO;
-        other.hidden = NO;
+        other.hidden = full;
         focused.hidden = NO;
         if (full) {
             if (!gTPKeyboardSavedFrameValid) {
@@ -1301,8 +1310,10 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
             [focused setNeedsLayout];
         }
         [focused setNeedsLayout];
+        [focused.superview setNeedsLayout];
+        [host setNeedsLayout];
     } @catch (__unused NSException *e) {}
-    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f", full, (long)gTPKeyboardPane, gTPTopBottomRatio);
+    StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f hiddenOther=%d", full, (long)gTPKeyboardPane, gTPTopBottomRatio, other.hidden);
 }
 
 // R586 keyboard evidence: notifications are hints; SCREENServer is the
@@ -1358,7 +1369,58 @@ static BOOL TPKeyboardReadNumber(id object, SEL selector, CGFloat *outValue) {
     return isfinite(*outValue);
 }
 
+static BOOL TPKeyboardReturnTypeMatches(NSMethodSignature *sig, const char *expected) {
+    if (!sig || sig.numberOfArguments != 2) return NO;
+    const char *type = sig.methodReturnType;
+    while (*type && strchr("rnNoORV", *type)) type++;
+    return strcmp(type, expected) == 0;
+}
+
+// UIKit's remote-keyboard arbiter reports keyboards belonging to other scenes
+// too. This is the primary visibility signal; SCREENServer remains a fallback.
+static CGFloat TPKeyboardRemoteHeight(void) {
+    static int availability = -1;
+    static Class remoteClass = Nil;
+    static Class stateClass = Nil;
+    static SEL sharedSel, currentSel, onScreenSel, positionSel;
+    if (availability < 0) {
+        remoteClass = NSClassFromString(@"_UIRemoteKeyboards");
+        stateClass = NSClassFromString(@"_UIKeyboardChangedInformation");
+        sharedSel = NSSelectorFromString(@"sharedRemoteKeyboards");
+        currentSel = NSSelectorFromString(@"currentState");
+        onScreenSel = NSSelectorFromString(@"keyboardOnScreen");
+        positionSel = NSSelectorFromString(@"keyboardPosition");
+        NSMethodSignature *sharedSig = remoteClass ? [remoteClass methodSignatureForSelector:sharedSel] : nil;
+        NSMethodSignature *currentSig = remoteClass ? [remoteClass instanceMethodSignatureForSelector:currentSel] : nil;
+        NSMethodSignature *onSig = stateClass ? [stateClass instanceMethodSignatureForSelector:onScreenSel] : nil;
+        NSMethodSignature *positionSig = stateClass ? [stateClass instanceMethodSignatureForSelector:positionSel] : nil;
+        availability = remoteClass && stateClass &&
+            TPKeyboardReturnTypeMatches(sharedSig, @encode(id)) &&
+            TPKeyboardReturnTypeMatches(currentSig, @encode(id)) &&
+            TPKeyboardReturnTypeMatches(onSig, @encode(BOOL)) &&
+            TPKeyboardReturnTypeMatches(positionSig, @encode(CGRect));
+        StagePadLog(@"topBottom keyboard remoteState available=%d", availability);
+    }
+    if (!availability) return -1.0;
+    @try {
+        id shared = ((id (*)(id, SEL))objc_msgSend)((id)remoteClass, sharedSel);
+        id state = shared ? ((id (*)(id, SEL))objc_msgSend)(shared, currentSel) : nil;
+        if (!state || ![state isKindOfClass:stateClass]) return -1.0;
+        CGFloat onScreen = 0.0;
+        if (!TPKeyboardReadNumber(state, onScreenSel, &onScreen)) return -1.0;
+        if (onScreen < 0.5) return 0.0;
+        CGRect frame = CGRectZero;
+        if (!TPKeyboardReadCGRect(state, positionSel, &frame)) return -1.0;
+        UIScreen *screen = UIScreen.mainScreen;
+        CGRect converted = [screen.fixedCoordinateSpace convertRect:frame toCoordinateSpace:screen.coordinateSpace];
+        CGRect visible = CGRectIntersection(converted, screen.bounds);
+        return CGRectIsNull(visible) ? 0.0 : CGRectGetHeight(visible);
+    } @catch (__unused NSException *e) { return -1.0; }
+}
+
 static CGFloat TPKeyboardWindowServerHeight(void) {
+    CGFloat remoteHeight = TPKeyboardRemoteHeight();
+    if (remoteHeight >= 0.0) return remoteHeight;
     if (!gTPKeyboardScreenServerResolved) {
         gTPKeyboardScreenServerResolved = YES;
         @try {
