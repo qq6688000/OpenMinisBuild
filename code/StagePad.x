@@ -963,6 +963,7 @@ static CFTimeInterval gTPKeyboardLastHideEventAt = 0.0;
 static NSInteger gTPKeyboardPane = 0;          // 0 = top pane, 1 = bottom pane
 static CGFloat gTPRatioBeforeKeyboard = 0.5;
 static NSInteger gTPLastTouchedPane = 0;
+static CFTimeInterval gTPLastTouchedAt = 0.0;
 static NSInteger gTPFocusedRole = 0;   // 1 = 上窗（role 1），2 = 下窗（role 2），0 = 未知
 static NSInteger gTPFocusedRolePending = 0;
 static CFTimeInterval gTPFocusedRolePendingAt = 0.0;
@@ -1361,6 +1362,11 @@ static BOOL TPViewContainsKeyboardHost(UIView *root) {
 
 // SpringBoard 自己知道哪个 appLayout 拿到了键盘焦点，比自己猜靠谱。
 static NSInteger TPKeyboardResolvePane(void) {
+    // 用户刚点过的窗最可信：键盘就是由那次点击带出来的。
+    if (gTPLastTouchedAt > 0.0 && (CACurrentMediaTime() - gTPLastTouchedAt) <= 45.0) {
+        StagePadLog(@"topBottom keyboard pane from touch=%ld age=%.1f", (long)gTPLastTouchedPane, CACurrentMediaTime() - gTPLastTouchedAt);
+        return gTPLastTouchedPane;
+    }
     id vc = gTPKeyboardSwitcherVC;
     SEL kbSel = NSSelectorFromString(@"keyboardFocusedAppLayout");
     if (vc && [vc respondsToSelector:kbSel]) {
@@ -1374,6 +1380,8 @@ static NSInteger TPKeyboardResolvePane(void) {
                     if ([arr isKindOfClass:[NSArray class]] && [(NSArray *)arr count]) kbItem = [(NSArray *)arr firstObject];
                 }
                 id split = gTPLastSplitLayout;
+                StagePadLog(@"topBottom kbFocusedAppLayout class=%@ item=%@ split=%d",
+                    NSStringFromClass([kbLayout class]), kbItem ? @"yes" : @"nil", split != nil);
                 if (kbItem && split) {
                     SEL itemSel = NSSelectorFromString(@"itemForLayoutRole:");
                     for (NSInteger role = 1; role <= 2; role++) {
@@ -1397,6 +1405,33 @@ static NSInteger TPKeyboardOwningPane(void) {
     BOOL bottomOwns = TPViewContainsKeyboardHost(gTPPaneBottom);
     if (topOwns != bottomOwns) return topOwns ? 0 : 1;
     return -1;
+}
+
+static void TPFitContainerContent(UIView *container) {
+    if (!container) return;
+    @try {
+        SEL pvSel = NSSelectorFromString(@"_pageView");
+        SEL pfSel = NSSelectorFromString(@"_frameForPageView");
+        if (![container respondsToSelector:pvSel]) return;
+        id pageView = ((id (*)(id, SEL))objc_msgSend)(container, pvSel);
+        if (![pageView isKindOfClass:[UIView class]]) return;
+        CGRect target = container.bounds;
+        if ([container respondsToSelector:pfSel]) {
+            CGRect pf = ((CGRect (*)(id, SEL))objc_msgSend)(container, pfSel);
+            if (pf.size.width > 1.0 && pf.size.height > 1.0) target = pf;
+        }
+        UIView *page = (UIView *)pageView;
+        if (!CGRectEqualToRect(page.frame, target)) [page setFrame:target];
+        SEL cvSel = NSSelectorFromString(@"contentView");
+        if ([page respondsToSelector:cvSel]) {
+            id cv = ((id (*)(id, SEL))objc_msgSend)(page, cvSel);
+            if ([cv isKindOfClass:[UIView class]]) {
+                UIView *content = (UIView *)cv;
+                if (!CGRectEqualToRect(content.frame, page.bounds)) [content setFrame:page.bounds];
+            }
+        }
+        StagePadLog(@"topBottom fit content container=%@ page=%@", NSStringFromCGRect(container.bounds), NSStringFromCGRect(page.frame));
+    } @catch (__unused NSException *e) {}
 }
 
 static CGRect gTPKeyboardSavedFocusedFrame = {0};
@@ -1429,6 +1464,7 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
             }
             focused.frame = [host convertRect:host.bounds toView:focused.superview];
             [focused.superview bringSubviewToFront:focused];
+            TPFitContainerContent(focused);
             [focused setNeedsLayout];
         } else {
             if (gTPKeyboardSavedFrameValid) {
@@ -1750,8 +1786,8 @@ static void TPKeyboardInstall(void) {
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)o { return YES; }
 - (void)handleTap:(UITapGestureRecognizer *)g {
     UIView *v=g.view; if (!v) return; CGPoint p=[g locationInView:v];
-    if (gTPPaneTop && gTPPaneTop.superview) { CGPoint q=[v convertPoint:p toView:gTPPaneTop.superview]; if (CGRectContainsPoint(gTPPaneTop.frame,q)) { gTPLastTouchedPane=0; return; } }
-    if (gTPPaneBottom && gTPPaneBottom.superview) { CGPoint q=[v convertPoint:p toView:gTPPaneBottom.superview]; if (CGRectContainsPoint(gTPPaneBottom.frame,q)) gTPLastTouchedPane=1; }
+    if (gTPPaneTop && gTPPaneTop.superview) { CGPoint q=[v convertPoint:p toView:gTPPaneTop.superview]; if (CGRectContainsPoint(gTPPaneTop.frame,q)) { gTPLastTouchedPane=0; gTPLastTouchedAt=CACurrentMediaTime(); return; } }
+    if (gTPPaneBottom && gTPPaneBottom.superview) { CGPoint q=[v convertPoint:p toView:gTPPaneBottom.superview]; if (CGRectContainsPoint(gTPPaneBottom.frame,q)) { gTPLastTouchedPane=1; gTPLastTouchedAt=CACurrentMediaTime(); } }
 }
 @end
 
