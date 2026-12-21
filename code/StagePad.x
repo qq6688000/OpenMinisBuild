@@ -1066,6 +1066,36 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
 %end
 %end
 
+// 台前调度（chamois）下窗口尺寸来自 center item 帧，而不是上下分屏的 role 帧；
+// 只改 role 帧会被网格吸附回原来的舞台尺寸，这正是“键盘弹出还是半屏”的原因。
+%group TPTopBottomCenterFrameHooks
+%hook SBDisplayItemLayoutAttributesCalculator
+- (CGRect)frameForCenterItemWithConfiguration:(long long)config interfaceOrientation:(long long)orientation bounds:(CGRect)bounds {
+    CGRect r = %orig;
+    if (!pref.topBottomSplit || !gTPKeyboardFullScreen) return r;
+    if (bounds.size.width <= 1.0 || bounds.size.height <= 1.0) return r;
+    CGRect full = CGRectMake(0.0, 0.0, bounds.size.width, bounds.size.height);
+    static int centerCalcLog = 0;
+    if (centerCalcLog < 24) { centerCalcLog++; StagePadLog(@"topBottom keyboard center-calc config=%lld orig=%@ -> %@", (long long)config, NSStringFromCGRect(r), NSStringFromCGRect(full)); }
+    return full;
+}
+%end
+%end
+
+%group TPTopBottomCenterVCHooks
+%hook SBFluidSwitcherViewController
+- (CGRect)_frameForCenterItemInInterfaceOrientation:(long long)orientation centerConfiguration:(long long)config {
+    CGRect r = %orig;
+    if (!pref.topBottomSplit || !gTPKeyboardFullScreen) return r;
+    CGRect b = UIScreen.mainScreen.bounds;
+    if (b.size.width <= 1.0 || b.size.height <= 1.0) return r;
+    static int centerVCLog = 0;
+    if (centerVCLog < 24) { centerVCLog++; StagePadLog(@"topBottom keyboard center-vc config=%lld orig=%@ -> %@", (long long)config, NSStringFromCGRect(r), NSStringFromCGRect(b)); }
+    return CGRectMake(0.0, 0.0, b.size.width, b.size.height);
+}
+%end
+%end
+
 %group TPTopBottomFrameHooks
 %hook SBSwitcherController
 - (CGRect)frameForItemWithRole:(NSInteger)role inMainAppLayout:(id)layout interfaceOrientation:(NSInteger)orientation {
@@ -1649,6 +1679,21 @@ static void TPKeyboardInstall(void) {
 }
 @end
 
+static void TPTopBottomLayoutProbe(UIView *host) {
+    if (!pref.topBottomSplit || !gTPKeyboardFullScreen || !host) return;
+    static CFTimeInterval lastProbe = 0.0;
+    CFTimeInterval now = CACurrentMediaTime();
+    if (now - lastProbe < 0.5) return;
+    lastProbe = now;
+    @try {
+        TPCacheKeyboardPanesFromHost(host);
+        CGRect top = (gTPPaneTop && gTPPaneTop.superview) ? [host convertRect:gTPPaneTop.frame fromView:gTPPaneTop.superview] : CGRectZero;
+        CGRect bottom = (gTPPaneBottom && gTPPaneBottom.superview) ? [host convertRect:gTPPaneBottom.frame fromView:gTPPaneBottom.superview] : CGRectZero;
+        StagePadLog(@"topBottom keyboard probe host=%@ top=%@ bottom=%@ pane=%ld",
+            NSStringFromCGRect(host.bounds), NSStringFromCGRect(top), NSStringFromCGRect(bottom), (long)gTPKeyboardPane);
+    } @catch (__unused NSException *e) {}
+}
+
 static void TPAttachKeyboardHost(id vc) {
     if (!vc || ![vc isKindOfClass:[UIViewController class]] || !pref.topBottomSplit) return;
     if (![NSThread isMainThread]) { __weak id w=vc; dispatch_async(dispatch_get_main_queue(), ^{ TPAttachKeyboardHost(w); }); return; }
@@ -1664,7 +1709,7 @@ static void TPAttachKeyboardHost(id vc) {
 
 %group TPTopBottomKeyboardHostHooks
 %hook SBFluidSwitcherViewController
-- (void)viewDidLayoutSubviews { %orig; TPAttachKeyboardHost(self); }
+- (void)viewDidLayoutSubviews { %orig; TPAttachKeyboardHost(self); TPTopBottomLayoutProbe((UIView *)((id (*)(id, SEL))objc_msgSend)(self, @selector(view))); }
 - (void)viewDidAppear:(BOOL)animated { %orig(animated); TPAttachKeyboardHost(self); }
 %end
 %end
@@ -1714,6 +1759,8 @@ static void TPAttachKeyboardHost(id vc) {
         %init(TPTopBottomVCFrameHooks);
     }
     if (canInstallStageManagerSwitcherHook()) {
+        %init(TPTopBottomCenterFrameHooks);
+        %init(TPTopBottomCenterVCHooks);
         %init(TPTopBottomFrameHooks);
     }
     if (objc_getClass("SBSceneResizeGestureSwitcherModifier")) {
