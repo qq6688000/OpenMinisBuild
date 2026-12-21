@@ -1146,7 +1146,7 @@ static BOOL canInstallStageManagerSplitViewModeHook(void) {
             }
         }
     }
-    CGFloat W = host.bounds.size.width, H = host.bounds.size.height;
+    CGFloat W = host.bounds.size.width;
     NSMutableArray *filtered = [NSMutableArray array];
     for (UIView *v in arr) {
         if (!v.superview) continue;
