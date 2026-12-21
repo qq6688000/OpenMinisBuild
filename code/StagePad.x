@@ -964,6 +964,9 @@ static NSInteger gTPKeyboardPane = 0;          // 0 = top pane, 1 = bottom pane
 static CGFloat gTPRatioBeforeKeyboard = 0.5;
 static NSInteger gTPLastTouchedPane = 0;
 static NSInteger gTPFocusedRole = 0;   // 1 = 上窗（role 1），2 = 下窗（role 2），0 = 未知
+static NSInteger gTPFocusedRolePending = 0;
+static CFTimeInterval gTPFocusedRolePendingAt = 0.0;
+static __unsafe_unretained id gTPLastSplitLayout = nil;
 static __weak UIView *gTPPaneTop = nil;
 static __weak UIView *gTPPaneBottom = nil;
 static __weak UIView *gTPPaneHost = nil;
@@ -980,10 +983,15 @@ static void TPNoteLayoutFocus(id layout) {
         id first = [(NSArray *)items firstObject];
         if (!first) return;
         NSInteger role = ((NSInteger (*)(id, SEL, id))objc_msgSend)(layout, rSel, first);
-        if (role == 1 || role == 2) {
-            if (role != gTPFocusedRole) StagePadLog(@"topBottom focus role %ld -> %ld", (long)gTPFocusedRole, (long)role);
-            gTPFocusedRole = role;
-        }
+        if (role != 1 && role != 2) return;
+        gTPLastSplitLayout = layout;
+        if (role == gTPFocusedRole) { gTPFocusedRolePending = 0; return; }
+        CFTimeInterval now = CACurrentMediaTime();
+        if (role != gTPFocusedRolePending) { gTPFocusedRolePending = role; gTPFocusedRolePendingAt = now; return; }
+        if (now - gTPFocusedRolePendingAt < 0.20) return;
+        StagePadLog(@"topBottom focus role %ld -> %ld", (long)gTPFocusedRole, (long)role);
+        gTPFocusedRole = role;
+        gTPFocusedRolePending = 0;
     } @catch (__unused NSException *e) {}
 }
 
@@ -1289,6 +1297,11 @@ static CGFloat TPTopBottomCornerRadius(void) {
 
 static void TPCacheKeyboardPanesFromHost(UIView *host) {
     if (!host) return;
+    if (gTPKeyboardFullScreen && gTPPaneTop && gTPPaneBottom &&
+        gTPPaneTop.window == host.window && gTPPaneBottom.window == host.window) {
+        gTPPaneHost = host;
+        return;
+    }
     NSMutableArray *arr = [NSMutableArray array];
     id vc = gTPKeyboardSwitcherVC;
     if (vc) {
@@ -1346,6 +1359,39 @@ static BOOL TPViewContainsKeyboardHost(UIView *root) {
     return NO;
 }
 
+// SpringBoard 自己知道哪个 appLayout 拿到了键盘焦点，比自己猜靠谱。
+static NSInteger TPKeyboardResolvePane(void) {
+    id vc = gTPKeyboardSwitcherVC;
+    SEL kbSel = NSSelectorFromString(@"keyboardFocusedAppLayout");
+    if (vc && [vc respondsToSelector:kbSel]) {
+        @try {
+            id kbLayout = ((id (*)(id, SEL))objc_msgSend)(vc, kbSel);
+            if (kbLayout) {
+                id kbItem = nil;
+                SEL itemsSel = NSSelectorFromString(@"allItems");
+                if ([kbLayout respondsToSelector:itemsSel]) {
+                    id arr = ((id (*)(id, SEL))objc_msgSend)(kbLayout, itemsSel);
+                    if ([arr isKindOfClass:[NSArray class]] && [(NSArray *)arr count]) kbItem = [(NSArray *)arr firstObject];
+                }
+                id split = gTPLastSplitLayout;
+                if (kbItem && split) {
+                    SEL itemSel = NSSelectorFromString(@"itemForLayoutRole:");
+                    for (NSInteger role = 1; role <= 2; role++) {
+                        id it = ((id (*)(id, SEL, NSInteger))objc_msgSend)(split, itemSel, role);
+                        if (it && [it isEqual:kbItem]) {
+                            StagePadLog(@"topBottom keyboard focused layout role=%ld", (long)role);
+                            return role == 1 ? 0 : 1;
+                        }
+                    }
+                }
+            }
+        } @catch (__unused NSException *e) {}
+    }
+    if (gTPFocusedRole == 1) return 0;
+    if (gTPFocusedRole == 2) return 1;
+    return gTPLastTouchedPane;
+}
+
 static NSInteger TPKeyboardOwningPane(void) {
     BOOL topOwns = TPViewContainsKeyboardHost(gTPPaneTop);
     BOOL bottomOwns = TPViewContainsKeyboardHost(gTPPaneBottom);
@@ -1372,7 +1418,7 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
     @try {
         gTPPaneTop.hidden = NO;
         gTPPaneBottom.hidden = NO;
-        other.hidden = full && gTPKeyboardOwnerConfirmed;
+        other.hidden = full;
         focused.hidden = NO;
         if (full) {
             if (!gTPKeyboardSavedFrameValid) {
@@ -1588,7 +1634,7 @@ static void TPKeyboardPromoteIfConfirmed(void) {
     NSInteger actualOwner = TPKeyboardOwningPane();
     gTPKeyboardOwnerConfirmed = (actualOwner >= 0);
     NSInteger selected = actualOwner;
-    if (selected < 0) selected = (gTPFocusedRole == 2) ? 1 : ((gTPFocusedRole == 1) ? 0 : gTPLastTouchedPane);
+    if (selected < 0) selected = TPKeyboardResolvePane();
     gTPKeyboardPane = selected;
     StagePadLog(@"topBottom keyboard owner top=%d bottom=%d confirmed=%d focusedRole=%ld selected=%ld touched=%ld",
         TPViewContainsKeyboardHost(gTPPaneTop), TPViewContainsKeyboardHost(gTPPaneBottom), gTPKeyboardOwnerConfirmed,
