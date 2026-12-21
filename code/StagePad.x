@@ -975,7 +975,8 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     if (gTPKeyboardFullScreen) {
         BOOL focusedIsPrimary = (gTPKeyboardPane == 0);
         if (focusedIsPrimary == rolePrimary) return CGRectMake(0.0, 0.0, W, H);
-        return CGRectMake(0.0, H + 12.0, W, 44.0);
+        // Keep the unfocused pane at its normal split geometry. Hiding it or
+        // shoving it off-screen left a large black hole when the keyboard rose.
     }
     // Learn the native Split View width ratio from the raw horizontal pane frames.
     if (orig.size.width > 1.0 && orig.size.width < W - 1.0 && orig.size.height >= 0.9 * H) {
@@ -1295,13 +1296,10 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
     UIView *other = (gTPKeyboardPane == 0) ? gTPPaneBottom : gTPPaneTop;
     gTPTopBottomActiveUntil = 0.0;
     @try {
-        if (full) {
-            other.hidden = YES;
-            focused.hidden = NO;
-            focused.frame = [host convertRect:host.bounds toView:focused.superview];
-        } else {
-            gTPPaneTop.hidden = NO; gTPPaneBottom.hidden = NO;
-        }
+        gTPPaneTop.hidden = NO;
+        gTPPaneBottom.hidden = NO;
+        other.hidden = NO;
+        focused.hidden = NO;
         id vc = gTPKeyboardSwitcherVC;
         if (vc) {
             SEL layoutSel = NSSelectorFromString(@"_updateLayoutWithCompletion:");
@@ -1311,7 +1309,6 @@ static void TPKeyboardApplyFullScreen(BOOL full) {
         }
         [host setNeedsLayout];
         [host layoutIfNeeded];
-        if (!full) TPApplyKeyboardSplitFrames(host);
     } @catch (__unused NSException *e) {}
     StagePadLog(@"topBottom keyboard fullscreen=%d pane=%ld ratio=%.3f", full, (long)gTPKeyboardPane, gTPTopBottomRatio);
 }
