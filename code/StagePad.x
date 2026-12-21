@@ -951,8 +951,6 @@ static BOOL TPIsSplitLayout(id layout) {
 
 static int gTPTopBottomLogCount = 0;
 static CGFloat gTPTopBottomRatio = 0.5;
-static CGFloat gTPDragStartRatio = 0.5;
-
 static CGFloat gTPLastW1 = 0.0, gTPLastW2 = 0.0;
 
 static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag, CGRect orig) {
