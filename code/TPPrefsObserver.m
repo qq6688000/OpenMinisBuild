@@ -13,6 +13,7 @@
     [self observeKey:@"TPStageManagerSide"];
     [self observeKey:@"TPMirrorStageManagerSwitcher"];
     [self observeKey:@"TPTopBottomSplit"];
+    [self observeKey:@"TPSnapTopBottomInStageManager"];
     // Fetch keys
     [self observeValueForKeyPath:nil ofObject:nil change:nil context:nil];
     return self;
