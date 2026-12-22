@@ -1064,6 +1064,7 @@ static void TPNoteLayoutFocus(id layout) {
 // 先挪回窗顶；挪不动就直接藏掉，保证屏幕上只剩贴在自己窗顶的那一条。
 static NSMutableArray *gTPStatusBarHidden = nil;
 static BOOL gTPStatusBarFixPending = NO;
+static NSInteger gTPStatusBarRetry = 0;
 static NSInteger gTPStatusBarLogCount = 0;
 
 static void TPFixPaneStatusBars(void) {
@@ -1091,8 +1092,14 @@ static void TPFixPaneStatusBars(void) {
                     gTPStatusBarLogCount++;
                     StagePadLog(@"topBottom sb pane=%lu class=%@ frame=%@ dy=%.1f hidden=%d", (unsigned long)idx, cn, NSStringFromCGRect(f), dy, (int)v.hidden);
                 }
-                if (dy < -6.0 || dy > 120.0) {
-                    // 位置不对：先尝试挪到本窗顶边，同一高度、同一尺寸
+                if (idx == 1) {
+                    // 下窗：iPhone 原生分屏只有一条状态栏，下窗那条一律藏掉，
+                    // 否则它会被压在下窗顶边，看上去就是图标跑到屏幕底部。
+                    if (!v.hidden) {
+                        v.hidden = YES;
+                        if (![gTPStatusBarHidden containsObject:v]) [gTPStatusBarHidden addObject:v];
+                    }
+                } else if (dy < -6.0 || dy > 120.0) {
                     CGRect target = CGRectMake(f.origin.x, paneTopY, f.size.width, f.size.height);
                     CGRect local = [sup convertRect:target fromView:nil];
                     if ([gTPStatusBarHidden containsObject:v]) { v.hidden = NO; [gTPStatusBarHidden removeObject:v]; }
@@ -1101,7 +1108,6 @@ static void TPFixPaneStatusBars(void) {
                     CGFloat ady = after.origin.y - paneTopY;
                     StagePadLog(@"topBottom sb pane=%lu moved dy=%.1f -> %.1f", (unsigned long)idx, dy, ady);
                     if (ady < -6.0 || ady > 120.0) {
-                        // 挪不动就藏掉，别盖住别的东西
                         v.hidden = YES;
                         if (![gTPStatusBarHidden containsObject:v]) [gTPStatusBarHidden addObject:v];
                         StagePadLog(@"topBottom sb pane=%lu hidden fallback class=%@", (unsigned long)idx, cn);
@@ -1114,6 +1120,13 @@ static void TPFixPaneStatusBars(void) {
             for (UIView *c in v.subviews) [queue addObject:c];
         }
     }
+    // 系统下一次布局可能把状态栏重新摆回来，藏过东西就自己再复核几轮
+    if (gTPStatusBarHidden.count && gTPStatusBarRetry < 10) {
+        gTPStatusBarRetry++;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            @try { TPFixPaneStatusBars(); } @catch (__unused NSException *e) {}
+        });
+    }
 }
 
 static void TPSchedulePaneStatusBarFix(void) {
@@ -1122,6 +1135,7 @@ static void TPSchedulePaneStatusBarFix(void) {
     gTPStatusBarFixPending = YES;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.22 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         gTPStatusBarFixPending = NO;
+        gTPStatusBarRetry = 0;
         @try { TPFixPaneStatusBars(); } @catch (__unused NSException *e) {}
     });
 }
