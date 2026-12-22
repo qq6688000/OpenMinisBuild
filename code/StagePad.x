@@ -1058,6 +1058,74 @@ static void TPNoteLayoutFocus(id layout) {
     } @catch (__unused NSException *e) {}
 }
 
+// 状态栏归位：台前调度给每个窗口各自一条状态栏，我们把它翻成上下以后，
+// 下窗那条没有被重新贴到自己窗的顶边，被摆到了屏幕底部，看上去就是图标错位。
+// 这里扫两个窗的子树，凡是状态栏类视图、位置又明显不在自己窗顶部 120pt 内的，
+// 先挪回窗顶；挪不动就直接藏掉，保证屏幕上只剩贴在自己窗顶的那一条。
+static NSMutableArray *gTPStatusBarHidden = nil;
+static BOOL gTPStatusBarFixPending = NO;
+static NSInteger gTPStatusBarLogCount = 0;
+
+static void TPFixPaneStatusBars(void) {
+    if (!pref.topBottomSplit) return;
+    if (!gTPPaneTop || !gTPPaneBottom) return;
+    if (!gTPPaneTop.superview || !gTPPaneBottom.superview) return;
+    if (!gTPStatusBarHidden) gTPStatusBarHidden = [NSMutableArray array];
+    NSArray *panes = @[gTPPaneTop, gTPPaneBottom];
+    for (NSUInteger idx = 0; idx < panes.count; idx++) {
+        UIView *pane = panes[idx];
+        CGRect paneScreen = [pane.superview convertRect:pane.frame toView:nil];
+        CGFloat paneTopY = paneScreen.origin.y;
+        NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:pane];
+        NSUInteger budget = 2600;
+        while (queue.count && budget--) {
+            UIView *v = queue.firstObject;
+            [queue removeObjectAtIndex:0];
+            NSString *cn = NSStringFromClass([v class]);
+            if ([cn rangeOfString:@"StatusBar" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                UIView *sup = v.superview;
+                if (!sup) continue;
+                CGRect f = [sup convertRect:v.frame toView:nil];
+                CGFloat dy = f.origin.y - paneTopY;
+                if (gTPStatusBarLogCount < 24) {
+                    gTPStatusBarLogCount++;
+                    StagePadLog(@"topBottom sb pane=%lu class=%@ frame=%@ dy=%.1f hidden=%d", (unsigned long)idx, cn, NSStringFromCGRect(f), dy, (int)v.hidden);
+                }
+                if (dy < -6.0 || dy > 120.0) {
+                    // 位置不对：先尝试挪到本窗顶边，同一高度、同一尺寸
+                    CGRect target = CGRectMake(f.origin.x, paneTopY, f.size.width, f.size.height);
+                    CGRect local = [sup convertRect:target fromView:nil];
+                    v.hidden = NO;
+                    [v setFrame:local];
+                    CGRect after = [sup convertRect:v.frame toView:nil];
+                    CGFloat ady = after.origin.y - paneTopY;
+                    StagePadLog(@"topBottom sb pane=%lu moved dy=%.1f -> %.1f", (unsigned long)idx, dy, ady);
+                    if (ady < -6.0 || ady > 120.0) {
+                        // 挪不动就藏掉，别盖住别的东西
+                        v.hidden = YES;
+                        if (![gTPStatusBarHidden containsObject:v]) [gTPStatusBarHidden addObject:v];
+                        StagePadLog(@"topBottom sb pane=%lu hidden fallback class=%@", (unsigned long)idx, cn);
+                    }
+                } else if (v.hidden && [gTPStatusBarHidden containsObject:v]) {
+                    v.hidden = NO;
+                    [gTPStatusBarHidden removeObject:v];
+                }
+            }
+            for (UIView *c in v.subviews) [queue addObject:c];
+        }
+    }
+}
+
+static void TPSchedulePaneStatusBarFix(void) {
+    if (!pref.topBottomSplit) return;
+    if (gTPStatusBarFixPending) return;
+    gTPStatusBarFixPending = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.22 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        gTPStatusBarFixPending = NO;
+        @try { TPFixPaneStatusBars(); } @catch (__unused NSException *e) {}
+    });
+}
+
 static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *tag, CGRect orig) {
     if (!pref.topBottomSplit) return CGRectZero;
     BOOL rolePrimary = (role == 1);
@@ -1092,6 +1160,16 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     CGFloat y = rolePrimary ? 0.0 : (topH + g);
     CGRect out = CGRectMake(0.0, y, W, outH);
     gTPTopBottomActiveUntil = CACurrentMediaTime() + 2.0;
+    // 窗几何真的变了才去归位状态栏，避免每次布局都全树扫
+    {
+        static CGRect lastTop = CGRectNull;
+        static CGRect lastBottom = CGRectNull;
+        if (rolePrimary) {
+            if (!CGRectEqualToRect(lastTop, out)) { lastTop = out; TPSchedulePaneStatusBarFix(); }
+        } else {
+            if (!CGRectEqualToRect(lastBottom, out)) { lastBottom = out; TPSchedulePaneStatusBarFix(); }
+        }
+    }
     if (gTPTopBottomLogCount < 12) {
         gTPTopBottomLogCount++;
         StagePadLog(@"topBottom %s role=%ld -> %@", tag, (long)role, NSStringFromCGRect(out));
@@ -1573,6 +1651,7 @@ static void TPFitContainerContent(UIView *container) {
             }
         }
         StagePadLog(@"topBottom fit content container=%@ page=%@", NSStringFromCGRect(container.bounds), NSStringFromCGRect(page.frame));
+        TPSchedulePaneStatusBarFix();
     } @catch (__unused NSException *e) {}
 }
 
