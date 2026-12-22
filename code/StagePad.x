@@ -1095,7 +1095,7 @@ static void TPFixPaneStatusBars(void) {
                     // 位置不对：先尝试挪到本窗顶边，同一高度、同一尺寸
                     CGRect target = CGRectMake(f.origin.x, paneTopY, f.size.width, f.size.height);
                     CGRect local = [sup convertRect:target fromView:nil];
-                    v.hidden = NO;
+                    if ([gTPStatusBarHidden containsObject:v]) { v.hidden = NO; [gTPStatusBarHidden removeObject:v]; }
                     [v setFrame:local];
                     CGRect after = [sup convertRect:v.frame toView:nil];
                     CGFloat ady = after.origin.y - paneTopY;
@@ -1162,12 +1162,12 @@ static CGRect TPTopBottomHalfFrame(NSInteger role, CGRect bounds, const char *ta
     gTPTopBottomActiveUntil = CACurrentMediaTime() + 2.0;
     // 窗几何真的变了才去归位状态栏，避免每次布局都全树扫
     {
-        static CGRect lastTop = CGRectNull;
-        static CGRect lastBottom = CGRectNull;
+        static CGRect lastTop; static BOOL haveTop = NO;
+        static CGRect lastBottom; static BOOL haveBottom = NO;
         if (rolePrimary) {
-            if (!CGRectEqualToRect(lastTop, out)) { lastTop = out; TPSchedulePaneStatusBarFix(); }
+            if (!haveTop || !CGRectEqualToRect(lastTop, out)) { haveTop = YES; lastTop = out; TPSchedulePaneStatusBarFix(); }
         } else {
-            if (!CGRectEqualToRect(lastBottom, out)) { lastBottom = out; TPSchedulePaneStatusBarFix(); }
+            if (!haveBottom || !CGRectEqualToRect(lastBottom, out)) { haveBottom = YES; lastBottom = out; TPSchedulePaneStatusBarFix(); }
         }
     }
     if (gTPTopBottomLogCount < 12) {
