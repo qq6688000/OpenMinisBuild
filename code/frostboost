@@ -1,0 +1,35 @@
+#!/bin/sh
+# FrostBoost 控制：frostboost on | off | status
+P=/var/mobile/Library/Preferences/com.minis.frostboost.plist
+S=/var/mobile/Library/Preferences/com.minis.frostboost.status.plist
+case "$1" in
+on|off)
+    v=true
+    [ "$1" = off ] && v=false
+    mkdir -p /var/mobile/Library/Preferences
+    printf '%s\n' \
+        '<?xml version="1.0" encoding="UTF-8"?>' \
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+        "<plist version=\"1.0\"><dict><key>enabled</key><$v/><key>expiresAt</key><real>0</real></dict></plist>" > "$P"
+    chmod 644 "$P"
+    echo "FrostBoost: $1，5 秒内生效（不用重启 thermalmonitord）"
+    ;;
+status)
+    if [ -f "$S" ]; then
+        plutil -p "$S" 2>/dev/null || cat "$S"
+    else
+        echo "没有状态文件：插件没加载进 thermalmonitord"
+    fi
+    ;;
+diag)
+    echo "== dylib"; ls -l /var/jb/Library/MobileSubstrate/DynamicLibraries/FrostBoost.* 2>/dev/null
+    echo "== thermalmonitord"; ps -A 2>/dev/null | grep thermalmonitord | grep -v grep
+    echo "== ellekit"; ls /var/jb/usr/lib/libellekit* /var/jb/usr/lib/libsubstrate* 2>/dev/null | head -4
+    echo "== status"; [ -f "$S" ] && (plutil -p "$S" 2>/dev/null || cat "$S") || echo none
+    echo "== loadlog"; tail -6 /var/mobile/Library/Preferences/com.minis.frostboost.load.log 2>/dev/null || echo none
+    ;;
+*)
+    echo "用法: frostboost on | off | status | diag"
+    exit 1
+    ;;
+esac

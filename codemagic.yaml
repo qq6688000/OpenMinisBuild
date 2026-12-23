@@ -1,62 +1,62 @@
 workflows:
-  cardmerge-root-hide-code3:
-    name: 卡片合流 0.1.0 RootHide Theos
-    max_build_duration: 45
+  frostboost-code3:
+    name: FrostBoost 0.2.5 面板版 RootHide FAT
+    max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: frostboost-020-code3-20261223
+          include: true
+          source: true
     scripts:
-      - name: 准备 Theos 与打包工具
+      - name: 编译双切片并签名
         script: |
           set -euo pipefail
-          brew install dpkg ldid libarchive ripgrep
-          export THEOS="$HOME/theos"
-          if [ ! -f "$THEOS/makefiles/common.mk" ]; then
-            git clone --depth 1 --recursive https://github.com/roothide/theos.git "$THEOS"
-          fi
-          export PATH="$(brew --prefix libarchive)/bin:$PATH"
-          xcodebuild -version | tee dist-编译器版本.txt
-          test -f "$THEOS/makefiles/common.mk"
-      - name: Theos 编译与标准打包
-        script: |
-          set -euo pipefail
-          export THEOS="$HOME/theos"
-          export PATH="$(brew --prefix libarchive)/bin:$PATH"
-          cd code
-          make clean
-          make package FINALPACKAGE=1 THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
-          cd ..
           mkdir -p dist
-          printf '%s\n' 'make package FINALPACKAGE=1 THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip' > dist/构建命令.txt
-      - name: 包结构与红线核验
+          brew install ldid dpkg
+          FLAGS="-arch arm64 -arch arm64e -mios-version-min=16.0 -fobjc-arc -fblocks -Os -Wall -Wextra -I code -undefined dynamic_lookup"
+          xcrun --sdk iphoneos clang $FLAGS -dynamiclib -install_name @rpath/FrostBoost.dylib -o dist/FrostBoost.dylib code/FrostBoost.m 2>&1 | tee dist/compile-tweak.log
+          xcrun --sdk iphoneos clang $FLAGS -dynamiclib -install_name @rpath/FrostBoostPrefs.dylib -o dist/FrostBoostPrefs.dylib code/Settings.m 2>&1 | tee dist/compile-prefs.log
+          printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>platform-application</key><true/></dict></plist>' > dist/ent.plist
+          ldid -Sdist/ent.plist dist/FrostBoost.dylib dist/FrostBoostPrefs.dylib
+          lipo -info dist/FrostBoost.dylib | tee dist/arch-tweak.txt
+          lipo -info dist/FrostBoostPrefs.dylib | tee dist/arch-prefs.txt
+      - name: 组装 RootHide deb
         script: |
           set -euo pipefail
-          export PATH="$(brew --prefix libarchive)/bin:$PATH"
-          DEB=$(rg --files -uuu code/packages | rg '\.deb$' | head -n 1)
-          [ -n "$DEB" ] || { echo '未生成 deb'; exit 1; }
-          mkdir -p dist /tmp/cardmerge-package
-          ar -t "$DEB" | tee dist/ar成员.txt
-          python3 - "$DEB" <<'PY'
-          import subprocess,sys
-          expected=["debian-binary","control.tar.gz","data.tar.gz"]
-          got=subprocess.check_output(["ar","-t",sys.argv[1]],text=True).splitlines()
-          if got != expected: raise SystemExit("ar 成员不符: "+repr(got))
-          PY
-          dpkg-deb -I "$DEB" | tee dist/包信息.txt
-          dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
-          dpkg-deb -f "$DEB" Package Name Version Architecture Depends Installed-Size | tee dist/包字段.txt
-          dpkg-deb -x "$DEB" /tmp/cardmerge-package
-          DYLIB=$(rg --files -uuu /tmp/cardmerge-package | rg '/CardMerge\.dylib$' | head -n 1)
-          [ -n "$DYLIB" ] || { echo '包内缺少 CardMerge.dylib'; exit 1; }
-          HITS=$(strings "$DYLIB" | rg -c 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
-          HITS=${HITS:-0}
-          echo "first_responder_hits=$HITS" | tee dist/红线检查.txt
-          [ "$HITS" = 0 ] || { echo '命中 first-responder selector'; exit 1; }
-          ldid -S "$DYLIB"
-          ldid -I "$DYLIB" > dist/签名信息.txt 2>&1 || codesign -dvv "$DYLIB" > dist/签名信息.txt 2>&1
-          lipo -info "$DYLIB" | tee dist/真实架构.txt
-          lipo -info "$DYLIB" | rg 'arm64e' >/dev/null || { echo '缺少 arm64e slice'; exit 1; }
+          mkdir -p pkg/DEBIAN pkg/Library/MobileSubstrate/DynamicLibraries pkg/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle pkg/Library/PreferenceLoader/Preferences pkg/usr/bin
+          cp code/control pkg/DEBIAN/control
+          cp dist/FrostBoost.dylib pkg/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib
+          cp code/FrostBoost.plist pkg/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib.plist
+          cp dist/FrostBoostPrefs.dylib pkg/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/FrostBoostPrefs
+          cp code/Info.plist pkg/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/Info.plist
+          cp code/FrostBoostPrefsLoader.plist pkg/Library/PreferenceLoader/Preferences/FrostBoost.plist
+          cp code/frostboost pkg/usr/bin/frostboost
+          cp code/postinst pkg/DEBIAN/postinst
+          chmod 755 pkg/usr/bin/frostboost pkg/DEBIAN/postinst pkg/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/FrostBoostPrefs
+          chmod 755 pkg/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib
+          chmod 644 pkg/DEBIAN/control pkg/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib.plist pkg/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/Info.plist pkg/Library/PreferenceLoader/Preferences/FrostBoost.plist
+          dpkg-deb -Zxz -b pkg dist/com.minis.frostboost_0.2.5+roothide1_iphoneos-arm64e.deb
+      - name: 静态验收
+        script: |
+          set -euo pipefail
+          DEB=dist/com.minis.frostboost_0.2.5+roothide1_iphoneos-arm64e.deb
+          dpkg-deb -I "$DEB" > dist/package-info.txt
+          dpkg-deb -c "$DEB" > dist/package-files.txt
+          rm -rf chk && mkdir chk && dpkg-deb -x "$DEB" chk
+          T=chk/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib
+          U=chk/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/FrostBoostPrefs
+          test -f chk/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/Info.plist
+          lipo -info "$T" | tee dist/真实架构.txt
+          lipo -info "$U" | tee dist/面板架构.txt
+          otool -l "$T" | grep -c LC_CODE_SIGNATURE | tee dist/签名段数.txt
+          sh -n chk/usr/bin/frostboost && echo 脚本语法OK | tee dist/脚本检查.txt
+          plutil -lint chk/Library/PreferenceLoader/Preferences/FrostBoost.plist chk/Library/PreferenceBundles/com.minis.frostboost.prefs.bundle/Info.plist | tee dist/plist检查.txt
+          strings "$T" | grep -E 'setCPUPowerCeiling|setGPUPowerCeiling' | tee dist/接口字符串.txt
           shasum -a 256 "$DEB" | tee dist/SHA256SUMS.txt
     artifacts:
-      - code/packages/*.deb
       - dist/**
