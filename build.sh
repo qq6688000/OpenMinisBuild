@@ -11,6 +11,6 @@ out=dist/FrostBoostPrefs
 xcrun lipo -create arm64.bundlebin arm64e.bundlebin -output "$out"
 codesign -f -s - --timestamp=none --identifier com.minis.frostboost.prefs "$out"
 codesign --verify --strict --all-architectures "$out"
-xcrun lipo -verify_arch arm64 arm64e "$out"
+xcrun lipo "$out" -verify_arch arm64 arm64e
 { echo 'codesign --verify --strict --all-architectures PASS'; xcrun lipo -archs "$out"; xcrun otool -arch all -hv "$out"; xcrun otool -arch all -L "$out"; shasum -a 256 "$out" Settings.m FBModel.h check.c; } >> dist/check.txt
 cat dist/check.txt
