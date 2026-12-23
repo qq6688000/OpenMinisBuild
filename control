@@ -1,0 +1,9 @@
+Package: com.minis.frostboost
+Name: FrostBoost 热状态面板
+Version: 0.4.0
+Architecture: iphoneos-arm64e
+Description: iOS 系统热状态、充电和低电量信息，带手动调暗与前后对比。仅设置面板，不改动温控策略，不运行后台服务。
+Maintainer: Minis
+Author: Minis
+Section: Tweaks
+Depends: firmware (>= 16.0), firmware (<< 17.0), preferenceloader

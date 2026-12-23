@@ -1,0 +1,12 @@
+workflows:
+  frostboost-panel:
+    name: FrostBoost 0.4.0 - Settings only
+    max_build_duration: 10
+    instance_type: mac_mini_m2
+    environment:
+      xcode: 16.4
+    scripts:
+      - name: Check model, build arm64 and arm64e, verify signatures
+        script: bash build.sh
+    artifacts:
+      - dist/*
