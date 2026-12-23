@@ -1,0 +1,9 @@
+Package: com.minis.frostboost
+Name: FrostBoost 温控限频
+Version: 0.3.5
+Architecture: iphoneos-arm64e
+Description: 面板版。仅 iPhone 15,3 / iOS 16：注入 thermalmonitord，CPU/GPU 分开记录近期功率上限，只恢复降幅不超过正常上限一半的轻度限频；严重过热或低电量模式按原值放行。
+Maintainer: Minis
+Author: Minis
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.7000) | ellekit, firmware (>= 16.0), firmware (<< 17.0), preferenceloader

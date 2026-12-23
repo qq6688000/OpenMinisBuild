@@ -1,62 +1,53 @@
 workflows:
-  cardmerge-root-hide-code3:
-    name: 卡片合流 0.1.0 RootHide Theos
-    max_build_duration: 45
+  frostboost-theos:
+    name: FrostBoost 0.3.0 Theos roothide
+    max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
+      vars:
+        THEOS: /Users/builder/theos-fb
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: frostboost-030-theos-20261223
+          include: true
+          source: true
     scripts:
-      - name: 准备 Theos 与打包工具
+      - name: 装 Theos
         script: |
           set -euo pipefail
-          brew install dpkg ldid libarchive ripgrep
-          export THEOS="$HOME/theos"
-          if [ ! -f "$THEOS/makefiles/common.mk" ]; then
-            git clone --depth 1 --recursive https://github.com/roothide/theos.git "$THEOS"
-          fi
-          export PATH="$(brew --prefix libarchive)/bin:$PATH"
-          xcodebuild -version | tee dist-编译器版本.txt
-          test -f "$THEOS/makefiles/common.mk"
-      - name: Theos 编译与标准打包
-        script: |
-          set -euo pipefail
-          export THEOS="$HOME/theos"
-          export PATH="$(brew --prefix libarchive)/bin:$PATH"
-          cd code
-          make clean
-          make package FINALPACKAGE=1 THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip
-          cd ..
           mkdir -p dist
-          printf '%s\n' 'make package FINALPACKAGE=1 THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip' > dist/构建命令.txt
-      - name: 包结构与红线核验
+          brew install ldid dpkg
+          rm -rf "$THEOS"
+          git clone --depth 1 --recursive https://github.com/theos/theos.git "$THEOS"
+          ls "$THEOS" | tr '\n' ' ' | tee dist/theos-ls.txt
+          ls "$THEOS/lib" | tr '\n' ' ' | tee dist/theos-libs.txt
+      - name: 编译打包
         script: |
           set -euo pipefail
-          export PATH="$(brew --prefix libarchive)/bin:$PATH"
-          DEB=$(rg --files -uuu code/packages | rg '\.deb$' | head -n 1)
-          [ -n "$DEB" ] || { echo '未生成 deb'; exit 1; }
-          mkdir -p dist /tmp/cardmerge-package
-          ar -t "$DEB" | tee dist/ar成员.txt
-          python3 - "$DEB" <<'PY'
-          import subprocess,sys
-          expected=["debian-binary","control.tar.gz","data.tar.gz"]
-          got=subprocess.check_output(["ar","-t",sys.argv[1]],text=True).splitlines()
-          if got != expected: raise SystemExit("ar 成员不符: "+repr(got))
-          PY
-          dpkg-deb -I "$DEB" | tee dist/包信息.txt
-          dpkg-deb -c "$DEB" | tee dist/包文件清单.txt
-          dpkg-deb -f "$DEB" Package Name Version Architecture Depends Installed-Size | tee dist/包字段.txt
-          dpkg-deb -x "$DEB" /tmp/cardmerge-package
-          DYLIB=$(rg --files -uuu /tmp/cardmerge-package | rg '/CardMerge\.dylib$' | head -n 1)
-          [ -n "$DYLIB" ] || { echo '包内缺少 CardMerge.dylib'; exit 1; }
-          HITS=$(strings "$DYLIB" | rg -c 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
-          HITS=${HITS:-0}
-          echo "first_responder_hits=$HITS" | tee dist/红线检查.txt
-          [ "$HITS" = 0 ] || { echo '命中 first-responder selector'; exit 1; }
-          ldid -S "$DYLIB"
-          ldid -I "$DYLIB" > dist/签名信息.txt 2>&1 || codesign -dvv "$DYLIB" > dist/签名信息.txt 2>&1
-          lipo -info "$DYLIB" | tee dist/真实架构.txt
-          lipo -info "$DYLIB" | rg 'arm64e' >/dev/null || { echo '缺少 arm64e slice'; exit 1; }
+          export PATH="$THEOS/bin:$PATH"
+          export THEOS_PACKAGE_ARCH=iphoneos-arm64e
+          make clean > /dev/null 2>&1 || true
+          make package FINALPACKAGE=1 2>&1 | tee dist/build.log
+          ls -l packages | tee -a dist/build.log
+          cp packages/*.deb dist/
+      - name: 验收
+        script: |
+          set -euo pipefail
+          set -- dist/*.deb
+          test "$#" = 1
+          DEB="$1"
+          python3 gate.py "$DEB" | tee dist/gate.txt
+          dpkg-deb -f "$DEB" > dist/package-fields.txt
+          dpkg-deb -c "$DEB" > dist/package-files.txt
+          rm -rf chk && mkdir chk && dpkg-deb -x "$DEB" chk
+          T=$(find chk -name 'FrostBoost.dylib' | head -1)
+          lipo -info "$T" | tee dist/真实架构.txt
+          otool -l "$T" | grep -A3 LC_ID_DYLIB | tee dist/install-name.txt
+          otool -L "$T" | tee dist/dylibs-used.txt
+          otool -l "$T" | grep -c LC_CODE_SIGNATURE | tee dist/签名段数.txt
           shasum -a 256 "$DEB" | tee dist/SHA256SUMS.txt
     artifacts:
-      - code/packages/*.deb
       - dist/**
