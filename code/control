@@ -1,9 +1,9 @@
-Package: com.minis.cardmerge
-Name: 卡片合流
-Version: 0.1.2+roothide1
+Package: com.minis.frostboost
+Name: FrostBoost 温控解除
+Version: 0.5.0
 Architecture: iphoneos-arm64e
-Description: SpringBoard switcher-card drag pairing prototype with dual-scene presentation.
+Description: 接管 thermalmonitord 热判定链，强制 nominal 模拟模式、吞降频动作、顶满 CPU/GPU/包功率上限，解除发热后的性能限制。带设置面板展示解除证据。
 Maintainer: Minis
 Author: Minis
 Section: Tweaks
-Depends: mobilesubstrate (>= 0.9.7000) | ellekit, firmware (>= 16.0)
+Depends: firmware (>= 16.0), firmware (<< 17.0), preferenceloader

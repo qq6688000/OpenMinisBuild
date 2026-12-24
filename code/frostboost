@@ -1,0 +1,41 @@
+#!/bin/sh
+# frostboost — 命令行查看与开关
+# 用法: frostboost [status|on|off|diag]
+CONF=/var/mobile/Library/Preferences/com.minis.frostboost.plist
+STAT=/var/mobile/Library/Preferences/com.minis.frostboost.status.plist
+LOG=/var/mobile/Library/Preferences/com.minis.frostboost.load.log
+DYLIB=/var/jb/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib
+
+set_conf() {
+    # 用 plutil 改 enabled 键，保留其它设置
+    /usr/bin/plutil -replace enabled -bool "$1" "$CONF" 2>/dev/null \
+        || { [ -f "$CONF" ] || echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>enabled</key><bool/></dict></plist>' > "$CONF"; \
+             /usr/bin/plutil -replace enabled -bool "$1" "$CONF" 2>/dev/null; }
+    echo "FrostBoost 已$([ "$1" = YES ] && echo 开启 || echo 关闭)（thermalmonitord 5 秒内热加载）"
+}
+
+pval() {
+    /usr/bin/plutil -extract "$1" raw -o - "$STAT" 2>/dev/null || echo "?"
+}
+
+case "${1:-status}" in
+    on)   set_conf YES ;;
+    off)  set_conf NO ;;
+    diag)
+        echo "== dylib ==";      ls -l "$DYLIB" 2>/dev/null || echo "缺失"
+        echo "== thermalmonitord =="; ps -A | grep thermalmonitor | grep -v grep
+        echo "== status ==";     cat "$STAT" 2>/dev/null || echo "无状态文件"
+        echo "== loadlog ==";    tail -n 20 "$LOG" 2>/dev/null || echo "无加载日志"
+        ;;
+    *)
+        if [ ! -f "$STAT" ]; then
+            echo "FrostBoost: 无状态文件，dylib 可能未进 thermalmonitord（跑 frostboost diag）"
+            exit 1
+        fi
+        echo "enabled=$(pval enabled)  nominal=$(pval nominal)  mask=$(pval mask)"
+        echo "CPU seen=$(pval seenCPU) fixed=$(pval fixedCPU) max=$(pval maxCPU)"
+        echo "GPU seen=$(pval seenGPU) fixed=$(pval fixedGPU) max=$(pval maxGPU)"
+        echo "PKG seen=$(pval seenPKG) fixed=$(pval fixedPKG) max=$(pval maxPKG)"
+        echo "swallows=$(pval swallows)  pid=$(pval pid)  at=$(pval at)"
+        ;;
+esac

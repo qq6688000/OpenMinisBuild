@@ -1,0 +1,20 @@
+#!/bin/bash
+# FrostBoost 0.5.0 postinst（RootHide）
+# 1) 用设备自带 ldid 重签 dylib——工具链产 ad-hoc 签名在 arm64e 系统进程过不了校验。
+# 2) 用正确路径的 killall 重启 thermalmonitord（iOS 在 /usr/bin/killall，不是 /usr/sbin/）。
+DYLIB=/var/jb/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib
+
+for LDID in /var/jb/usr/bin/ldid /usr/bin/ldid /var/jb/usr/local/bin/ldid; do
+    if [ -x "$LDID" ] && [ -f "$DYLIB" ]; then
+        "$LDID" -S "$DYLIB" 2>&1
+        echo "FrostBoost: resigned with $LDID (exit $?)"
+        break
+    fi
+done
+
+KILL=$(command -v killall || echo /usr/bin/killall)
+"$KILL" -9 thermalmonitord 2>&1
+echo "FrostBoost: killall thermalmonitord exit $?"
+"$KILL" -9 Preferences 2>/dev/null
+echo "FrostBoost 0.5.0 installed; dylib resigned, thermalmonitord restarted."
+exit 0
