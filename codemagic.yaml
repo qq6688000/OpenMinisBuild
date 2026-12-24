@@ -9,7 +9,7 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: spacewallpaper-010-20261224
+        - pattern: spacewallpaper-011-20261224
           include: true
           source: true
     scripts:
