@@ -9,6 +9,7 @@
 @end
 
 @interface SpaceWallpaperPrefsController : PSListController <UIDocumentPickerDelegate>
+@property(nonatomic, retain) NSArray *specifiers;
 @end
 
 @implementation SpaceWallpaperPrefsController
