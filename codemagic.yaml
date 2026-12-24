@@ -1,7 +1,7 @@
 workflows:
-  frostboost-050:
-    name: FrostBoost 0.5.0 温控解除
-    max_build_duration: 15
+  spacewallpaper-010:
+    name: SpaceWallpaper 0.1.0 空间壁纸面板
+    max_build_duration: 20
     instance_type: mac_mini_m2
     environment:
       xcode: 16.4
@@ -9,13 +9,12 @@ workflows:
       events:
         - push
       branch_patterns:
-        - pattern: frostboost-050-20261224
+        - pattern: spacewallpaper-010-20261224
           include: true
           source: true
     scripts:
-      - name: Build tweak + prefs, verify, checksum
-        script: bash build.sh
+      - name: Build prefs bundle, pack rootless + roothide deb, verify
+        script: bash code/build.sh
     artifacts:
-      - dist/FrostBoost.dylib
-      - dist/FrostBoostPrefs
+      - code/dist/*.deb
       - dist/check.txt
