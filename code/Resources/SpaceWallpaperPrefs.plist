@@ -1,1 +1,1 @@
-{ entry = { bundle = SpaceWallpaperPrefs; }; label = "空间壁纸"; }
+{ entry = { bundle = SpaceWallpaperPrefs; cell = PSLinkCell; detail = SpaceWallpaperPrefsController; isController = true; label = "空间壁纸"; }; }
