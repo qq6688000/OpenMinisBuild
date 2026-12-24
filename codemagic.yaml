@@ -1,6 +1,6 @@
 workflows:
-  spacewallpaper-010:
-    name: SpaceWallpaper 0.1.0 空间壁纸面板
+  spacewallpaper-011:
+    name: SpaceWallpaper 0.1.1 目录修复
     max_build_duration: 20
     instance_type: mac_mini_m2
     environment:
