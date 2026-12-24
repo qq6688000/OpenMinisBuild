@@ -52,7 +52,7 @@ while off < len(raw):
     off += 60 + size + (size % 2)
 print(sys.argv[1], sorted(members))
 for n in ('control.tar.gz', 'data.tar.gz'):
-    with tarfile.open(fileobj=io.BytesIO(members[n]), mode='r:') as t:
+    with tarfile.open(fileobj=io.BytesIO(members[n]), mode='r:gz') as t:
         for m in t.getmembers():
             print(' ', n, m.name, oct(m.mode), m.size)
 PY
