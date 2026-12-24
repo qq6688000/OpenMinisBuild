@@ -1,5 +1,5 @@
 #!/bin/bash
-# 空间壁纸 0.1.0 — macOS 侧（Codemagic Xcode）
+# 空间壁纸 0.1.1 修复版 — macOS 侧（Codemagic Xcode）
 # 产物: code/dist/SpaceWallpaperPrefs  code/dist/SpaceWallpaper-{rootless,roothide}.deb  dist/check.txt
 set -euo pipefail
 mkdir -p dist code/dist
