@@ -83,7 +83,7 @@ def build(flavor, arch):
             assert got[d_].isdir(), ("missing dir entry", d_)
         assert got[BUNDLE + "SpaceWallpaperPrefs"].mode & 0o111
         for n in got:
-            assert n.startswith("./Library/"), n
+            assert n == "./Library" or n.startswith("./Library/"), n
     print(f"{path} {len(out)} bytes ok, {len(DIRS)} dir entries")
 
 
