@@ -2,8 +2,15 @@ import gzip, io, pathlib, tarfile, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-BUNDLE = "./var/jb/Library/PreferenceBundles/SpaceWallpaperPrefs.bundle/"
-LOADER = "./var/jb/Library/PreferenceLoader/Preferences/SpaceWallpaperPrefs.plist"
+BUNDLE = "./Library/PreferenceBundles/SpaceWallpaperPrefs.bundle/"
+LOADER = "./Library/PreferenceLoader/Preferences/SpaceWallpaperPrefs.plist"
+DIRS = [
+    "./Library",
+    "./Library/PreferenceBundles",
+    "./Library/PreferenceBundles/SpaceWallpaperPrefs.bundle",
+    "./Library/PreferenceLoader",
+    "./Library/PreferenceLoader/Preferences",
+]
 
 
 def gz_tar(items):
@@ -11,12 +18,17 @@ def gz_tar(items):
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.GNU_FORMAT) as t:
         for name, data, mode in items:
             x = tarfile.TarInfo(name)
-            x.size = len(data)
             x.mode = mode
             x.uid = x.gid = 0
             x.uname = x.gname = "root"
             x.mtime = 0
-            t.addfile(x, io.BytesIO(data))
+            if data is None:
+                x.type = tarfile.DIRTYPE
+                x.size = 0
+                t.addfile(x)
+            else:
+                x.size = len(data)
+                t.addfile(x, io.BytesIO(data))
     return gzip.compress(raw.getvalue(), compresslevel=9, mtime=0)
 
 
@@ -30,11 +42,12 @@ def ar_member(name, data):
 
 def build(flavor, arch):
     exe = (DIST / "SpaceWallpaperPrefs").read_bytes()
-    items = [(BUNDLE + "SpaceWallpaperPrefs", exe, 0o755)]
+    items = [(d, None, 0o755) for d in DIRS]
+    items.append((BUNDLE + "SpaceWallpaperPrefs", exe, 0o755))
     for f in ("Info.plist", "Root.plist"):
         items.append((BUNDLE + f, (ROOT / "Resources" / f).read_bytes(), 0o644))
     items.append((LOADER, (ROOT / "Resources" / "SpaceWallpaperPrefs.plist").read_bytes(), 0o644))
-    ver = "0.1.0" + ("+roothide1" if flavor == "roothide" else "")
+    ver = "0.1.2" + ("+roothide1" if flavor == "roothide" else "")
     control = (
         "Package: org.minis.spacewallpaper\n"
         "Name: SpaceWallpaper\n"
@@ -52,7 +65,7 @@ def build(flavor, arch):
     path = DIST / f"SpaceWallpaper-{flavor}.deb"
     path.write_bytes(out)
 
-    # 自检：按 ar 结构逐个走成员，校验成员名、control 字段、payload 前缀、可执行位
+    # 自检：ar 成员名、control 字段、payload 前缀与父目录、可执行位
     names, off = [], 8
     for _ in range(3):
         assert out[off + 58:off + 60] == b"`\n", out[off + 58:off + 60]
@@ -65,10 +78,13 @@ def build(flavor, arch):
         ctl = t.extractfile("./control").read().decode()
     assert f"Architecture: {arch}" in ctl and f"Version: {ver}" in ctl
     with tarfile.open(fileobj=io.BytesIO(gzip.decompress(d)), mode="r:") as t:
-        for m in t.getmembers():
-            assert m.name.startswith("./var/jb/"), m.name
-        assert t.getmember(BUNDLE + "SpaceWallpaperPrefs").mode & 0o111
-    print(f"{path} {len(out)} bytes ok")
+        got = {m.name: m for m in t.getmembers()}
+        for d_ in DIRS:
+            assert got[d_].isdir(), ("missing dir entry", d_)
+        assert got[BUNDLE + "SpaceWallpaperPrefs"].mode & 0o111
+        for n in got:
+            assert n.startswith("./Library/"), n
+    print(f"{path} {len(out)} bytes ok, {len(DIRS)} dir entries")
 
 
 if __name__ == "__main__":
