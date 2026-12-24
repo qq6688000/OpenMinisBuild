@@ -1,0 +1,1 @@
+{ items = ({cell = PSGroupCell; label = "空间壁纸预览"; }, {cell = PSButtonCell; label = "选择照片并预览视差"; action = choosePhoto; }); }
