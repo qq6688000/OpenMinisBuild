@@ -8,12 +8,12 @@ if [ "$1" = "configure" ]; then
     # iPad and 2 on anything else; any other answer means it could not run (a crash, a failed start): that is no reason to skip the setup, so it
     # is said and the normal path goes on.
     if [ -x "$H" ]; then
-        "$H" --is-ipad; rc=$?
+        "$H" --is-supported-device; rc=$?
         if [ "$rc" = 2 ]; then
-            echo "MacStatusBar&Dock is made for iPad. It does nothing on this device; you can remove it."
+            echo "MacStatusBar&Dock: unsupported device model; setup skipped."
             exit 0
         elif [ "$rc" != 0 ]; then
-            echo "MacStatusBar&Dock: the iPad check could not run (code $rc); setting up as on an iPad." >&2
+            echo "MacStatusBar&Dock: device check could not run (code $rc); continuing fail-safe setup." >&2
         fi
     fi
     [ -x "$H" ] && "$H" --welcome-check "$2"   # (first: before anything of ours is written; $2 = the version upgraded from, empty on a first install)

@@ -197,8 +197,8 @@ __attribute__((constructor)) static void MSBDLoad(void) {
 #else
     if ((kind & ~kSpotlight) == kUIKit) kind = MSBDRecoveryKind(kind, MSBDRecoveryApp(path), NULL);   // (nothing of ours in the recovery apps)
 #endif
-    int noIPad = kind && !MSBDIsIPad();   // (an iPhone made to look like an iPad: nothing at all, not even the rows)
-    if (noIPad) kind = 0;
+    int unsupportedDevice = kind && !MSBDIsSupportedDevice();   // (an iPhone made to look like an iPad: nothing at all, not even the rows)
+    if (unsupportedDevice) kind = 0;
 #if DEBUG
     if (kind & kSpringBoard) MSBDGatePublish(MSBD_GATE_FAKE_STATE, (uint64_t)MSBDFakeMajorFile());   // (before the version is read)
 #endif
@@ -267,9 +267,9 @@ __attribute__((constructor)) static void MSBDLoad(void) {
         mach_timebase_info_data_t tb; mach_timebase_info(&tb);
         double us = (double)(mach_absolute_time() - t0) * tb.numer / tb.denom / 1000.0;
         FILE *f = fopen("/tmp/msbd-loader.log", "a");
-        if (f) { fprintf(f, "%s: kind %u, iPadOS %d%s%s, %u parts loaded%s, %.1f us\n", getprogname(), kind, MSBDOSMajor(), rowsOnly ? (MSBDVersionTested() ? " (crash guard safe mode: rows only)" : " (untested: rows only)") : "", noIPad ? " (no iPad: nothing)" : "", loaded, quitSetGone ? " (no status bar part: the prewarm quit set's file removed)" : "", us); fclose(f); }
+        if (f) { fprintf(f, "%s: kind %u, iPadOS %d%s%s, %u parts loaded%s, %.1f us\n", getprogname(), kind, MSBDOSMajor(), rowsOnly ? (MSBDVersionTested() ? " (crash guard safe mode: rows only)" : " (untested: rows only)") : "", unsupportedDevice ? " (unsupported device: nothing)" : "", loaded, quitSetGone ? " (no status bar part: the prewarm quit set's file removed)" : "", us); fclose(f); }
     }
 #else
-    (void)loaded; (void)noIPad; (void)quitSetGone;
+    (void)loaded; (void)unsupportedDevice; (void)quitSetGone;
 #endif
 }

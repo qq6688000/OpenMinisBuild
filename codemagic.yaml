@@ -32,7 +32,7 @@ workflows:
           make -C base clean >/tmp/msbd-clean.log 2>&1 || true
           set +e
           rm -rf /tmp/msbd-build.log dist
-          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless > /tmp/msbd-build.log 2>&1
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide > /tmp/msbd-build.log 2>&1
           rc=$?
           echo "MAKE_EXIT=$rc"
           mkdir -p dist

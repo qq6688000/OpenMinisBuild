@@ -2314,13 +2314,13 @@ int main(int argc, char **argv) {
         if (argc > 1 && strcmp(argv[1], "--ptranim-giveback") == 0) return PointerAnimationsGiveBackAsMobile();
         if (argc > 1 && strcmp(argv[1], "--optperf-giveback") == 0) return OptPerfGiveBackAsMobile();
         if (argc > 1 && strcmp(argv[1], "--forget-prewarm-prefs") == 0) return ForgetPrewarmPrefsAsMobile(argc > 2 ? argv[2] : NULL);   // (the same: mobile before anything else)
-        // Not an iPad (common/DeviceGate.h): nothing but giving back. The daemon stays idle (launchd would restart it if it quit).
+        // Unsupported device model (common/DeviceGate.h): nothing but giving back. The daemon stays idle (launchd would restart it if it quit).
         if (argc > 1 && strcmp(argv[1], "--os-major") == 0) { printf("%ld\n", (long)[NSProcessInfo processInfo].operatingSystemVersion.majorVersion); return 0; }   // (postinst: the iPadOS 17+ Settings entries)
-        if (argc > 1 && strcmp(argv[1], "--is-ipad") == 0) return MSBDIsIPad() ? 0 : 2;   // (postinst: 2, not 1, so a failed start never reads as "not an iPad")
-        if (argc > 1 && strcmp(argv[1], "--quit-set-kept") == 0) return MSBDIsIPad() && QuitSetKept() ? 0 : 1;   // (postinst: dasd's quit-set file made only for a SpringBoard that keeps one)
+        if (argc > 1 && strcmp(argv[1], "--is-supported-device") == 0) return MSBDIsSupportedDevice() ? 0 : 2;
+        if (argc > 1 && strcmp(argv[1], "--quit-set-kept") == 0) return MSBDIsSupportedDevice() && QuitSetKept() ? 0 : 1;   // (postinst: dasd's quit-set file made only for a SpringBoard that keeps one)
         if (argc > 1 && strcmp(argv[1], "--quit-set-copy") == 0) return CopyQuitSetForDasd();   // (postinst, after --quit-set-kept said one is kept: the copy, as mobile)
         if (argc > 1 && strcmp(argv[1], "--dasd-part-current") == 0) return DasdPartCurrent() ? 0 : 1;   // (postinst: dasd restarted only when it lacks the prewarm block just installed)
-        if (!MSBDIsIPad()) {
+        if (!MSBDIsSupportedDevice()) {
             if (argc < 2) dispatch_main();
             if (strcmp(argv[1], "--uninstall") != 0 && strcmp(argv[1], "--restore-engines") != 0 && strcmp(argv[1], "--restore-msb-off") != 0 && strcmp(argv[1], "--giveback-styles") != 0) return 0;
         }

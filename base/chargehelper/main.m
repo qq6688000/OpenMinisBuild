@@ -1314,7 +1314,7 @@ static void Evaluate(NSString *why) { @autoreleasepool {   // (run-loop callback
     // ChargeLimit.h MSBDChargeLeverCheck). Charge going in under our hold: its check is under way, the iPad kept awake for it (MSBDChargeIn holdChecked).
     BOOL ampRead = [b[@"Amperage"] respondsToSelector:@selector(intValue)];
     int chargeIn = (ampRead && amp > 100) || isCharging ? 1 : ampRead ? 0 : -1;
-    MSBDChargeIn in = { holdAt, soc, plugged, [gState[@"fullNow"] boolValue] || calibrating, gPrev, gRunning && MSBDIsIPad() && TweakMeantToRun(),
+    MSBDChargeIn in = { holdAt, soc, plugged, [gState[@"fullNow"] boolValue] || calibrating, gPrev, gRunning && MSBDIsSupportedDevice() && TweakMeantToRun(),
                         MSBDChargeCutAllowed(now, gCutStarted, gCutMisread), comeDownTo, gHoldIgnored, gCutIgnored,
                         gPrev == kMSBDChargeHold && (gLeverIn[0] > 0 || (gLeverUp[0] > 0 && now - gLeverUp[0] < 120)), gHoldRetried,
                         gPrev == kMSBDChargeHold && chargeIn != 0, 0, gUnstable, gUnstableLetGo };
@@ -1683,7 +1683,7 @@ static BOOL JobLockTake(void);
 static void JobLockRelease(void);
 #endif
 static BOOL ChargeWanted(void) {
-    if (!MSBDIsIPad()) return NO;
+    if (!MSBDIsSupportedDevice()) return NO;
     ChargeSettings s = SettingsRead(NO);
     return MSBDChargeLimitOn(s.limit) || s.runOnAdapter;
 }
@@ -1920,7 +1920,7 @@ int main(int argc, char **argv) {
             gPMU || !gBattery ? @"" : gSoc ? @": the hold is iPadOS's own charge limit" :
             gSmcHold ? [NSString stringWithFormat:@": the hold is the SMC's own charge inhibit (CHTE; powerd's ChargeInhibit did not reach the charger here, seen %.1f days ago)", (now - smcAt) / 86400] :
             @": the hold is powerd's ChargeInhibit");
-        if (!MSBDIsIPad()) Log(@"not an iPad: nothing to do");
+        if (!MSBDIsSupportedDevice()) Log(@"unsupported device: nothing to do");
         CFRunLoopSourceRef src = IOPSNotificationCreateRunLoopSource(PowerSourceChanged, NULL);
         if (src) { CFRunLoopAddSource(CFRunLoopGetMain(), src, kCFRunLoopDefaultMode); CFRelease(src); }
         int t1 = 0, t2 = 0, t3 = 0, t4 = 0;

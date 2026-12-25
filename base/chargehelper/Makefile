@@ -1,6 +1,6 @@
 TARGET := iphone:clang:16.5:15.0
 ARCHS = arm64 arm64e
-THEOS_PACKAGE_SCHEME = rootless
+THEOS_PACKAGE_SCHEME = roothide
 
 # Signed with macOS's own codesign, ad hoc, entitlements in DER form too (ejecthelper/Makefile: this Mac's ldid signatures are killed at launch on
 # iPadOS 15 and later when they carry entitlements).

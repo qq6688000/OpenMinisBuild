@@ -621,7 +621,6 @@ static void DMTitleRecordNativeTo(DMNativeWindow *w, CGRect to);   // (WindowKey
 static DMNativeKeyView *gNativeKeys;
 static BOOL DMDesktopHasKeysNow(void);   // (Desktop.h: the desktop -- Finder's -- was clicked last, or a name is edited on it)
 @implementation DMNativeKeyView
-- (BOOL)canBecomeFirstResponder { return YES; }
 - (NSArray<UIKeyCommand *> *)keyCommands {
     id w = gNativeActive;
     if (DMDesktopHasKeysNow()) return @[];   // (the desktop's keys meanwhile, 1.7.8: a native window's shortcut -- Command-Delete -- must not act on its own selection)

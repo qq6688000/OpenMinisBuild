@@ -1,6 +1,6 @@
 TARGET := iphone:clang:16.5:15.0
 ARCHS = arm64 arm64e
-THEOS_PACKAGE_SCHEME = rootless
+THEOS_PACKAGE_SCHEME = roothide
 
 # 1.8.9.7 Advanced Diagnostics (common/AdvDiag.h, hold switch MSBD_ADVDIAG_SHIPPED): System Address-Space Health's reading (AsidReading.h)
 # needs com.apple.private.memoryinfo, as zprint has. While the feature ships the helper is signed with it (entitlements.plist), with macOS's own

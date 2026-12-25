@@ -1108,16 +1108,9 @@ enum { DMDLLookRow = 0, DMDLLookGrid = 1, DMDLLookFan = 2 };
     return @[esc];
 }
 - (void)dmEscape { [[DMDownloadsPanel shared] searchEscape]; }
-- (BOOL)becomeFirstResponder {
-    if (![[DMDownloadsPanel shared] searchFieldWillFocus]) return NO;
-    BOOL ok = [super becomeFirstResponder];
-    if (!ok) [[DMDownloadsPanel shared] searchFieldDidUnfocus];
-    return ok;
-}
-- (BOOL)resignFirstResponder {
-    BOOL ok = [super resignFirstResponder];
-    if (ok) [[DMDownloadsPanel shared] searchFieldDidUnfocus];
-    return ok;
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (!self.window && self.isFirstResponder) [[DMDownloadsPanel shared] searchFieldDidUnfocus];
 }
 @end
 

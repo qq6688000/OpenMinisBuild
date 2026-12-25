@@ -7644,8 +7644,6 @@ static UIButton *DMAboutClassicPushButton(NSString *title, CGRect frame, dispatc
     self.ramCircleView.layer.borderColor = [DMAboutCCol(divider) resolvedColorWithTraitCollection:self.traitCollection].CGColor;
 }
 
-- (BOOL)canBecomeFirstResponder { return YES; }
-
 - (NSArray<UIKeyCommand *> *)keyCommands {
     NSMutableArray<UIKeyCommand *> *cmds = [NSMutableArray array];
     [cmds addObject:[UIKeyCommand keyCommandWithInput:UIKeyInputEscape modifierFlags:0 action:@selector(dm_closeKey)]];

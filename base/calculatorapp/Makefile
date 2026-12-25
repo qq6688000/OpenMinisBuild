@@ -1,6 +1,6 @@
 TARGET := iphone:clang:16.5:15.0
 ARCHS = arm64
-THEOS_PACKAGE_SCHEME = rootless
+THEOS_PACKAGE_SCHEME = roothide
 
 # (1.8.9.9) Signed with macOS's codesign as msbdeject and msbdcharge are (iPadOS 15 and later need the entitlements in DER form too), with its
 # bundle id as the signing identifier (Theos signs a temporary file, whose name became the identifier) and one entitlement: no data container

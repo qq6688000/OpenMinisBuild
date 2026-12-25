@@ -1,8 +1,8 @@
 Package: com.besiktasliseba.macstatusbaranddock
 Name: MacStatusBar&Dock
 Version: 1.9.4plusx
-Architecture: iphoneos-arm64
-Description: A macOS-style status bar, menus, windows and Dock for iPadOS. iPad only.
+Architecture: iphoneos-arm64e
+Description: A macOS-style status bar, Dock, windows and desktop features adapted for iPhone on iOS 16.
 Maintainer: besiktasliseba
 Author: besiktasliseba
 Section: Tweaks
