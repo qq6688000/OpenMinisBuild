@@ -1,0 +1,7 @@
+#!/bin/sh
+for L in /var/jb/usr/bin/ldid /usr/bin/ldid /var/jb/usr/local/bin/ldid; do
+  if [ -x "$L" ]; then "$L" -S /var/jb/Library/MobileSubstrate/DynamicLibraries/FrostBoost.dylib 2>/dev/null || true; break; fi
+done
+/usr/bin/killall -9 thermalmonitord 2>/dev/null || true
+/usr/bin/killall -9 Preferences 2>/dev/null || true
+exit 0
