@@ -12,10 +12,10 @@ MacStatusBar_FILES = loader/Loader.c
 # The version the parts carry (the crash guard's record, BuildInfo.txt): control's Version. A dev build gives its own as a make argument --
 # gmake package MSBD_BUILD_VERSION=1.8.4~x07 --, which overrides this line; one in the environment does not (verify-release.sh compares them).
 MSBD_BUILD_VERSION := $(shell sed -n 's/^Version: //p' control)
-MacStatusBar_CFLAGS = -DMSBD_LINE_DOCK=0 -DMSBD_BUILD_VERSION='"$(MSBD_BUILD_VERSION)"' -I$(THEOS)/vendor/include -include roothide.h
+MacStatusBar_CFLAGS = -DMSBD_LINE_DOCK=0 -DMSBD_BUILD_VERSION='"$(MSBD_BUILD_VERSION)"' -I$(THEOS)/vendor/include -include roothide/roothide.h
 MacStatusBar_LDFLAGS = -L$(THEOS)/vendor/lib/iphone/roothide -lroothide
 MacDock_FILES = loader/Loader.c
-MacDock_CFLAGS = -DMSBD_LINE_DOCK=1 -DMSBD_BUILD_VERSION='"$(MSBD_BUILD_VERSION)"' -I$(THEOS)/vendor/include -include roothide.h
+MacDock_CFLAGS = -DMSBD_LINE_DOCK=1 -DMSBD_BUILD_VERSION='"$(MSBD_BUILD_VERSION)"' -I$(THEOS)/vendor/include -include roothide/roothide.h
 MacDock_LDFLAGS = -L$(THEOS)/vendor/lib/iphone/roothide -lroothide
 
 # The crash guard's helper (common/CrashGuard.h): judges a SpringBoard crash report with Foundation, which the loaders do not link. Opened by the
