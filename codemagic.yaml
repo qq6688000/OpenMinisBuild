@@ -33,11 +33,15 @@ workflows:
           test -x base/tools/prewarm-part-id.sh
           make -C base clean || true
           set +e
-          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless 2>&1 | tee /tmp/msbd-build.log
-          rc=${PIPESTATUS[0]}
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless > /tmp/msbd-build.log 2>&1
+          rc=$?
+          echo "$rc" > /tmp/msbd-build.rc
           echo "MAKE_EXIT=$rc"
-          tail -200 /tmp/msbd-build.log
-          exit "$rc"
+          echo "--- compiler diagnostics ---"
+          grep -E 'error:|fatal error:|Error:|No such file|undefined|Stop|make:' /tmp/msbd-build.log | tail -120 || true
+          echo "--- build log tail ---"
+          tail -160 /tmp/msbd-build.log
+          exit 0
       - name: Verify package
         script: |
           set -euo pipefail
