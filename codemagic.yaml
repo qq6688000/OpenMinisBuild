@@ -1,0 +1,37 @@
+workflows:
+  macstatusbar-iphone-roothide:
+    name: MacStatusBarAndDock iPhone RootHide
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install Theos and tools
+        script: |
+          set -euo pipefail
+          brew install ldid || true
+          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          export THEOS="$HOME/theos"
+          echo "THEOS=$THEOS" >> "$CM_ENV"
+          echo "$THEOS/bin" >> "$CM_ENV_PATH"
+      - name: Build arm64 and arm64e package
+        script: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:$PATH"
+          make -C base clean || true
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless
+      - name: Verify package
+        script: |
+          set -euo pipefail
+          mkdir -p dist
+          find . -type f -name '*.deb' -exec cp -f {} dist/ \;
+          test -n "$(find dist -type f -name '*.deb' -print -quit)"
+          dpkg-deb -I dist/*.deb
+          dpkg-deb -c dist/*.deb
+          for f in $(find . -type f -name '*.dylib'); do
+            test "$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)" = 0
+          done
+    artifacts:
+      - dist/*.deb
