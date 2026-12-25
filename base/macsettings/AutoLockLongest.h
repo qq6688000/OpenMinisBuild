@@ -1,3 +1,4 @@
+#import <roothide.h>
 // AutoLockLongest.h -- shared by the two sides of the longer Auto-Lock times: AutoLock.x (Settings, the list) and AutoLockTimer.x (SpringBoard, the
 // idle timer that keeps them).
 #pragma once
@@ -21,7 +22,7 @@ static inline BOOL MSAutoLockKeepsTime(double t, double total) { return isfinite
 // is given back when a SpringBoard keeps it again, if the user has not picked another time meanwhile. Removal gives nothing back later.
 #define MS_AUTOLOCK_STOCK_LONGEST 3600.0   // (1 hour: stock SpringBoard's longest kept time, MAX_TOTAL_INTERVAL on 15-18)
 #define MS_AUTOLOCK_CHECK "com.besiktasliseba.macsettings.autolock.check"   // (the root helper: removed, switched off or on -- look again; carries nothing)
-#define MS_AUTOLOCK_OFF_MARKER "/var/jb/var/lib/sshtoggled-engines/msb-off-restored"   // (root's: MacStatusBar switched off; "removal" while being removed)
+#define MS_AUTOLOCK_OFF_MARKER JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-restored")   // (root's: MacStatusBar switched off; "removal" while being removed)
 #define MS_AUTOLOCK_DOMAIN "com.besiktasliseba.macsettings"
 #define MS_AUTOLOCK_RECORD "autoLockLoweredFrom"   // (the time we lowered to 1 hour, to give back; in MS_AUTOLOCK_DOMAIN)
 typedef enum { MSAutoLockStay = 0, MSAutoLockLower, MSAutoLockLowerAndRecord, MSAutoLockGiveBack, MSAutoLockForget } MSAutoLockStep;

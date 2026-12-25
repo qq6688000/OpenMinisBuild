@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CrashCause.h -- our death record (MacStatusBar&Dock 1.8.7.7, GitHub #14): when SpringBoard dies of an uncaught Objective-C exception, one line
 // that names it. iPadOS 15/16 crash reports carry no exception reason at all (the four of #14 had none), so neither we nor the user could tell
 // whose crash it was; 17/18 reports sometimes do ("exceptionReason"). The crash guard's helper reads the line back for the report of that
@@ -29,7 +30,7 @@
 #include <pthread.h>
 
 #ifndef MSBD_CAUSE_FILE   // (= CrashBlame.h; overridable for the Mac test, tools/test-crashcause.sh)
-#define MSBD_CAUSE_FILE "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt"
+#define MSBD_CAUSE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
 #endif
 #define MSBD_CAUSE_MAX_LINES 4   // (per process)
 

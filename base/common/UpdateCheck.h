@@ -1,3 +1,4 @@
+#import <roothide.h>
 // UpdateCheck.h -- "MacStatusBar&Dock Update…" in the Apple menu, shown only while a newer version of this package is waiting (2026-09-30).
 // Nothing is downloaded by us (README/SECURITY: the tweak never contacts a server). The package managers download our repo's package list
 // whenever they refresh; that local copy is read here and compared with the installed version (dpkg's status file). So the row appears once
@@ -58,7 +59,7 @@ static inline int MSBDVersionCompare(NSString *a, NSString *b) {   // <0, 0, >0 
 // the package manager offers.
 static inline NSArray<NSString *> *MSBDRepoListFiles(void) {
     NSMutableArray *out = [NSMutableArray array];
-    for (NSString *dir in @[@"/var/jb/var/lib/apt/lists", @"/var/mobile/Library/Application Support/xyz.willy.Zebra/lists"]) {
+    for (NSString *dir in @[JBROOT_PATH_NSSTRING(@"/var/lib/apt/lists"), @"/var/mobile/Library/Application Support/xyz.willy.Zebra/lists"]) {
         for (NSString *f in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
             if (([f hasPrefix:@"besiktasliseba.github.io_repo"] || [f hasPrefix:@"havoc.app_"]) && [f hasSuffix:@"Packages"]) [out addObject:[dir stringByAppendingPathComponent:f]];
     }

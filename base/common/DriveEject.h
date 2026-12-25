@@ -1,3 +1,4 @@
+#import <roothide.h>
 // DriveEject.h -- a connected drive's eject and its name (1.7.3): the rules Finder (statusbar/DriveEject.h), the root helper (macsettings/sshtoggled)
 // and the eject helper (ejecthelper/, msbdeject) share. Foundation and libc only, so the Mac test (tools/test-driveeject.sh) runs this very code.
 //
@@ -41,8 +42,8 @@
 #define kMSBDEjectAnswerName  "com.besiktasliseba.msbd.eject.answered"     // the helper: "look at the answer"
 #define kMSBDEjectHelperState "com.besiktasliseba.msbd.eject.helper"       // state: the root helper's pid while it takes ejects
 #define kMSBDEjectHelperName  "sshtoggled"                                 // (that pid's process name: the root helper's launchd job)
-#define kMSBDEjectAnswerFile  "/var/jb/var/lib/sshtoggled-engines/eject-answer"
-#define kMSBDEjectHelperPath  "/var/jb/usr/libexec/msbdeject"
+#define kMSBDEjectAnswerFile  JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/eject-answer")
+#define kMSBDEjectHelperPath  JBROOT_PATH_CSTRING("/usr/libexec/msbdeject")
 #define kMSBDLiveFiles        "/var/mobile/Library/LiveFiles"             // (connected drives: <LiveFiles>/<provider>/<volume>)
 static const double kMSBDEjectHelperTimeout = 30.0;   // the root helper gives msbdeject this long, then stops it (an eject takes a few seconds)
 static const double kMSBDEjectWait = 40.0;            // Finder waits this long for the answer (longer than the helper's own limit: its answer comes first)

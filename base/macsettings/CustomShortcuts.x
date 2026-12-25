@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CustomShortcuts.x -- Settings > Keyboard > Custom Shortcuts (1.8.5 item 2; on for new installs since 1.8.7): make your own keyboard shortcuts, each opening
 // an app or a URL, laying out the front window or going Home. The rules: common/CustomShortcutsRule.h; SpringBoard runs them
 // (statusbar/CustomShortcuts.h). Based on KeyPilot by wanghuangjie (MIT; the notice in CustomShortcutsRule.h and third_party/KeyPilot/LICENSE): its
@@ -173,7 +174,7 @@ static void MSCSSetRecording(BOOL on) {
         }
         if ([kind isEqualToString:@"app"]) {
             [s addObject:[PSSpecifier groupSpecifierWithName:nil]];
-            dlopen("/var/jb/Library/Frameworks/AltList.framework/AltList", RTLD_NOW);   // (its picker's class; Settings has not loaded it here)
+            dlopen(JBROOT_PATH_CSTRING("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);   // (its picker's class; Settings has not loaded it here)
             Class picker = NSClassFromString(@"ATLApplicationListSelectionController");
             // (AltList's picker reads and writes through this row's getter and setter: the bundle ID. Its value shown is the app's name: the cell, below)
             PSSpecifier *a = [PSSpecifier preferenceSpecifierNamed:@"App" target:self set:@selector(msSetApp:specifier:) get:@selector(msApp:) detail:picker cell:kCSCellLinkList edit:nil];
@@ -342,7 +343,6 @@ static void MSCSSetRecording(BOOL on) {
     [self.navigationController popViewControllerAnimated:YES];
 }
 // ---- recording: the page takes the keyboard's presses; the shortcuts wait meanwhile, SpringBoard's and the apps' (kMSBDCSRecordingNote) ----
-- (BOOL)canBecomeFirstResponder { return YES; }
 - (void)msRecord:(PSSpecifier *)s {
     if (_recording) { [self msStopRecording]; [self reloadSpecifiers]; return; }
     _recording = YES;
@@ -355,7 +355,7 @@ static void MSCSSetRecording(BOOL on) {
     if (!_recording) return;
     _recording = NO;
     MSCSSetRecording(NO);
-    [self resignFirstResponder];
+    [self reloadSpecifiers];
 }
 - (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
     if (!_recording) { [super pressesBegan:presses withEvent:event]; return; }

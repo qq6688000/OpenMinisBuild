@@ -1,3 +1,4 @@
+#import <roothide.h>
 // StageManagerAvailable.h -- whether this iPad can run Apple's Stage Manager, i.e. whether the Stage Manager window engine can be offered (2026-09-29).
 // One test for Settings (the engine picker), the root helper (Stage Manager as the default engine on a first install) and SpringBoard (the one-time
 // "Stage Manager is now a window engine" notice). Objective-C (Foundation).
@@ -9,8 +10,8 @@
 #include <dlfcn.h>
 // iPadOS 16 or later, and either TrollPad (which switches Stage Manager on for older iPads) or a model Apple ships it on.
 static inline BOOL MSBDStageManagerTrollPad(void) {
-    return [[NSFileManager defaultManager] fileExistsAtPath:@"/var/jb/usr/lib/TweakInject/TrollPadSB.dylib"]
-        || [[NSFileManager defaultManager] fileExistsAtPath:@"/var/jb/Library/MobileSubstrate/DynamicLibraries/TrollPadSB.dylib"];   // (the same folder where one links to the other)
+    return [[NSFileManager defaultManager] fileExistsAtPath:JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject/TrollPadSB.dylib")]
+        || [[NSFileManager defaultManager] fileExistsAtPath:JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries/TrollPadSB.dylib")];   // (the same folder where one links to the other)
 }
 // Apple's own answer: SpringBoardFoundation offers Stage Manager where MobileGestalt says DeviceSupportsSingleDisplayEnhancedMultitasking or
 // DeviceSupportsEnhancedMultitasking (SBSupportedChamoisFeatures, decompiled from 16.3.1 20D67), so an iPad whose MobileGestalt answers yes has it,

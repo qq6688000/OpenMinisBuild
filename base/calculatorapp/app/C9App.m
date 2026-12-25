@@ -396,14 +396,12 @@ static NSDictionary *C9Tokens(void) {
 - (void)displaySwiped:(UISwipeGestureRecognizer *)g { calc_key(_c, CK_BACK); [self refresh]; }
 - (void)displayHeld:(UILongPressGestureRecognizer *)g {
     if (g.state != UIGestureRecognizerStateBegan) return;
-    [self becomeFirstResponder];
     UIMenuController *mc = [UIMenuController sharedMenuController];
     CGRect r = _value.frame;
     CGFloat tw = MIN(r.size.width, [_value.text sizeWithAttributes:@{ NSFontAttributeName: _value.font }].width);
     [mc setTargetRect:CGRectMake(CGRectGetMaxX(r) - tw, r.origin.y, tw, r.size.height) inView:_display];
     [mc setMenuVisible:YES animated:YES];
 }
-- (BOOL)canBecomeFirstResponder { return YES; }
 // (1.8.9.9) UIKit asks this before it runs a key command (iPadOS 13 and later: the target of its action is the first responder in the chain
 // that answers YES), so the keyboard's actions answer YES too; a NO for them made every hardware key do nothing (every hardware key). The display's menu
 // still shows Copy and Paste only (the only standard edit actions here).

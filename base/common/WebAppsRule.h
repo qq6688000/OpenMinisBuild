@@ -1,3 +1,4 @@
+#import <roothide.h>
 // WebAppsRule.h -- Web Apps (1.9.0, F9; webapps-build-plan.md WA0): the rules every part of Web Apps shares -- the root tool (msbdwebapp),
 // Settings > Web Apps, the menu bar's Add to Dock row and SpringBoard's side. Foundation and libc only, so the Mac test (tools/test-webapprule.sh)
 // runs this very code. Nothing here runs or loads by itself: WA0 is inert (no part includes it yet).
@@ -36,7 +37,7 @@
 #define kMSBDWebAppIDPrefix     "local.webapp."
 #define kMSBDWebAppIDHexDigits  16
 #define kMSBDWebAppHelperSuffix ".Helper"
-#define kMSBDWebAppsFolder      "/var/jb/Applications"
+#define kMSBDWebAppsFolder      JBROOT_PATH_CSTRING("/Applications")
 
 static inline BOOL MSBDWebAppIsID(id s) {
     if (![s isKindOfClass:[NSString class]]) return NO;

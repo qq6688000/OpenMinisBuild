@@ -1,3 +1,4 @@
+#import <roothide.h>
 // WindowPin.h -- Pure-C multi-display, multi-desktop window pin state, z-order partitioning,
 // focus separation, and native-layer cutout geometry (1.8.9.2).
 // Shared by statusbar/WindowPin.h and tools/test-windowpin.c.
@@ -9,7 +10,7 @@
 
 #define MSBD_PIN_MAX 16
 #define MSBD_PIN_KEY_CAP 160
-#define MSBD_PIN_PLIST "/var/jb/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.windowpin.plist"
+#define MSBD_PIN_PLIST JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.windowpin.plist")
 #ifndef MSBD_PIN_HOME_SHIPPED
 #define MSBD_PIN_HOME_SHIPPED 1
 #endif

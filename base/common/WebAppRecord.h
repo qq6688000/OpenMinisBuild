@@ -1,3 +1,4 @@
+#import <roothide.h>
 // WebAppRecord.h -- Web Apps (1.9.0, F9; webapps-build-plan.md WA0): the record of the web apps on this iPad and the request / answer between
 // Settings (or the menu bar's Add to Dock) and the root tool, in DriveEject.h's pattern. Foundation and libc only, so the Mac test
 // (tools/test-webapprecord.sh) runs this very code. Inert in WA0: nothing includes it yet (WA3 does).
@@ -32,12 +33,12 @@
 #include <math.h>
 #include "WebAppsRule.h"
 
-#define kMSBDWebAppRecordFile   "/var/jb/var/lib/macstatusbaranddock/webapps.plist"
+#define kMSBDWebAppRecordFile   JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/webapps.plist")
 #define kMSBDWebAppRequestKey   "webAppRequest"                             // in kMSBDEjectDomain's preferences (com.besiktasliseba.macstatusbaranddock)
 #define kMSBDWebAppRequestName  "com.besiktasliseba.msbd.webapp.request"
 #define kMSBDWebAppAnswerName   "com.besiktasliseba.msbd.webapp.answered"
-#define kMSBDWebAppAnswerFile   "/var/jb/var/lib/sshtoggled-engines/webapp-answer"   // (1.9.0's one answer file: only deleted now)
-#define kMSBDWebAppAnswerDir    "/var/jb/var/lib/sshtoggled-engines"
+#define kMSBDWebAppAnswerFile   JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/webapp-answer")   // (1.9.0's one answer file: only deleted now)
+#define kMSBDWebAppAnswerDir    JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines")
 #define kMSBDWebAppAnswerPrefix "webapp-answer-"                            // + the request's id: one answer file per request (314)
 static const double kMSBDWebAppAnswerLife = 600.0;                          // (an answer file older than this is deleted by the next writer)
 #define kMSBDWebAppIconInbox    "/var/mobile/Library/Caches/com.besiktasliseba.macstatusbaranddock/webapp-icons"

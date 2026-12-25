@@ -1,3 +1,4 @@
+#import <roothide.h>
 // OptPerfGuard.h -- reversible user-ownership tracking for system settings toggled on the Optimize Performance page (1.8.9.2).
 // Modeled on TailspinGuard.h: opening the page touches nothing; toggling Reduce Transparency or Reduce Motion records the prior value
 // and marks our ownership only when we actually changed it. Tapping Restore reverts only settings we own (whose value has not been
@@ -8,7 +9,7 @@
 #import <Foundation/Foundation.h>
 
 #ifndef MSBD_OPTPERF_STATE_PATH
-#define MSBD_OPTPERF_STATE_PATH "/var/jb/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.optperf.plist"
+#define MSBD_OPTPERF_STATE_PATH JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.optperf.plist")
 #endif
 
 // Records a user toggle on Optimize Performance.

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MacLockScreen.h -- Mac Lock Screen (F49, 1.8.9; plans/design-mac-lock-screen.md rev 1 and rev 2, section 12): the plain rules SpringBoard's payload
 // (macsettings/MacLockScreen.x) and Settings (statusbar/macstatusbarprefs/MSBMacLockScreenController.m) share, Mac-tested by
 // tools/test-maclockscreen.sh. Foundation only (no UIKit): CGRect / CGFloat math, the event machine, the settings and their per-version
@@ -18,10 +19,10 @@
 
 #define MLS_DOMAIN "com.besiktasliseba.maclockscreen"
 #define MLS_NOTIFY "com.besiktasliseba.maclockscreen/prefsChanged"
-#define MLS_STATE_FILE "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-LockParts.plist"
-#define MLS_BACKDROP_FILE_FMT "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-LockBackdrop-%c.png"   // (L / P)
-#define MLS_BACKDROP_KEY_FMT "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-LockBackdrop-%c.key"
-#define MLS_PICTURE_FILE "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-LockPicture.png"
+#define MLS_STATE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-LockParts.plist")
+#define MLS_BACKDROP_FILE_FMT "MacStatusBarAndDock-LockBackdrop-%c.png"   // (L / P)
+#define MLS_BACKDROP_KEY_FMT "MacStatusBarAndDock-LockBackdrop-%c.key"
+#define MLS_PICTURE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-LockPicture.png")
 
 // ---- the settings (3.1). Absent = default: no migration; an updater gets the feature off. ----
 enum { kMLClockMac = 0, kMLClockIPadOS = 1, kMLClockNone = 2 };

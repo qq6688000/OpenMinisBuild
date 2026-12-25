@@ -1,3 +1,4 @@
+#import <roothide.h>
 // StorageItems.h -- "Show What's in System Data" (MacStatusBar&Dock 1.8.9.8): Settings > General > iPad Storage lists the jailbreak, its tweaks,
 // package downloads and other large items of a jailbroken iPad on their own rows, instead of iPadOS counting them all as "System Data".
 // Plain C (no Objective-C): the rules both sides share. tools/test-storageitems.sh.
@@ -35,9 +36,9 @@
 #define MSBD_SI_MEASURE  "com.besiktasliseba.storageitems.measure"            // (Settings -> helper: measure now)
 #define MSBD_SI_UPDATED  "com.besiktasliseba.storageitems.updated"            // (helper -> Settings: a new result is written)
 #ifndef MSBD_SI_STATEDIR   // (tools/test-storageitems.sh points these three at a scratch folder)
-#define MSBD_SI_STATEDIR "/var/jb/var/lib/sshtoggled-engines"
+#define MSBD_SI_STATEDIR JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines")
 #define MSBD_SI_STATE    MSBD_SI_STATEDIR "/storageitems.plist"                   // (written by the helper, root, 0644; read by Settings)
-#define MSBD_SI_LOG      "/var/jb/var/log/msbd-storageitems.log"
+#define MSBD_SI_LOG      JBROOT_PATH_CSTRING("/var/log/msbd-storageitems.log")
 #endif
 #define MSBD_SI_ID_PREFIX "com.besiktasliseba.storageitems."                  // (our rows' ids on the page; never an installed app's)
 #define MSBD_SI_MARKER   ".storagename"
@@ -70,24 +71,24 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 #ifndef MSBD_SI_WEBAPP_TOOL_SECONDS               // (the Mac test sets a short one for the late case)
 #define MSBD_SI_WEBAPP_TOOL_SECONDS 90.0          // (the helper waits this long for the tool's sizes; later: no web app rows, 1.9.0's page)
 #endif
-#define MSBD_SI_WEBENGINE_DIR "/var/jb/var/lib/macstatusbaranddock/engine"   // (= common/WebEngine.h kMSBDWebEngineRoot; the Mac test checks)
+#define MSBD_SI_WEBENGINE_DIR JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/engine")   // (= common/WebEngine.h kMSBDWebEngineRoot; the Mac test checks)
 #define MSBD_SI_WEBENGINE_ICON_APP "com.minh-ton.Reynard"                     // (= kMSBDReynardBundleID: the engine row's icon when Reynard is installed)
 #define MSBD_SI_WEBENGINE_INFO "Shared by your web apps"                      // (375: concise single-line vendor subtitle; never truncates in portrait)
-#define MSBD_SI_WEBAPPS_RECORD "/var/jb/var/lib/macstatusbaranddock/webapps.plist"   // (= common/WebAppRecord.h kMSBDWebAppRecordFile; the Mac test checks)
+#define MSBD_SI_WEBAPPS_RECORD JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/webapps.plist")   // (= common/WebAppRecord.h kMSBDWebAppRecordFile; the Mac test checks)
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
 static const char *const kMSBDSITweakDirs[] = {
-    "/var/jb/Library/MobileSubstrate", "/var/jb/usr/lib/TweakInject", "/var/jb/Library/PreferenceBundles", "/var/jb/Library/PreferenceLoader",
-    "/var/jb/Library/Application Support", "/var/jb/Library/Themes", "/var/jb/usr/lib/MacStatusBarAndDock", NULL };
+    JBROOT_PATH_CSTRING("/Library/MobileSubstrate"), JBROOT_PATH_CSTRING("/usr/lib/TweakInject"), JBROOT_PATH_CSTRING("/Library/PreferenceBundles"), JBROOT_PATH_CSTRING("/Library/PreferenceLoader"),
+    JBROOT_PATH_CSTRING("/Library/Application Support"), JBROOT_PATH_CSTRING("/Library/Themes"), JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock"), NULL };
 static const char *const kMSBDSIPackageDirs[] = {
-    "/var/jb/var/cache/apt", "/var/jb/var/lib/apt/lists",
+    JBROOT_PATH_CSTRING("/var/cache/apt"), JBROOT_PATH_CSTRING("/var/lib/apt/lists"),
     "/var/mobile/Library/Caches/org.coolstar.SileoStore", "/var/mobile/Library/Caches/xyz.willy.Zebra",
-    "/var/jb/var/mobile/Library/Caches/org.coolstar.SileoStore", "/var/jb/var/mobile/Library/Caches/xyz.willy.Zebra", NULL };
+    JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/org.coolstar.SileoStore"), JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/xyz.willy.Zebra"), NULL };
 // Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak every top folder may get a row; in /var/mobile/Media
 // only one that is an installed app's (Apple's own folders there -- the photo library, music -- are counted by iPadOS already).
 static const char *const kMSBDSIJBParents[] = {
-    "/var/jb/var/mobile", "/var/jb/var/mobile/Library", "/var/jb/var/mobile/Library/Application Support", "/var/jb/var/mobile/Documents",
-    "/var/jb/var/root", "/var/jb/opt", NULL };
+    JBROOT_PATH_CSTRING("/var/mobile"), JBROOT_PATH_CSTRING("/var/mobile/Library"), JBROOT_PATH_CSTRING("/var/mobile/Library/Application Support"), JBROOT_PATH_CSTRING("/var/mobile/Documents"),
+    JBROOT_PATH_CSTRING("/var/root"), JBROOT_PATH_CSTRING("/opt"), NULL };
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";
 static const char *const kMSBDSIMacOSParent = "/var/mnt";
 // iPadOS's own folders in /var/mobile/Media (the photo library, music, books, recordings ...): never an app's folder, whatever an app is called.

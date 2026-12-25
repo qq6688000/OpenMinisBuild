@@ -1,3 +1,4 @@
+#import <roothide.h>
 // WebEngine.h -- Web Apps (1.9.0, F9; WA3, review 270 R1): the web engine on the iPad. Decided 14 Dec: the first web
 // app downloads the engine from Reynard's official release (checked against a fixed fingerprint), or reuses an installed Reynard's engine when
 // it is exactly the pinned version (read only: nothing inside Reynard is ever written, signed or changed). Foundation, libc, zlib and
@@ -52,9 +53,9 @@ static const NSUInteger kMSBDWebEngineFileCount = 2718;            // the offici
 // Root's folder, outside every package-owned folder (dpkg would never remove a file it does not own): the prerm's msbdwebapp --uninstall-all
 // deletes it. The package's own part of Web Apps (the app layer template, our GeckoView, the pref file, the manifests, the entitlements) is
 // kMSBDWebAppsShare.
-#define kMSBDWebEngineRoot          "/var/jb/var/lib/macstatusbaranddock/engine"
+#define kMSBDWebEngineRoot          JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/engine")
 #define kMSBDWebEngineState         kMSBDWebEngineRoot "/state.plist"
-#define kMSBDWebAppsShare           "/var/jb/usr/lib/MacStatusBarAndDock/WebApps"
+#define kMSBDWebAppsShare           JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/WebApps")
 #define kMSBDWebEngineOwnName       kMSBDWebEngineTag
 #define kMSBDWebEngineReuseName     kMSBDWebEngineTag "-reynard"   // (only removed: the links-only overlay of a 1.9.0 test build)
 #define kMSBDWebEnginePartialName   ".partial/" kMSBDWebEngineTag ".tipa"

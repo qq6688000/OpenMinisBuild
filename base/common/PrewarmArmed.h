@@ -1,3 +1,4 @@
+#import <roothide.h>
 // PrewarmArmed.h -- whether the prewarm block (the dasd part, prewarmblock/) is armed, so Settings offers Prewarm Apps (Windows & Multitasking,
 // 1.7.5 item 6) only where the switch does something (1.7.7 item 5: until then the row showed wherever the page did, and where the block was not
 // armed the switch silently did nothing -- 1.7.5 code review, n1). Plain C: the part (it writes the record), Settings (the page,
@@ -28,7 +29,7 @@
 #include <sys/stat.h>
 #include "PrewarmQuitSet.h"   // (kMSBDPrewarmQuitSetFile; plain C here)
 
-#define kMSBDPrewarmArmedFile "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockArmed.txt"
+#define kMSBDPrewarmArmedFile JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockArmed.txt")
 // Posted by the part after each record it writes (the file is the verdict; this only says a new one is there): a SpringBoard that made Spotlight's
 // Tweak Settings rows before it -- a dasd started after SpringBoard's start -- reads it again and brings the rows up to date when Prewarm Apps'
 // row comes or goes (statusbar/SpotlightFiles.x; the 1.7.7 code review: the rows followed the record only when they were made again).

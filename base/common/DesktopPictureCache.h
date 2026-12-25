@@ -1,3 +1,4 @@
+#import <roothide.h>
 // DesktopPictureCache.h -- Settings > Desktop > Desktop Picture (1.8.9.7, KT 8 Dec: "make it appear immediately after respring as a part of the
 // desktop instead of fading in later"): the picture as SpringBoard last showed it on the iPad's own screen, kept decoded in a file, so the next
 // SpringBoard shows it in its first frame without decoding anything. Foundation, CoreGraphics and POSIX only (tools/test-desktoppicturecache.sh).
@@ -20,7 +21,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define DMWP_CACHE_DIR    @"/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar"
+#define DMWP_CACHE_DIR    JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
 #define DMWP_CACHE_NAME   @"DesktopPicture-%@.bitmap"   // (P: portrait, L: landscape)
 #define DMWP_CACHE_KEYV   @"DMWP1"                       // (the decoder's version: change it when DMWPDecode's output changes)
 #define DMWP_CACHE_HEAD   4096u                          // (the header's room: the pixels start on a page boundary, for the mapping)

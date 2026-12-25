@@ -50,7 +50,7 @@ static void ILLoad(void) {
 static BOOL ILWebAppGone(NSString *k) {
     if (k.length != 29 || ![k hasPrefix:@"local.webapp."]) return NO;
     for (NSUInteger i = 13; i < 29; i++) { unichar c = [k characterAtIndex:i]; if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return NO; }
-    return access([NSString stringWithFormat:@"/var/jb/Applications/%@.app", k].fileSystemRepresentation, F_OK) != 0;
+    return access([JBROOT_PATH_NSSTRING(@"/Applications") stringByAppendingPathComponent:[k stringByAppendingPathExtension:@"app"]].fileSystemRepresentation, F_OK) != 0;
 }
 static void ILSave(void) {
     static BOOL pending = NO;

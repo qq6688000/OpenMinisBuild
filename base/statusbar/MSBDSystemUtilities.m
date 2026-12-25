@@ -1,3 +1,4 @@
+#import <roothide.h>
 // FEATURE: system-utils
 // MSBDSystemUtilities.m -- Activity Monitor, App Library & Dock Icon, Memory Monitor, and Spotlight Integration (Wave 1 Batch A, M14).
 // Extracted from ProcList.h, ActMonColumns.h (moved to common/ActMonColumns.h), ActivityMonitor.h, MemoryMenu.h,
@@ -3298,7 +3299,7 @@ static CFTimeInterval gSpotWrittenAt = 0;
 static CFTimeInterval gSpotAskedAt = 0;   // (the Spotlight app last came up with a switch of ours on: it asks then, whichever switch it is)
 
 #ifndef MSBD_SPOTLIGHT_CACHE_DIR
-#define MSBD_SPOTLIGHT_CACHE_DIR "/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar"
+#define MSBD_SPOTLIGHT_CACHE_DIR JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
 #endif
 static NSString *DMSpotDir(void) { return @MSBD_SPOTLIGHT_CACHE_DIR; }
 static NSString *DMSpotPath(void) { return [DMSpotDir() stringByAppendingPathComponent:@"Spotlight.plist"]; }

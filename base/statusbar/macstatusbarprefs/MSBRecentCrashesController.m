@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBRecentCrashesController.m -- Settings > Status Bar > Recent Crash Reports (1.8.9.2).
 // Lists recent crash reports from /var/mobile/Library/Logs/CrashReporter (filtered by Include Background Daemon Crashes)
 // and asks SpringBoard to open any tapped report in DMCrashReportWindow (or presents sanitized text directly if SpringBoard is unavailable).
@@ -11,7 +12,7 @@
 #import "../../common/CrashReporterRule.h"
 
 #define MSBD_CRASH_LOGS_DIR @"/var/mobile/Library/Logs/CrashReporter"
-#define MSBD_CRASH_PICK_PATH "/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt"
+#define MSBD_CRASH_PICK_PATH JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt")
 
 @implementation MSBRecentCrashesController
 
@@ -100,7 +101,7 @@
 	if (!path.length) return;
 
 	// Ask SpringBoard to open DMCrashReportWindow for this .ips path; also offer inline sanitized viewer if needed.
-	[[NSFileManager defaultManager] createDirectoryAtPath:@"/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar" withIntermediateDirectories:YES attributes:nil error:nil];
+	[[NSFileManager defaultManager] createDirectoryAtPath:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
 	[path writeToFile:@MSBD_CRASH_PICK_PATH atomically:YES encoding:NSUTF8StringEncoding error:nil];
 	notify_post(MSBD_CRASH_OPEN_REPORT_NOTE);
 }
@@ -108,7 +109,7 @@
 - (void)msb_openCrashReportRow:(PSSpecifier *)spec {
 	NSString *path = [spec propertyForKey:@"msbdCrashPath"];
 	if (!path.length) return;
-	[[NSFileManager defaultManager] createDirectoryAtPath:@"/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar" withIntermediateDirectories:YES attributes:nil error:nil];
+	[[NSFileManager defaultManager] createDirectoryAtPath:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
 	[path writeToFile:@MSBD_CRASH_PICK_PATH atomically:YES encoding:NSUTF8StringEncoding error:nil];
 	notify_post(MSBD_CRASH_OPEN_REPORT_NOTE);
 }

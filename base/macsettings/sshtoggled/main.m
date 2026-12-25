@@ -1,3 +1,4 @@
+#import <roothide.h>
 // sshtoggled: the root helper of MacSettings (started by launchd as root, com.besiktasliseba.sshtoggled). Two jobs:
 //
 //  1. SSH: Settings (which runs as "mobile") cannot start or stop OpenSSH, so it posts a Darwin notification and this daemon loads or unloads OpenSSH's
@@ -80,9 +81,9 @@ extern char **environ;
 
 // ---- 1. SSH ----------------------------------------------------------------------------------------------------------------------------------------
 static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
-#define LAUNCHCTL "/var/jb/usr/bin/launchctl"
-#define SSHD_PLIST "/var/jb/Library/LaunchDaemons/com.openssh.sshd.plist"
-#define STATE_FILE "/var/jb/var/mobile/.sshtoggle-state"
+#define LAUNCHCTL JBROOT_PATH_CSTRING("/usr/bin/launchctl")
+#define SSHD_PLIST JBROOT_PATH_CSTRING("/Library/LaunchDaemons/com.openssh.sshd.plist")
+#define STATE_FILE JBROOT_PATH_CSTRING("/var/mobile/.sshtoggle-state")
 
 static int run(char *const argv[]) {
     pid_t pid;
@@ -100,7 +101,7 @@ static int sshdLoaded(void) {
 // Hardening (release plan 3d-2): the state file now lives in a ROOT-owned folder (nothing to chown, mobile cannot swap in a link). The old file in
 // mobile's home is still written for one release (Mac Status Bar's menu bar reads it), but only through a descriptor opened with O_NOFOLLOW and checked
 // to be a plain file with one link before anything is changed: a symlink or hard link planted there by mobile is refused, never followed.
-#define STATE_DIR "/var/jb/var/lib/sshtoggled-engines"
+#define STATE_DIR JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines")
 #define STATE_FILE_NEW STATE_DIR "/ssh-state"
 // (1.7.6: the line common/SSHSwitch.h reads -- 1 or 0 first, as before, then the wish acted on, the result and a count of answers -- and then
 // kMSBDSSHStateNote, so Settings' row, the menu bar's icon and the Control Center control show the new state at once)
@@ -209,7 +210,7 @@ static NSString *PrefsDaemonSignature(void) {   // every running cfprefsd as "pi
     return [found componentsJoinedByString:@","];
 }
 static NSString *gPrefsDaemons = nil;   // (the cfprefsd processes this helper's settings copy belongs to; set when the daemon starts)
-static char gSelfPath[PATH_MAX] = "/var/jb/usr/libexec/sshtoggled";
+static char gSelfPath[PATH_MAX] = JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled");
 // The work that can be asked for, and is still to be done (a request waiting out its 2 s burst limit, or a package transaction): it is done again
 // after starting over too, whoever notices the restart first (the 10 s check included).
 enum { kWorkEngines = 1, kWorkLines = 2, kWorkSSH = 4, kWorkEject = 8, kWorkIClean = 16, kWorkWebApp = 32 };
@@ -300,10 +301,10 @@ static void SSHRequest(int legacy) {
 }
 
 // ---- 2. window-engine exclusivity (iCleaner Pro without Choicy) -----------------------------------------------------------------------------------
-#define TWEAKDIR "/var/jb/usr/lib/TweakInject"
-#define ESTATEDIR "/var/jb/var/lib/sshtoggled-engines"
+#define TWEAKDIR JBROOT_PATH_CSTRING("/usr/lib/TweakInject")
+#define ESTATEDIR JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines")
 #define ESTATEFILE ESTATEDIR "/renamed"
-#define ELOGFILE "/var/jb/var/log/sshtoggled-engines.log"
+#define ELOGFILE JBROOT_PATH_CSTRING("/var/log/sshtoggled-engines.log")
 
 static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 static void ELog(NSString *fmt, ...) {
@@ -321,9 +322,9 @@ static NSDictionary<NSString *, NSString *> *EnginePackage(void) { return MSBDEx
 static NSString *DpkgStatus(void) {
     static NSString *cache; static struct timespec mtime; static ino_t ino; static off_t size;
     struct stat st;
-    if (stat("/var/jb/var/lib/dpkg/status", &st) != 0) return @"";
+    if (stat(JBROOT_PATH_CSTRING("/var/lib/dpkg/status"), &st) != 0) return @"";
     if (cache && st.st_ino == ino && st.st_size == size && st.st_mtimespec.tv_sec == mtime.tv_sec && st.st_mtimespec.tv_nsec == mtime.tv_nsec) return cache;
-    NSString *s = [NSString stringWithContentsOfFile:@"/var/jb/var/lib/dpkg/status" encoding:NSUTF8StringEncoding error:nil];
+    NSString *s = [NSString stringWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil];
     if (!s) return cache ?: @"";
     cache = s; ino = st.st_ino; size = st.st_size; mtime = st.st_mtimespec;
     return cache;
@@ -332,7 +333,7 @@ static NSString *DpkgStatus(void) {
 // old separate packages or a removal, libraries appear and disappear and our own package is only "half-configured", so nothing may be decided from what
 // is seen then (it would look like "not installed" or "switched off"). Callers wait and look again once the lock is free.
 static BOOL DpkgBusy(void) {
-    for (const char *p = "/var/jb/var/lib/dpkg/lock-frontend"; p; p = strcmp(p, "/var/jb/var/lib/dpkg/lock") ? "/var/jb/var/lib/dpkg/lock" : NULL) {
+    for (const char *p = JBROOT_PATH_CSTRING("/var/lib/dpkg/lock-frontend"); p; p = strcmp(p, JBROOT_PATH_CSTRING("/var/lib/dpkg/lock")) ? JBROOT_PATH_CSTRING("/var/lib/dpkg/lock") : NULL) {
         int fd = open(p, O_RDONLY | O_NOFOLLOW);
         if (fd < 0) continue;
         struct flock fl = { .l_type = F_WRLCK, .l_whence = SEEK_SET, .l_start = 0, .l_len = 0 };
@@ -358,7 +359,7 @@ static BOOL PackageInstalledBefore141(NSString *status, NSString *pkg) {
 static BOOL ChoicyInstalled(NSString *status) {
 #if DEBUG   // (test switch: never in a release build)
     struct stat st;
-    if (lstat("/var/jb/etc/sshtoggled-pretend-nochoicy", &st) == 0 && S_ISREG(st.st_mode) && st.st_uid == 0) return NO;
+    if (lstat(JBROOT_PATH_CSTRING("/etc/sshtoggled-pretend-nochoicy"), &st) == 0 && S_ISREG(st.st_mode) && st.st_uid == 0) return NO;
 #endif
     return MSBDPackageOnDisk(status, @"com.opa334.choicy");   // (on disk: installed, or being set up in the dpkg run of the postinst, M-1)
 }
@@ -368,9 +369,9 @@ static BOOL ICleanerInstalled(NSString *status) {
 static BOOL IsRegular(NSString *path) { struct stat st; return lstat(path.fileSystemRepresentation, &st) == 0 && S_ISREG(st.st_mode); }
 static BOOL Exists(NSString *path) { struct stat st; return lstat(path.fileSystemRepresentation, &st) == 0; }
 static BOOL OwnedByPackage(NSString *pkg, NSString *name) {
-    NSString *list = [NSString stringWithContentsOfFile:[NSString stringWithFormat:@"/var/jb/var/lib/dpkg/info/%@.list", pkg] encoding:NSUTF8StringEncoding error:nil];
+    NSString *list = [NSString stringWithContentsOfFile:[JBROOT_PATH_NSSTRING(@"/var/lib/dpkg/info") stringByAppendingPathComponent:[pkg stringByAppendingPathExtension:@"list"]] encoding:NSUTF8StringEncoding error:nil];
     if (!list) return NO;
-    NSString *a = [NSString stringWithFormat:@"/var/jb/Library/MobileSubstrate/DynamicLibraries/%@.dylib", name], *b = [NSString stringWithFormat:@TWEAKDIR "/%@.dylib", name];
+    NSString *a = [JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *b = [NSString stringWithFormat:@TWEAKDIR "/%@.dylib", name];
     for (NSString *line in [list componentsSeparatedByString:@"\n"]) if ([line isEqualToString:a] || [line isEqualToString:b]) return YES;
     return NO;
 }
@@ -384,13 +385,13 @@ static NSMutableOrderedSet<NSString *> *LoadRecord(void) {   // (only the table'
 static NSString *LibraryOwner(NSString *name) {
     static NSMutableDictionary<NSString *, NSString *> *owners; static struct timespec mtime; static ino_t ino; static off_t size;
     struct stat st; memset(&st, 0, sizeof(st));
-    stat("/var/jb/var/lib/dpkg/status", &st);   // (dpkg replaces the file with a rename: a new inode, mtime or size means new lists)
+    stat(JBROOT_PATH_CSTRING("/var/lib/dpkg/status"), &st);   // (dpkg replaces the file with a rename: a new inode, mtime or size means new lists)
     if (!owners || st.st_ino != ino || st.st_size != size || st.st_mtimespec.tv_sec != mtime.tv_sec || st.st_mtimespec.tv_nsec != mtime.tv_nsec) {
         owners = [NSMutableDictionary dictionary]; ino = st.st_ino; size = st.st_size; mtime = st.st_mtimespec;
     }
     if (owners[name]) return owners[name].length ? owners[name] : nil;
-    NSString *a = [NSString stringWithFormat:@"/var/jb/Library/MobileSubstrate/DynamicLibraries/%@.dylib", name], *b = [NSString stringWithFormat:@TWEAKDIR "/%@.dylib", name];
-    NSString *dir = @"/var/jb/var/lib/dpkg/info", *owner = @"", *file = [NSString stringWithFormat:@"/%@.dylib", name];
+    NSString *a = [JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *b = [NSString stringWithFormat:@TWEAKDIR "/%@.dylib", name];
+    NSString *dir = JBROOT_PATH_NSSTRING(@"/var/lib/dpkg/info"), *owner = @"", *file = [NSString stringWithFormat:@"/%@.dylib", name];
     for (NSString *f in [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
         if (![f hasSuffix:@".list"]) continue;
         NSString *list = [NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:f] encoding:NSUTF8StringEncoding error:nil];
@@ -630,7 +631,7 @@ static void ApplyEngineRenames(NSString *reason, NSString *status) {
     NSString *how = nil;
     if (MacStatusBarSwitchedOff(status, &how)) { GiveBackAll(@"Mac Status Bar is switched off"); ELog(@"%@: Mac Status Bar is switched off in %@ -- no engine kept from loading", reason, how); return; }
     char real[PATH_MAX], tweakdir[PATH_MAX];   // (DynamicLibraries must be the same folder as TweakInject; /var/jb itself is a symlink into /private/preboot)
-    if (!realpath("/var/jb/Library/MobileSubstrate/DynamicLibraries", real) || !realpath(TWEAKDIR, tweakdir) || strcmp(real, tweakdir) != 0) {
+    if (!realpath(JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries"), real) || !realpath(TWEAKDIR, tweakdir) || strcmp(real, tweakdir) != 0) {
         ELog(@"%@: unexpected tweak folder -- nothing done", reason); return;
     }
     BOOL windowing = YES, picked = NO;
@@ -685,7 +686,7 @@ static void ApplyEngineRenames(NSString *reason, NSString *status) {
 // engines over again when it starts. Slow fallback (a switch-off noticed only after a respring): 20-25 s after SpringBoard starts, Mac Status Bar
 // not running (no heartbeat) AND the configuration saying it is off -> the same give-back, and the Dock's SpringBoard part offers a respring.
 // Never on a guess: Safe Mode, a crash or anything else without an explicit switch-off in Choicy/iCleaner does nothing.
-#define PREFSDIR "/var/jb/var/mobile/Library/Preferences"
+#define PREFSDIR JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences")
 #define OFFMARKER ESTATEDIR "/msb-off-restored"
 static int SpringBoardPid(time_t *started) {
     int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0 };
@@ -846,7 +847,7 @@ static void GiveBackEngineSettings(void) {
     NSString *a = @PREFSDIR "/MacStatusBar-AerialUserSettings";   // Aerial 5.0: its settings and its two per-app lists
     if (GiveBackDomain(a, @"jp.uzra.aerial", @"jp.uzra.aerial/ReloadPrefs")) {
         for (NSString *f in @[@"FlexResizeBlacklist.plist", @"KeyboardAvoidanceWhitelist.plist"]) {
-            NSString *saved = [a stringByAppendingPathComponent:f], *live = [@"/var/jb/var/mobile/Library/Aerial" stringByAppendingPathComponent:f];
+            NSString *saved = [a stringByAppendingPathComponent:f], *live = [JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Aerial") stringByAppendingPathComponent:f];
             if (IsRegular(saved)) CopyAsMobile(saved, live); else if (IsRegular(live)) AsMobile(^BOOL{ return unlink(live.fileSystemRepresentation) == 0; });
         }
         AsMobile(^BOOL{ return [fm removeItemAtPath:a error:nil]; });
@@ -1204,7 +1205,7 @@ static void CheckMacStatusBarOff(NSString *reason) {
 static BOOL ConfigMayHaveChanged(void) {
     static struct { struct timespec m[3]; ino_t i[3]; off_t z[3]; int e[3]; } last;
     static BOOL have = NO;
-    const char *paths[3] = { CHOICYPREFS, TWEAKDIR, "/var/jb/var/lib/dpkg/status" };
+    const char *paths[3] = { CHOICYPREFS, TWEAKDIR, JBROOT_PATH_CSTRING("/var/lib/dpkg/status") };
     __typeof__(last) now; memset(&now, 0, sizeof(now));
     for (int i = 0; i < 3; i++) {
         struct stat st;
@@ -1375,12 +1376,12 @@ static void PointerRestartRequest(void) {
 // and posts com.besiktasliseba.lines.apply; this renames only our two loaders, only if they are our package's own regular files.
 #define OURPKG @"com.besiktasliseba.macstatusbaranddock"
 #define OURDOMAIN CFSTR("com.besiktasliseba.macstatusbaranddock")
-#define MIGDIR "/var/jb/var/lib/macstatusbaranddock"
+#define MIGDIR JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock")
 #define LINERECORD PREFSDIR "/MacStatusBar-LineChanges.plist"
 static NSArray<NSString *> *OurLines(void) { return @[@"MacStatusBar", @"MacDock"]; }
 static BOOL TweakFolderIsSane(void) {   // (DynamicLibraries must be the same folder as TweakInject; /var/jb itself is a symlink into /private/preboot)
     char real[PATH_MAX], tweakdir[PATH_MAX];
-    return realpath("/var/jb/Library/MobileSubstrate/DynamicLibraries", real) && realpath(TWEAKDIR, tweakdir) && strcmp(real, tweakdir) == 0;
+    return realpath(JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries"), real) && realpath(TWEAKDIR, tweakdir) && strcmp(real, tweakdir) == 0;
 }
 static int LineWanted(NSString *line) {   // 1/0 as Settings asked, -1 = no request
     CFStringRef key = (__bridge CFStringRef)[@"line" stringByAppendingString:line];
@@ -2025,7 +2026,7 @@ static void ICleanWriteAnswer(NSString *rid, NSString *line) {   // (on a main t
 // The official iCleaner Pro is installed and the binary is its own: listed in its package's file list, a regular file (not a link) of root's.
 static NSString *ICleanUnusable(void) {
     if (!MSBDPackageOnDisk(DpkgStatus(), kMSBDICleanPackage)) return @"iCleaner Pro isn’t installed";
-    NSString *list = [NSString stringWithContentsOfFile:[NSString stringWithFormat:@"/var/jb/var/lib/dpkg/info/%@.list", kMSBDICleanPackage] encoding:NSUTF8StringEncoding error:nil];
+    NSString *list = [NSString stringWithContentsOfFile:[JBROOT_PATH_NSSTRING(@"/var/lib/dpkg/info") stringByAppendingPathComponent:[kMSBDICleanPackage stringByAppendingPathExtension:@"list"]] encoding:NSUTF8StringEncoding error:nil];
     if (![[list componentsSeparatedByString:@"\n"] containsObject:@kMSBDICleanBinary]) return @"iCleaner Pro’s program isn’t where its package puts it";
     struct stat st;
     if (lstat(kMSBDICleanBinary, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0) return @"iCleaner Pro’s program isn’t where its package puts it";
@@ -2188,7 +2189,7 @@ static void ChargeJobKick(NSString *why) {
 // (MSBDWebAppRequestFrom) and handed over as the tool's arguments; nothing of the request is ever run as anything else. One run at a time here,
 // and the tool keeps a lock of its own as well. Nothing at rest: no timer, no watcher; at the daemon's start the record is looked at (one file
 // read) and the tool runs only when it lists web apps. Held (MSBD_WEBAPPS_SHIPPED 0): no note is listened to, nothing is run.
-#define kWebAppTool "/var/jb/usr/libexec/msbdwebapp"
+#define kWebAppTool JBROOT_PATH_CSTRING("/usr/libexec/msbdwebapp")
 static dispatch_queue_t gWebAppQueue;
 static volatile int gWebAppBusy = 0;
 // Requests that came while the tool ran: each was taken from the preferences and checked (its age too) when it came, and waits here, in order,

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // PrewarmPartID.h -- which prewarm block (the dasd part, prewarmblock/) a running dasd has, so an install restarts dasd only when it has to
 // (1.7.2 item 8). Plain C: the part, the root helper (sshtoggled --dasd-part-current) and the Mac test (tools/test-prewarmpartid.sh) run this code.
 //  - Why. dasd keeps the code it loaded at its start, and a respring does not restart it; the postinst used to stop it at every install (since
@@ -17,8 +18,8 @@
 #include <ctype.h>
 
 #define kMSBDPrewarmPartMarker  "msbd-dasd-part:"
-#define kMSBDPrewarmLoadedFile  "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockLoaded.txt"
-#define kMSBDPrewarmPartFile    "/var/jb/usr/lib/MacStatusBarAndDock/PrewarmBlockTweak.dylib"
+#define kMSBDPrewarmLoadedFile  JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockLoaded.txt")
+#define kMSBDPrewarmPartFile    JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/PrewarmBlockTweak.dylib")
 #define kMSBDPrewarmPartIDLen   16
 
 // The build ID that follows the marker in a file's bytes (exactly kMSBDPrewarmPartIDLen lower-case hex digits), copied to out (17 bytes or more);

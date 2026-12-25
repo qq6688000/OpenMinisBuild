@@ -1,3 +1,4 @@
+#import <roothide.h>
 // BatteryMenu.h -- the battery menu and the Control Center icon in the menu bar (MacStatusBar&Dock 1.7.9 items 1-2; the menu itself:
 // statusbar/BatteryMenu.h): where the two items go in the bar and what the menu says about the Charge Limit's job, in plain C
 // (tools/test-batterymenu.sh).
@@ -15,7 +16,7 @@
 #if __has_include("ChargeLimit.h")
 #include "ChargeLimit.h"
 #define MSBD_BATT_CHARGE 1
-#define MSBD_BATT_CHARGE_JOB "/var/jb/usr/libexec/msbdcharge"   // (installed: the rows show, as the Battery Health page's Charging group does)
+#define MSBD_BATT_CHARGE_JOB JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge")   // (installed: the rows show, as the Battery Health page's Charging group does)
 #else
 #define MSBD_BATT_CHARGE 0
 #endif

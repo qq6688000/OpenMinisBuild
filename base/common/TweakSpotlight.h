@@ -1,3 +1,4 @@
+#import <roothide.h>
 // TweakSpotlight.h -- the tweak settings rows donated to Spotlight ("Tweak Settings" in the Spotlight group of the Status Bar page; off unless
 // switched on), shared by Settings (macsettings/TweakSearch.x: Settings' own CoreSpotlight index, whenever Settings starts or a switch changes) and
 // SpringBoard (statusbar/SpotlightFiles.x: the same index, written for Settings, when a tweak is installed or removed while Settings is closed, and
@@ -19,8 +20,8 @@
 
 #define kMTSSettingsDomain CFSTR("com.besiktasliseba.macsettings")
 #define kMTSBarDomain CFSTR("com.besiktasliseba.macstatusbar")
-#define kMTSPLDir @"/var/jb/Library/PreferenceLoader/Preferences"
-#define kMTSBundleDir @"/var/jb/Library/PreferenceBundles"
+#define kMTSPLDir JBROOT_PATH_NSSTRING(@"/Library/PreferenceLoader/Preferences")
+#define kMTSBundleDir JBROOT_PATH_NSSTRING(@"/Library/PreferenceBundles")
 #define kMTSIndexName @"com.besiktasliseba.msbd.TweakSettings"
 #define kMTSRemoveAllNote "com.besiktasliseba.msbd.spotlight.removeall"   // (posted by the root helper when MacStatusBar&Dock is removed)
 static const NSTimeInterval kMTSRedonateAfter = 7 * 86400.0;  // (donated rows live 30 days; donated again a week after the last time)
@@ -100,8 +101,8 @@ static NSArray<NSDictionary *> *MTSOwnRows(void) {
 static MTIConfig *MTSBaseConfig(void) {
     MTIConfig *c = [MTIConfig new];
     c.plDirs = @[kMTSPLDir];
-    c.bundleDirs = @[kMTSBundleDir, @"/var/jb/System/Library/PreferenceBundles"];
-    c.supportDir = @"/var/jb/Library/Application Support";
+    c.bundleDirs = @[kMTSBundleDir, JBROOT_PATH_NSSTRING(@"/System/Library/PreferenceBundles")];
+    c.supportDir = JBROOT_PATH_NSSTRING(@"/Library/Application Support");
     c.languages = [NSLocale preferredLanguages];
     c.cfVersion = kCFCoreFoundationVersionNumber;
     c.maxPerPane = 400; c.maxTotal = 6000;
@@ -117,7 +118,7 @@ static MTIConfig *MTSBaseConfig(void) {
               @{@"id": @"DOCK_MAGNIFICATION", @"title": @"Dock", @"bundle": [kMTSBundleDir stringByAppendingPathComponent:@"DockMagnificationPrefs.bundle"]}];
     c.skipBundles = @[@"MacStatusBarPrefs", @"DockMagnificationPrefs"];   // (on iPadOS 17 our page is also a PreferenceLoader entry, hidden while our row is there)
     NSMutableArray *x = [NSMutableArray array];
-    if (access("/var/jb/usr/sbin/sshd", F_OK) == 0) [x addObject:@{@"id": @"SSH_TOGGLE", @"title": @"SSH"}];
+    if (access(JBROOT_PATH_CSTRING("/usr/sbin/sshd"), F_OK) == 0) [x addObject:@{@"id": @"SSH_TOGGLE", @"title": @"SSH"}];
     if (MTSHomeBarPill() != 1) [x addObject:@{@"id": @"HOMEBAR_TOGGLE", @"title": @"Home Bar"}];
     c.extras = x;
     c.ownRows = MTSOwnRows();

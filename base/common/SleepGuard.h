@@ -1,3 +1,4 @@
+#import <roothide.h>
 // SleepGuard.h -- the Sleep Guard's rules (battery drain F1, MacStatusBar&Dock 1.7.8). Plain C: tools/test-sleepguard.sh.
 //
 // iPadOS 16-18: every SpringBoard takes a "SystemIsActive" power assertion when it starts (BacklightServices.backlightActiveOn.startup) and
@@ -15,9 +16,9 @@
 #define MSBD_SG_DOMAIN   "com.besiktasliseba.macstatusbar"
 #define MSBD_SG_KEY      "sleepGuard"                          // (missing = on)
 #define MSBD_SG_CHANGED  "com.besiktasliseba.sleepguard.changed"   // (Settings: the switch changed; the helper looks again)
-#define MSBD_SG_STATEDIR "/var/jb/var/lib/sshtoggled-engines"
+#define MSBD_SG_STATEDIR JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines")
 #define MSBD_SG_STATE    MSBD_SG_STATEDIR "/sleepguard.plist"  // (written by the helper, read by Settings and by the helper's next start)
-#define MSBD_SG_LOG      "/var/jb/var/log/msbd-sleepguard.log"
+#define MSBD_SG_LOG      JBROOT_PATH_CSTRING("/var/log/msbd-sleepguard.log")
 #define MSBD_SG_CHARGEJOB "msbdcharge"                         // (the Charge Limit's job: re-raises its own after a powerd restart)
 #define MSBD_SG_POWERD   "com.besiktasliseba.sleepguard.powerd-restarted"   // (posted after the guard, or msbdcharge --reset, started powerd over: the
                                                                             // charge job raises its own anew)

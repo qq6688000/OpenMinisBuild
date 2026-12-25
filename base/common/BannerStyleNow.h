@@ -1,3 +1,4 @@
+#import <roothide.h>
 // BannerStyleNow.h -- Banner Style on the iPad (1.8.0 item 2): what common/BannerStyle.h's rule is given, read the same way by Settings and
 // SpringBoard (as mobile) and the root helper (as root, for mobile): the stored style, the old Mac-Style Banners switch and Destra's library
 // (common/ExclusiveChoice.h); and Destra's own Enabled switch, which the rule no longer asks (never set is ours, KT 3 Nov) but SpringBoard's style
@@ -18,7 +19,7 @@
 #define kMSBDBannerDomain CFSTR("com.besiktasliseba.macstatusbar")
 #define kMSBDDestraLib    @"MacOSNotifications"                 // (its library in TweakInject, the table's name: ExclusiveChoice.h)
 #ifndef kMSBDDestraPrefsFile   // (overridable for the Mac test, tools/test-bannerstyle.sh)
-#define kMSBDDestraPrefsFile @"/var/jb/var/mobile/Library/Preferences/com.jaxroth.macosnotifications.plist"   // (its own settings: "enabled")
+#define kMSBDDestraPrefsFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.jaxroth.macosnotifications.plist")   // (its own settings: "enabled")
 #endif
 
 // One value of ours for `user` (kCFPreferencesCurrentUser; the root helper: CFSTR("mobile")), read afresh; the caller releases it.

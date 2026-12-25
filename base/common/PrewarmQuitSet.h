@@ -1,3 +1,4 @@
+#import <roothide.h>
 // PrewarmQuitSet.h -- the quit set's file: SpringBoard writes it (statusbar/StatusBar.x, DMPrewarmQuitWriteFile) before it tells dasd the set
 // changed, the dasd part reads it (prewarmblock/PrewarmBlock.x). Plain Foundation so the Mac test (tools/test-prewarmquitset.m) runs this very code.
 //  - Why a file of its own. dasd read the set through cfprefsd until 1.7.0, but cfprefsd answers a sandboxed process only for the preference
@@ -27,7 +28,7 @@
 #ifndef MSBD_PREWARM_QUIT_SET_H
 #define MSBD_PREWARM_QUIT_SET_H
 
-#define kMSBDPrewarmQuitSetFile "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmQuitSet.plist"
+#define kMSBDPrewarmQuitSetFile JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmQuitSet.plist")
 
 #ifdef __OBJC__
 #import <Foundation/Foundation.h>

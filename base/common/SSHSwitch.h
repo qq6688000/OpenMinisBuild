@@ -1,3 +1,4 @@
+#import <roothide.h>
 // SSHSwitch.h -- SSH on and off, one logic for every switch of ours (1.7.6 item 1): Settings' SSH row (macsettings/MacSettings.x), the menu bar's
 // SSH menu (statusbar/StatusBar.x), the SSH control in Control Center (ccmodule/MSBDSSHModule.m) and, from 1.8.0, our own Control Center's tile.
 // One stored value: what the root helper (macsettings/sshtoggled) found OpenSSH to be the last time it looked -- its state file, which it alone
@@ -19,11 +20,11 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#define kMSBDSSHStateFile    "/var/jb/var/lib/sshtoggled-engines/ssh-state"   // (the helper's, root-owned since the 1.0 hardening)
-#define kMSBDSSHStateFileOld "/var/jb/var/mobile/.sshtoggle-state"            // (the old one, still written: first character only)
+#define kMSBDSSHStateFile    JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/ssh-state")   // (the helper's, root-owned since the 1.0 hardening)
+#define kMSBDSSHStateFileOld JBROOT_PATH_CSTRING("/var/mobile/.sshtoggle-state")            // (the old one, still written: first character only)
 #define kMSBDSSHAskNote      "com.besiktasliseba.sshtoggle.changed"           // a switch asks: "look at sshWanted"
 #define kMSBDSSHStateNote    "com.besiktasliseba.sshtoggle.state"             // the helper answered: the state file is new
-#define kMSBDSSHDaemon       "/var/jb/usr/sbin/sshd"                          // OpenSSH installed (Settings' row and the control need it)
+#define kMSBDSSHDaemon       JBROOT_PATH_CSTRING("/usr/sbin/sshd")                          // OpenSSH installed (Settings' row and the control need it)
 #define kMSBDSSHWishDomain   CFSTR("com.besiktasliseba.macsettings")
 #define kMSBDSSHWishKey      CFSTR("sshWanted")
 

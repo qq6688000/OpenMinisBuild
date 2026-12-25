@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBDStageDesktops.x -- the Stage Manager module (M08), one of its unit files: desktops and Home: the Home Screen behind the windows, one desktop
 // for SpringBoard's transitions, the window limit and role repair, the Home rule and the desktop back after a respring, the bottom-edge swipe, after
 // a Home, the App Switcher's cards. Moved out of MSBDStageManager.x unchanged after 1.8.9.9 (behaviour as in 1.8.9.9); what the module's files share
@@ -98,7 +99,7 @@ static inline BOOL MSBDGuidedAccessActive(void) __attribute__((noinline));   // 
 #import "MSBDStageManager.h"
 
 #ifndef MSBD_WELCOME_PENDING
-#define MSBD_WELCOME_PENDING "/var/jb/var/lib/macstatusbaranddock/welcome-pending"
+#define MSBD_WELCOME_PENDING JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/welcome-pending")
 #endif
 #ifndef kMSBDKeyboardSMDockLevel
 #define kMSBDKeyboardSMDockLevel 5.5

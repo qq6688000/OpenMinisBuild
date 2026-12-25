@@ -1,3 +1,4 @@
+#import <roothide.h>
 // StorageMeasure.h -- "Show What's in System Data" (1.8.9.8, common/StorageItems.h): the measuring, done by this root helper only when the
 // Settings app asks (MSBD_SI_MEASURE: its Storage page starts sizing; always on since 1.8.9.9). One walk per folder on a utility thread with
 // throttled disk I/O; the result goes to MSBD_SI_STATE for Settings (macsettings/StorageItems.x), then MSBD_SI_UPDATED is posted. Nothing at
@@ -322,8 +323,8 @@ static NSArray<NSDictionary *> *SIApps(void) {
         if (tail && *tail) [keys addObject:@(tail)];
         [apps addObject:@{ @"bid": bid, @"name": name, @"keys": [keys copy] }];
     } };
-    for (NSString *n in [fm contentsOfDirectoryAtPath:@SI_TEST_ROOT "/var/jb/Applications" error:nil])
-        if ([n hasSuffix:@".app"]) add([@SI_TEST_ROOT "/var/jb/Applications" stringByAppendingPathComponent:n]);
+    for (NSString *n in [fm contentsOfDirectoryAtPath:@SI_TEST_ROOT JBROOT_PATH_CSTRING("/Applications") error:nil])
+        if ([n hasSuffix:@".app"]) add([@SI_TEST_ROOT JBROOT_PATH_CSTRING("/Applications") stringByAppendingPathComponent:n]);
     NSString *cont = @SI_TEST_ROOT "/private/var/containers/Bundle/Application";
     for (NSString *u in [fm contentsOfDirectoryAtPath:cont error:nil]) @autoreleasepool {
         NSString *dir = [cont stringByAppendingPathComponent:u];
@@ -449,7 +450,7 @@ static void SIMeasureOnce(void) {
 
     // 1. the jailbreak's folder (rootless: /var/jb, resolved; none: no jailbreak rows), one walk with every row inside it as a bucket
     char jb[PATH_MAX]; struct stat jst;
-    BOOL haveJB = realpath(SI_TEST_ROOT "/var/jb", jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
+    BOOL haveJB = realpath(SI_TEST_ROOT JBROOT_PATH_CSTRING(""), jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
     // (1.8.9.9) the jailbreak's folder on the Preboot volume (Dopamine's is): each row says how many of its bytes lie there ("preboot": the jailbreak
     // walk's share; Package Downloads also has caches in mobile's folder, on the data volume), as iPadOS 16 and later count that volume as iPadOS,
     // not System Data (common/StorageItems.h MSBDSIPrebootInOS). The jailbreak's walk never leaves its volume.
@@ -462,14 +463,14 @@ static void SIMeasureOnce(void) {
                     jn ? [NSString stringWithFormat:@"Files of %@ and its command-line tools", jn] : @"Files of the jailbreak and its command-line tools", nil, 1);
         char p[PATH_MAX];
         int tw = row(SIRowID(@"tweaks"), kMSBDSITweaks, @"Tweaks", @"Tweaks with their settings and resources", nil, 1);
-        for (int i = 0; kMSBDSITweakDirs[i]; i++) {   // ("/var/jb/..." -> the resolved folder; a link is never followed)
+        for (int i = 0; kMSBDSITweakDirs[i]; i++) {   // (JBROOT_PATH_CSTRING("/...") -> the resolved folder; a link is never followed)
             snprintf(p, sizeof p, "%s%s", jb, kMSBDSITweakDirs[i] + 7);
             if (SIIsDir(p, NULL)) bucket(p, tw);
         }
         int pk = row(SIRowID(@"packages"), kMSBDSIPackages, @"Package Downloads", @"Downloaded packages and repo lists. Your package manager can clear them.", nil, 1);
-        for (int i = 0; kMSBDSIPackageDirs[i]; i++) if (strncmp(kMSBDSIPackageDirs[i], "/var/jb/", 8) == 0) {
-            snprintf(p, sizeof p, "%s%s", jb, kMSBDSIPackageDirs[i] + 7);
-            if (SIIsDir(p, NULL)) bucket(p, pk);
+        for (int i = 0; kMSBDSIPackageDirs[i]; i++) {
+            const char *dir = kMSBDSIPackageDirs[i];
+            if (dir[0] == '/') { snprintf(p, sizeof p, "%s", dir); if (SIIsDir(p, NULL)) bucket(p, pk); }
         }
         // (1.9.0.1, brief 306) each web app a row of its own as an app is (App Size: its bundle, Documents & Data: its data and its Helper's
         // containers), the Web Engine one row, from the tool's sizes; each folder the tool measured in full is left out of this walk. A web app the
@@ -485,7 +486,7 @@ static void SIMeasureOnce(void) {
             if (r < 0 || !skip(p)) continue;
             waFixed[r] = [a[@"bundle"] unsignedLongLongValue]; waData[r] = [a[@"data"] unsignedLongLongValue]; nWA++;
         }
-        snprintf(p, sizeof p, "%s%s", jb, &MSBD_SI_WEBENGINE_DIR[7]);   // ("/var/jb/..." -> the resolved folder)
+        snprintf(p, sizeof p, "%s%s", jb, &MSBD_SI_WEBENGINE_DIR[7]);   // (JBROOT_PATH_CSTRING("/...") -> the resolved folder)
         if (wa && [wa[@"engineComplete"] boolValue] && [wa[@"engine"] unsignedLongLongValue] && SIIsDir(p, NULL)) {
             int r = row(SIRowID(@MSBD_SI_WEBENGINE_ID_PART), kMSBDSIWebEngine, @"Web Engine", @MSBD_SI_WEBENGINE_INFO, nil, 0);
             if (r >= 0 && skip(p)) waFixed[r] = [wa[@"engine"] unsignedLongLongValue];

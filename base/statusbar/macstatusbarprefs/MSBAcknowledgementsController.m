@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBAcknowledgementsController.m -- Settings > Status Bar > Acknowledgements (1.8.5): the work of others this tweak is built on, each with its
 // license. Today: KeyPilot by wanghuangjie (MIT), the base of Custom Shortcuts (common/CustomShortcutsRule.h); its license text as the package
 // carries it (third_party/KeyPilot/LICENSE, installed at /usr/lib/MacStatusBarAndDock/third_party/KeyPilot/LICENSE). MacMemoryMonitor by
@@ -16,7 +17,7 @@
 
 // The license as installed (the package's copy), or nil when it can't be read.
 static NSString *MSBAckLicense(NSString *name) {
-	for (NSString *root in @[@"/var/jb", @""]) {
+	for (NSString *root in @[JBROOT_PATH_NSSTRING(@""), @""]) {
 		NSString *p = [NSString stringWithFormat:@"%@/usr/lib/MacStatusBarAndDock/third_party/%@/LICENSE", root, name];
 		NSString *t = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
 		if (!t.length) continue;

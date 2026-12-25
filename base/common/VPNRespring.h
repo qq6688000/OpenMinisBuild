@@ -1,3 +1,4 @@
+#import <roothide.h>
 // VPNRespring.h -- no respring into a hang (MacStatusBar&Dock, 2026-09-28). Aerial 5.0 makes a network call while SpringBoard starts that waits for
 // an answer with no time limit. While a VPN reconnects (it does at every respring when it is on or on demand, and moments after it was turned off)
 // that answer never comes: SpringBoard freezes on a black screen, the system kills it every minute, and only a reboot gets out (the M1, twice on
@@ -14,7 +15,7 @@
 
 #define MSBD_VPNRISK_NOTE "com.besiktasliseba.vpnrespringrisk"
 #define MSBD_VPNRISK_RECENT 120   // (seconds after a VPN went off in which a respring can still hang)
-#define MSBD_VPNRISK_TWEAKS "/var/jb/usr/lib/TweakInject"
+#define MSBD_VPNRISK_TWEAKS JBROOT_PATH_CSTRING("/usr/lib/TweakInject")
 
 // SpringBoard: the state now. on = a VPN is connected, connecting or on demand; offAt = when the last one went off (0 = none since the start).
 static inline void MSBDVPNRiskPublish(BOOL on, long offAt) {

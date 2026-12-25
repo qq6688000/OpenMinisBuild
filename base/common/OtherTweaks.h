@@ -1,3 +1,4 @@
+#import <roothide.h>
 // OtherTweaks.h -- another installed tweak that already does the same thing as one of our features (decision C4, 2026-09-26).
 // We never change another tweak's settings. When its own switch for the same thing is on, our part steps aside (so the effect is applied once, by
 // one tweak, with no fight over the same view) and our Settings row says which tweak does it. Only settings whose domain, key and default were read
@@ -21,11 +22,12 @@ static inline BOOL MSBDTweakPresent(const char *lib, BOOL inProcess) {   // lib:
         for (uint32_t i = 0; i < _dyld_image_count(); i++) { const char *n = _dyld_get_image_name(i); if (n && strstr(n, suffix)) return YES; }
         return NO;
     }
-    char path[256]; snprintf(path, sizeof(path), "/var/jb/usr/lib/TweakInject%s", suffix);
+    char rel[256]; snprintf(rel, sizeof(rel), "/usr/lib/TweakInject%s", suffix);
+    const char *path = JBROOT_PATH_CSTRING(rel);
     struct stat st; if (stat(path, &st) != 0) return NO;   // (iCleaner Pro's switch-off renames it: gone here too)
     // Installed but kept out of SpringBoard by Choicy (its global deny list, or SpringBoard's own configuration when in force): it does not run
     // where the effect is, so it is not "doing it" (the same reading as LineSwitch.h's MSBDLineEnabled).
-    NSDictionary *c = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist"];
+    NSDictionary *c = [NSDictionary dictionaryWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")];
     if (![c isKindOfClass:[NSDictionary class]]) return YES;
     NSString *name = @(lib);
     if ([c[@"globalDeniedTweaks"] isKindOfClass:[NSArray class]] && [c[@"globalDeniedTweaks"] containsObject:name]) return NO;

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // AdvDiag.h -- 1.8.9.7 Advanced Diagnostics (Settings > Optimize Performance > Advanced Diagnostics):
 // the hold switch, the notes and the files the page, SpringBoard (M14 statusbar/MSBDSystemUtilities.m) and the root helper
 // (macsettings/sshtoggled/main.m) share. Plain C, no Foundation: the helper and the helper's Makefile read it too (the Makefile greps the switch's
@@ -16,7 +17,7 @@
 #define MSBD_DIAG_REQ_NOTE   "com.besiktasliseba.macstatusbar.diagRequest"
 // One address-space reading, asked of the root helper (once per open of the page, and on Refresh).
 #define MSBD_ASID_REQ_NOTE   "com.besiktasliseba.macstatusbar.asidRequest"
-#define MSBD_ADVDIAG_CACHE_DIR "/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar"   // (= MSBD_MEM_CACHE_DIR)
+#define MSBD_ADVDIAG_CACHE_DIR JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")   // (= MSBD_MEM_CACHE_DIR)
 #define MSBD_DIAG_COST_PATH  MSBD_ADVDIAG_CACHE_DIR "/TweakCost.plist"      // (SpringBoard's numbers, overwritten every 2 s while the lease holds)
 #define MSBD_ASID_PATH       MSBD_ADVDIAG_CACHE_DIR "/AddressSpace.plist"   // (the helper's last reading, overwritten)
 #define MSBD_DIAG_DOMAIN     "com.besiktasliseba.macstatusbar.diag"         // (the Performance Check's last results: numbers only)

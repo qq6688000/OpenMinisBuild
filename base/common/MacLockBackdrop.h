@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MacLockBackdrop.h -- 17/18 Poster Still Acquisition, 640px ImageIO Downsampler, 8x8 Luminance Hash,
 // and Durable Capability Cache for Mac Lock Screen (1.8.9.2).
 // Foundation + CoreGraphics + ImageIO only (Mac-compilable for tools/test-lockbackdrop.m).
@@ -6,7 +7,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
 
-#define MLS_POSTER_CAP_FILE "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-LockPosterCap.plist"
+#define MLS_POSTER_CAP_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-LockPosterCap.plist")
 
 // Interior-safe empty-still detector on a CGImageRef:
 // Renders into a zeroed 64x64 BGRA buffer (so alpha=0 becomes 0,0,0) and returns NO as soon as any pixel

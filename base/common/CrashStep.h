@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CrashStep.h -- the crash guard's step 1b (MacStatusBar&Dock, 2026-09-26): before the whole tweak goes off, only what crashed goes off.
 // Included by CrashGuard.h (its one hook: MSBDGuardEvaluate calls MSBDGuardStepFeature); plain C like the guard, the loaders include it through it.
 //
@@ -28,10 +29,10 @@
 
 #define MSBD_GUARD_ACTION_FEATURE 4
 #ifndef MSBD_STEP_FILE   // (overridable for the Mac test, tools/test-crashstep.c)
-#define MSBD_STEP_FILE "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashStep.txt"   // "row <t0>" + "skip <part>" lines
+#define MSBD_STEP_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashStep.txt")   // "row <t0>" + "skip <part>" lines
 #endif
 #ifndef MSBD_CRASHMAP   // (overridable for the Mac test)
-#define MSBD_CRASHMAP "/var/jb/usr/lib/MacStatusBarAndDock/CrashMap.txt"
+#define MSBD_CRASHMAP JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/CrashMap.txt")
 #endif
 #define MSBD_STEP_MAX 4   // (targets per step: two crashes can point at two different features)
 

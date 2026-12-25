@@ -1,3 +1,4 @@
+#import <roothide.h>
 // FEATURE: debug-triggers
 // MSBDDebugTriggers.x -- M15 diagnostic triggers, probes, and synthetic HID helpers (#if DEBUG only; 0 bytes in FINALPACKAGE=1).
 // Linked into MacStatusBarCore.dylib ONLY when FINALPACKAGE != 1 (statusbar/Makefile); retired in Setup Step 9 by msbdctl.
@@ -2474,7 +2475,7 @@ static void DMRunTrigger(NSString *cmd) {
     }
 #if DEBUG
     else if ([cmd isEqualToString:@"crashothers"]) {   // crashothers (1.8.7.7, GitHub #14, device row D2): the tweaks the crash guard's helper finds installed for SpringBoard, Choicy applied (CrashBlame.h MSBDBlameOthersInstalled); no crash
-        void *h = dlopen("/var/jb/usr/lib/MacStatusBarAndDock/MacCrashBlame.dylib", RTLD_NOW | RTLD_LOCAL);
+        void *h = dlopen(JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/MacCrashBlame.dylib"), RTLD_NOW | RTLD_LOCAL);
         int (*others)(char *, size_t) = h ? (int (*)(char *, size_t))dlsym(h, "MSBDCrashOthers") : NULL;
         char list[4096] = "";
         int n = others ? others(list, sizeof list) : -1;
@@ -3011,10 +3012,10 @@ static void DMRunTrigger(NSString *cmd) {
         CFPreferencesSynchronize(MSB_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
         NSMutableArray *keep = [libs[engine] mutableCopy], *deny = [NSMutableArray array];
         for (NSString *e in libs) if (![e isEqualToString:engine]) for (NSString *l in libs[e]) {
-            NSString *base = [@"/var/jb/usr/lib/TweakInject" stringByAppendingPathComponent:l];
+            NSString *base = [JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject") stringByAppendingPathComponent:l];
             if (access([base stringByAppendingString:@".dylib"].UTF8String, F_OK) == 0 || access([base stringByAppendingString:@".disabled"].UTF8String, F_OK) == 0) [deny addObject:l];
         }
-        NSString *path = @"/var/jb/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist";
+        NSString *path = JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist");
         NSMutableDictionary *prefs = [[NSDictionary dictionaryWithContentsOfFile:path] mutableCopy] ?: [NSMutableDictionary new];
         NSMutableArray *global = [prefs[@"globalDeniedTweaks"] isKindOfClass:[NSArray class]] ? [prefs[@"globalDeniedTweaks"] mutableCopy] : [NSMutableArray new];
         for (NSString *n in deny) if (![global containsObject:n]) [global addObject:n];

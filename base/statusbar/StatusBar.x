@@ -1,3 +1,4 @@
+#import <roothide.h>
 #import <mach-o/loader.h>
 #define MSBD_CORE_SHARED_STATE_OWNER 1   // (87: this unit holds the one copy of the state common/ headers share across MacStatusBarCore's units)
 // MacStatusBar -- STAGE 2: a static Apple logo at the far left of the
@@ -496,7 +497,7 @@ static void DMRespring(void) {
         DM_FEATURE_MARK("respring-relaunch-action");
         if (MSBDRelaunchLikeSbreload()) { DMLog(@"[action] respring: SpringBoard's relaunch asked for directly (as sbreload asks)"); return; }
     }
-    const char *sbreload = "/var/jb/usr/bin/sbreload";
+    const char *sbreload = JBROOT_PATH_CSTRING("/usr/bin/sbreload");
     int err = access(sbreload, X_OK) == 0 ? 0 : errno;
     if (!err) {
         pid_t pid;

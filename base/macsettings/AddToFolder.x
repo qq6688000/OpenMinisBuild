@@ -1,3 +1,4 @@
+#import <roothide.h>
 // AddToFolder.x -- "Add to Folder" in an app icon's Haptic Touch menu (1.7.2 item 3, KT 30 Oct): a submenu with the Home Screen's folders and
 // New Folder; the app moves into the folder picked. Our own code (KT used a third-party tweak for this and will use ours instead).
 //  - Where: an app's icon on the Home Screen, in a folder (to another folder) and in the App Library (its category tiles, the expanded categories,
@@ -60,7 +61,7 @@ static BOOL ATFSwitchOn(void) {
 // the same item twice otherwise.
 static BOOL ATFOtherTweakInstalled(void) {
     static struct timespec seen; static BOOL other = NO, read = NO;
-    const char *path = "/var/jb/var/lib/dpkg/status";
+    const char *path = JBROOT_PATH_CSTRING("/var/lib/dpkg/status");
     struct stat st;
     if (stat(path, &st) != 0) return NO;
     if (read && st.st_mtimespec.tv_sec == seen.tv_sec && st.st_mtimespec.tv_nsec == seen.tv_nsec) return other;

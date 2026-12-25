@@ -1,3 +1,4 @@
+#import <roothide.h>
 // DesktopWallpaper.h -- Settings > Desktop > Desktop Picture (1.8.6, KT 9-10 Nov): the rules shared by SpringBoard (statusbar/DesktopWallpaper.h) and
 // Settings (statusbar/macstatusbarprefs/MSBWallpaperController.m). Foundation only, tested on the Mac (tools/test-desktopwallpaper.sh).
 //  - One picture behind the Home Screen's FIRST page (where the desktop is); the other pages, the App Library and the Lock Screen keep iPadOS's own.
@@ -18,7 +19,7 @@
 #define kMSBDWallpaperNotify    "com.besiktasliseba.macstatusbar.wallpaper"
 #define kMSBDWallpaperMacSub    @"MacStatusBar&Dock/Wallpapers"                                // (in On My iPad: the Mac Wallpapers folder, the user's)
 #define kMSBDWallpaperSystemDir @"/Library/Wallpaper"                                          // (iPadOS's own, read only)
-#define kMSBDWallpaperPhotoDir  @"/var/jb/var/mobile/Library/Preferences"                     // (the copy of the picture from Photos, beside our other files there)
+#define kMSBDWallpaperPhotoDir  JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences")                     // (the copy of the picture from Photos, beside our other files there)
 #define kMSBDWallpaperPhotoPrefix @"MacStatusBarAndDock-DesktopPicture-"                       // (+ the time it was picked + .jpg: a new name per pick)
 
 // On My iPad: the Files app's own storage, the app group group.com.apple.FileProvider.LocalStorage (its container's metadata names it; the same

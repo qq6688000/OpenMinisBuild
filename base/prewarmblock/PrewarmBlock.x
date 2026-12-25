@@ -1,3 +1,4 @@
+#import <roothide.h>
 // PrewarmBlockTweak (dasd) -- an app the user QUIT (our red light, our Force Quit, or the App Switcher's swipe-up) is not prewarmed again until the
 // user opens it themselves; and with Prewarm Apps switched off (1.7.5, Settings > Windows & Multitasking) no app is prewarmed at all.
 //
@@ -61,8 +62,8 @@
 #define kQuitSetKey      CFSTR("quitSet")
 #define kPrewarmChanged  "com.besiktasliseba.macstatusbar.prewarm.changed"   // posted by SpringBoard when the set changes
 
-#define kStartsFile   "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockStarts.txt"
-#define kDisabledFile "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockOff.txt"
+#define kStartsFile   JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockStarts.txt")
+#define kDisabledFile JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockOff.txt")
 
 static BOOL InDasd(void) {
     static BOOL v; static dispatch_once_t once;
@@ -96,7 +97,7 @@ static void DebugWrite(NSString *line) {
 #define Debug(...) DebugWrite(__VA_ARGS__)
 // (the test switch: /tmp/msb-noprewarmblock where dasd's sandbox reads /var/tmp -- palera1n --, or a file beside the quit set's file, which dasd
 //  reads on Dopamine too, as the test ask's file below)
-static BOOL DebugKillSwitch(void) { return access("/tmp/msb-noprewarmblock", F_OK) == 0 || access("/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-NoPrewarmBlock.txt", F_OK) == 0; }
+static BOOL DebugKillSwitch(void) { return access("/tmp/msb-noprewarmblock", F_OK) == 0 || access(JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-NoPrewarmBlock.txt"), F_OK) == 0; }
 #else
 #define Debug(...) do { if (0) { (void)(__VA_ARGS__); } } while (0)
 static BOOL DebugKillSwitch(void) { return NO; }
@@ -195,7 +196,7 @@ static void DebugNoteInterface(id iface) { if (iface && !gDebugInterface) dispat
 static id DMPrewarmLaunch(id self, SEL _cmd, id bundleID) { DebugNoteInterface(self); return DMPrewarmRefuses(bundleID, "prewarm") ? nil : o_PrewarmLaunch(self, _cmd, bundleID); }
 #if DEBUG
 static void DebugAskPrewarm(void) {
-    NSString *bid = [[NSString stringWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmAsk.txt" encoding:NSUTF8StringEncoding error:NULL] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSString *bid = [[NSString stringWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmAsk.txt") encoding:NSUTF8StringEncoding error:NULL] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (!bid.length || !gDebugInterface) { Debug([NSString stringWithFormat:@"[ask] %@: nothing asked (%@)", bid ?: @"-", gDebugInterface ? @"no app in the file" : @"dasd has not prewarmed through the interface since this part loaded"]); return; }
     id r = DMPrewarmLaunch(gDebugInterface, @selector(prewarmLaunchAppFromBundleID:), bid);
     Debug([NSString stringWithFormat:@"[ask] %@ prewarmed as dasd does: %@", bid, r ? NSStringFromClass([r class]) : @"nil (refused, or dasd's call gave nothing)"]);

@@ -1,6 +1,6 @@
 workflows:
   macstatusbar-iphone-roothide:
-    name: MacStatusBarAndDock iPhone RootHide
+    name: MacStatusBarAndDock iPhone RootHide 1.9.5-1
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:

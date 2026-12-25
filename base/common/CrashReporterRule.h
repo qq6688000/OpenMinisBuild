@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CrashReporterRule.h -- Mac-Style Crash Reporter pure rules, 3-tier on-device symbolicator, rate limiter, and sanitizer (1.8.9.2).
 // Reuses CrashBlame.h and CauseHide.h without duplicating parsing logic, and runs headless on Mac in tools/test-crashreporter.m.
 // Covers:
@@ -33,7 +34,7 @@ extern bool _dyld_shared_cache_contains_path(const char *path) __attribute__((we
 #define MSBD_CRASH_OPEN_REPORT_NOTE  "com.besiktasliseba.macstatusbar.openCrashReport"
 
 #ifndef MSBD_CRASH_REP_STATE_PATH
-#define MSBD_CRASH_REP_STATE_PATH    "/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashReporterState.plist"
+#define MSBD_CRASH_REP_STATE_PATH    JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashReporterState.plist")
 #endif
 
 // Default ON (1) when unset (-1); Include Background Daemons defaults OFF (0).

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // Ext15Desktop.m -- the Mac desktop on an external display for iPadOS 15 (Settings > Desktop > Displays > Extend to External Display, pref
 // extendDisplay15: experimental, OFF by default; iPadOS 15 with the Aerial window engine only; common/ext15.mk is its build switch).
 // Test triggers (ext15_<cmd>, MSBExt15Command): debug builds only.
@@ -5264,7 +5265,7 @@ static void XShowPanel(UIView *panel, NSString *what) {
     XL(@"[ext15] TV %@ opened", what);
 }
 static NSSet *XHiddenApps(void) {   // apps hidden with AppHider are not listed (its own "apps" list, while it is enabled)
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/var/mobile/Library/Preferences/lilliana.apphider.plist"];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/lilliana.apphider.plist")];
     if (![d[@"isEnabled"] boolValue] || ![d[@"apps"] isKindOfClass:[NSArray class]]) return [NSSet set];
     return [NSSet setWithArray:d[@"apps"]];
 }

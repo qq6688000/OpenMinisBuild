@@ -1,3 +1,4 @@
+#import <roothide.h>
 // Battery Health on iPad (MacStatusBar&Dock 1.7.8, plans/battery-charging.md): Apple's own Settings > Battery > Battery Health page, which
 // iPadOS builds only on an iPhone, opened on iPad and given real figures. Same page, same strings, on 15, 16, 17 and 18.
 //
@@ -163,7 +164,7 @@ static void MSBHSetHeaderText(id specs, Class page) {
 
 // ---- our Charging group (common/ChargeLimit.h): only where the Charge Limit's job is installed. Its row is a stock list of Apple's own kind
 // (PSListItemsController), read and written by Apple's page itself through our domain, which posts the job's settings notification.
-#define kMSBHChargeJob "/var/jb/usr/libexec/msbdcharge"
+#define kMSBHChargeJob JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge")
 static __weak UIViewController *gMSBHChargingPage;   // the page showing the group: rebuilt when the job's state changes
 static BOOL gMSBHChargingStale;                      // ... or when it comes back into view, if the state changed while it was covered
 static uint64_t MSBHChargeWord(void) {

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // SPDX-License-Identifier: GPL-3.0-only
 #ifndef MSBD_CHINESE_H
 #define MSBD_CHINESE_H
@@ -16,7 +17,7 @@ static inline NSString *MSBDZH(NSString *text) {
         @synchronized (host) {
             table = objc_getAssociatedObject(host, key);
             if (!table) {
-                table = [NSDictionary dictionaryWithContentsOfFile:@"/var/jb/usr/lib/MacStatusBarAndDock/zh-Hans.plist"] ?: @{};
+                table = [NSDictionary dictionaryWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/zh-Hans.plist")] ?: @{};
                 objc_setAssociatedObject(host, key, table, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
         }

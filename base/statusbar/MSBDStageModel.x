@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBDStageModel.x -- the Stage Manager module (M08), one of its unit files: the Stage Manager model: SpringBoard's Stage Manager objects read and
 // written per iPadOS, the start-up self-check, the engine's own window state and requests, displays and window keys. Moved out of MSBDStageManager.x
 // unchanged after 1.8.9.9 (behaviour as in 1.8.9.9); what the module's files share is in MSBDStageManagerInternal.h.
@@ -94,7 +95,7 @@
 #import "MSBDStageManager.h"
 
 #ifndef MSBD_WELCOME_PENDING
-#define MSBD_WELCOME_PENDING "/var/jb/var/lib/macstatusbaranddock/welcome-pending"
+#define MSBD_WELCOME_PENDING JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/welcome-pending")
 #endif
 #ifndef kMSBDKeyboardSMDockLevel
 #define kMSBDKeyboardSMDockLevel 5.5

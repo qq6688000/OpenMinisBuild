@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBWallpaperController -- Settings > Desktop > Desktop Picture (1.8.6, KT 9-10 Nov): a gallery like a Mac's Wallpaper settings. The picture
 // shows behind the first Home Screen page only (statusbar/DesktopWallpaper.h); the rules shared with SpringBoard are common/DesktopWallpaper.h's.
 //  - "None" first (the default: nothing of ours is drawn), then the picture last chosen from Photos (when there is one) and Choose from Photos;
@@ -182,7 +183,7 @@ static NSArray<NSDictionary *> *WPMac(void) {
 }
 
 // A thumbnail: from our cache folder when the file is unchanged, else made by ImageIO (the primary picture, 360 px) and kept there.
-#define kWPThumbDir @"/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar.wallpapers"
+#define kWPThumbDir JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar.wallpapers")
 static UIImage *WPThumb(NSString *src) {
 	if (![src isKindOfClass:[NSString class]] || !src.length) return nil;   // (w01 on the 17.5: the Add from Files tile reached here without a path and Settings stopped)
 	NSDictionary *a = [[NSFileManager defaultManager] attributesOfItemAtPath:src error:nil];

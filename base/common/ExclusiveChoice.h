@@ -1,3 +1,4 @@
+#import <roothide.h>
 // ExclusiveChoice.h -- one choice, one of them loaded (1.8.0; plans/control-center-1.8.0.md 3.3): the choices of ours whose options include other
 // tweaks, and the libraries each keeps out of SpringBoard while another option is chosen -- Window Engine (Aerial, MilkyWay4 with its
 // MilkyWay3SubModule, Zetsu: since 2026-09-24, "Option A"), Control Center Style (BigSurCenter: common/CCStyle.h) and Banner Style (Destra's
@@ -32,10 +33,10 @@ static const MSBDExclusiveEntry kMSBDExclusive[] = {
     { "bannerStyle", "destra", "Destra", NULL, { "MacOSNotifications" } },   // (Jax Roth's com.jaxroth.macosnotifications, or a package repacking it)
 };
 #define kMSBDExclusiveCount (sizeof(kMSBDExclusive) / sizeof(kMSBDExclusive[0]))
-#define kMSBDExChoicyPrefs  @"/var/jb/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist"
-#define kMSBDExChoicyRecord @"/var/jb/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist"
-#define kMSBDExRenameRecord @"/var/jb/var/lib/sshtoggled-engines/renamed"   // (the root helper's: the libraries it renamed for iCleaner Pro)
-#define kMSBDExTweakDir     @"/var/jb/usr/lib/TweakInject"
+#define kMSBDExChoicyPrefs  JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define kMSBDExChoicyRecord JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
+#define kMSBDExRenameRecord JBROOT_PATH_NSSTRING(@"/var/lib/sshtoggled-engines/renamed")   // (the root helper's: the libraries it renamed for iCleaner Pro)
+#define kMSBDExTweakDir     JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject")
 
 // The libraries of one option (value) of a choice, or of all its options (value nil); empty for none.
 static inline NSArray<NSString *> *MSBDExLibs(NSString *choice, NSString *value) {

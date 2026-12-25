@@ -1,10 +1,11 @@
+#import <roothide.h>
 #pragma once
 // One user-selected, bounded local image, shared by Settings and About This iPad.
 // Nothing is read until the classic About screen is actually being drawn.
 #import <UIKit/UIKit.h>
 #import <ImageIO/ImageIO.h>
 #import <sys/stat.h>
-#define MSBD_ABOUT_PICTURE_PATH @"/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-AboutPicture.png"
+#define MSBD_ABOUT_PICTURE_PATH JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-AboutPicture.png")
 #define MSBD_ABOUT_PICTURE_PIXELS 512
 static inline UIImage *MSBDAboutPictureRead(void){
     struct stat s;

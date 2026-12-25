@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CrashBlameHelper.m -- MacCrashBlame.dylib, in /var/jb/usr/lib/MacStatusBarAndDock (never loaded as a part). The crash guard (common/CrashGuard.h,
 // plain C in the loaders) opens it only when it has to judge a SpringBoard crash report, and asks: was it ours? (common/CrashBlame.h)
 #import "../common/CrashBlame.h"
@@ -9,7 +10,7 @@ static void MSBDHelperCopy(char *out, size_t n, NSString *s) {
     strlcpy(out, s.UTF8String ?: "", n);
 }
 #ifndef MSBD_CRASHMAP   // (= CrashStep.h; overridable for the Mac test)
-#define MSBD_CRASHMAP "/var/jb/usr/lib/MacStatusBarAndDock/CrashMap.txt"
+#define MSBD_CRASHMAP JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/CrashMap.txt")
 #endif
 
 // Returns the verdict (kMSBDBlame...: 4, UNPINNED, since 1.8.7.7); `blamed` (n bytes) gets a short description of what was blamed. The crash map
@@ -24,7 +25,7 @@ __attribute__((visibility("default"))) int MSBDCrashJudge(const char *path, char
         NSString *p = path ? [NSString stringWithUTF8String:path] : nil;
         NSDictionary *attrs = p ? [[NSFileManager defaultManager] attributesOfItemAtPath:p error:nil] : nil;
         if (attrs && [attrs fileSize] > 0 && [attrs fileSize] <= MSBD_BLAME_MAX_BYTES) {
-            NSString *map = [NSString stringWithContentsOfFile:@MSBD_CRASHMAP encoding:NSUTF8StringEncoding error:nil];
+            NSString *map = [NSString stringWithContentsOfFile:MSBD_CRASHMAP encoding:NSUTF8StringEncoding error:nil];
             NSDictionary *body = MSBDBlameBodyFromData([NSData dataWithContentsOfFile:p options:NSDataReadingUncached error:nil]);
             MSBDCauseTrim();
             NSArray<NSString *> *death = MSBDCauseLineFor(body), *others = nil;

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // msbdwebapp -- Web Apps' root tool (1.9.0, F9; webapps-build-plan.md WA3, review 270 R1 + R10). Run by the root helper (sshtoggled section 8) for
 // a request Settings makes, and by the package's scripts. One run at a time (a lock file). Nothing of it runs at rest: no daemon, no timer.
 //
@@ -51,11 +52,11 @@ extern int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
 static NSString *gRoot = @"";
 static NSString *R(NSString *logical) { return gRoot.length ? [gRoot stringByAppendingString:logical] : logical; }
 static const char *RC(const char *logical) { return R(@(logical)).fileSystemRepresentation; }
-#define kWAUICache   "/var/jb/usr/bin/uicache"
-#define kWALdid      "/var/jb/usr/bin/ldid"
-#define kWALock      "/var/jb/var/lib/macstatusbaranddock/.webapps.lock"
-#define kWALog       "/var/jb/var/log/msbdwebapp.log"
-#define kWATestFile  "/var/jb/var/lib/macstatusbaranddock/engine-test.plist"   // (debug and Mac test builds only, root's file)
+#define kWAUICache   JBROOT_PATH_CSTRING("/usr/bin/uicache")
+#define kWALdid      JBROOT_PATH_CSTRING("/usr/bin/ldid")
+#define kWALock      JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/.webapps.lock")
+#define kWALog       JBROOT_PATH_CSTRING("/var/log/msbdwebapp.log")
+#define kWATestFile  JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/engine-test.plist")   // (debug and Mac test builds only, root's file)
 
 static FILE *gLog;
 static void WLog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
@@ -132,7 +133,7 @@ static void PinLoad(void) {
 }
 // The room the iPad's data volume has (the test file may say less).
 static long long FreeBytes(void) {
-    long long f = MSBDFreeBytesAt(RC("/var/jb/var/lib"));
+    long long f = MSBDFreeBytesAt(RC(JBROOT_PATH_CSTRING("/var/lib")));
     if (gPin.freeBytes >= 0 && (f < 0 || gPin.freeBytes < f)) f = gPin.freeBytes;
     return f;
 }
@@ -838,7 +839,7 @@ static BOOL RecordWrite(NSDictionary *r, NSString **why) {
 // a link; its order and refuseAll stay. SpringBoard is asked to republish its set (it prunes the same ids from memory, statusbar/MSBDForceQuit.x).
 static void QuitSetDropWebApps(NSDictionary *rec) {
     NSString *name = @(kMSBDPrewarmQuitSetFile).lastPathComponent;
-    int dfd = OpenDirBeneath(R(@"/var/jb/var/mobile"), @"Library/Preferences");
+    int dfd = OpenDirBeneath(R(JBROOT_PATH_NSSTRING(@"/var/mobile")), @"Library/Preferences");
     if (dfd >= 0) {
         struct stat st;
         NSData *d = ReadSmallAt(dfd, name, 256 * 1024, &st);
@@ -1064,7 +1065,7 @@ static NSString *DeleteLeftovers(NSString *appID) {
     for (NSString *c in ContainersFor(hid, @"PluginKitPlugin")) if (RemoveTree(c)) [gone addObject:@"plugin container"];
     for (NSString *c in ContainersFor(appID, @"PluginKitPlugin")) if (RemoveTree(c)) [gone addObject:@"plugin container"];
     // (314 S4: each folder of mobile's reached without following a link -- the real path as opened --, so nothing is deleted through one)
-    for (NSArray *pd in @[@[@"/var/jb/var/mobile", @"Library/Preferences"], @[kWAMobile, @"Library/Preferences"]]) for (NSString *i in @[appID, hid]) {
+    for (NSArray *pd in @[@[JBROOT_PATH_NSSTRING(@"/var/mobile"), @"Library/Preferences"], @[kWAMobile, @"Library/Preferences"]]) for (NSString *i in @[appID, hid]) {
         int dfd = OpenDirBeneath(R(pd[0]), pd[1]);
         if (dfd >= 0 && unlinkat(dfd, [i stringByAppendingString:@".plist"].fileSystemRepresentation, 0) == 0) [gone addObject:@"preferences"];
         if (dfd >= 0) close(dfd);
@@ -1714,7 +1715,7 @@ int main(int argc, char **argv) {
         if (argc > a + 1 && strcmp(argv[a], "--rid") == 0) { rid = @(argv[a + 1]); a += 2; }
         if (argc <= a) { fprintf(stderr, "usage: msbdwebapp [--rid id] add <address> <name> | remove <id> | icon <id> <inbox png>|site|site-auto|pending | rename <id> <name> | engine get|remove|status | reconcile | reconcile-start | refresh | uninstall-all | list | probe | sizes\n"); return 2; }
         NSString *verb = @(argv[a]);
-        MkdirP(R(@"/var/jb/var/lib/macstatusbaranddock"), 0755);
+        MkdirP(R(JBROOT_PATH_NSSTRING(@"/var/lib/macstatusbaranddock")), 0755);
         MkdirP([R(@kWALog) stringByDeletingLastPathComponent], 0755);
         int lk = open(RC(kWALock), O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
         if ([verb isEqualToString:@"sizes"] && argc == a + 1 && !rid) { int rc = Sizes(lk); if (lk >= 0) close(lk); return rc; }   // (1.9.0.1: read-only, no log, no answer)

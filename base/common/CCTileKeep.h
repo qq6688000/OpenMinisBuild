@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CCTileKeep.h -- iPadOS 18: RAM & CPU's tile (and, from 1.7.6, the SSH control's: each with a note of its own) keeps its place in Control Center
 // through a SpringBoard that ran without our module.
 // 18 keeps Control Center's layout in SpringBoardHome's icon state (ControlsIconState.plist: pages of tiles, each tile a module with a grid size)
@@ -19,8 +20,8 @@
 #include <sys/stat.h>
 
 #define kMSBDCCTileStateFile @"/var/mobile/Library/ControlCenter/ControlsIconState.plist"   // (18.5: Control Center's layout, SpringBoard's)
-#define kMSBDCCTileNoteFile @"/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile.plist"   // (ours: where the tiles were -- RAM & CPU's)
-#define kMSBDCCTileSSHNoteFile @"/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile-SSH.plist"   // (the SSH control's, 1.7.6)
+#define kMSBDCCTileNoteFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile.plist")   // (ours: where the tiles were -- RAM & CPU's)
+#define kMSBDCCTileSSHNoteFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile-SSH.plist")   // (the SSH control's, 1.7.6)
 
 // A tile's identifier in the layout (nil when it has none).
 static inline NSString *MSBDCCTileID(id icon) {

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // TailspinGuard.h -- Keep Tailspin Off (Settings > Windows & Multitasking, after Prewarm Apps; key keepTailspinOff, 1.7.9, KT 2 Nov): iPadOS's
 // perfdiagsselfenabled may not turn tailspin on. Plain C with CoreFoundation: the root helper (macsettings/sshtoggled/TailspinDaemon.h: it
 // applies it), Settings (MSBRootListController.m: the switch, shown where it does something) and the Settings search and Spotlight's Tweak
@@ -36,7 +37,7 @@
 #define kMSBDTailspinChanged   "com.besiktasliseba.tailspin.changed"      // (Settings: the switch changed -- the helper applies it now)
 #define kMSBDTailspinUpdated   "com.besiktasliseba.tailspin.updated"      // (the helper: a new state file is there)
 #ifndef kMSBDTailspinStateFile   // (overridable for the Mac test)
-#define kMSBDTailspinStateFile "/var/jb/var/lib/sshtoggled-engines/tailspin.plist"
+#define kMSBDTailspinStateFile JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/tailspin.plist")
 #endif
 #define kMSBDPDSEPath          "/usr/libexec/perfdiagsselfenabled"
 #define kMSBDPDSEDomain        "com.apple.da"

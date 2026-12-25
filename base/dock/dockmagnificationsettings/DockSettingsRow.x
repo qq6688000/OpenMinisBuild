@@ -1,3 +1,4 @@
+#import <roothide.h>
 // DockMagnificationSettings — a "Dock" row in Settings' own main list, right above Accessibility, so it
 // looks like a built-in setting instead of hiding in the Tweaks folder.
 //
@@ -29,7 +30,7 @@
 #define kStatusBarRowID @"MAC_STATUS_BAR"
 #define kWindowsRowID   @"MAC_WINDOWS"   // (1.6.0: Windows & Multitasking, right after Status Bar: StatusBarSettingsRow.x)
 #define kDesktopRowID   @"MAC_DESKTOP"   // (1.7.5: Desktop, right after Status Bar, before Windows & Multitasking: StatusBarSettingsRow.x)
-#define kBundlePath  @"/var/jb/Library/PreferenceBundles/DockMagnificationPrefs.bundle"
+#define kBundlePath  JBROOT_PATH_NSSTRING(@"/Library/PreferenceBundles/DockMagnificationPrefs.bundle")
 #define kPSLinkListCell 2
 #define kPSLinkCell  1
 

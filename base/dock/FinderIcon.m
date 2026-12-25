@@ -1,3 +1,4 @@
+#import <roothide.h>
 // FinderIcon.m -- Finder in the Dock, like a Mac (2026-09-30). The first item of the Dock: Tweak.x reserves the slot in the Dock's layout numbers
 // (before the apps) and calls DMFinderIconAttach with its rectangle; the icon magnifies with the others (DMFinderIcon).
 // Finder itself lives in Mac Status Bar (statusbar/Finder.h, another library in SpringBoard): a tap is sent there as a Darwin notification
@@ -99,7 +100,7 @@ static UIImage *DMFinderShaped(CGSize size, CGFloat scale, CGFloat radius, BOOL 
 // file changes (a theme switched on or off); nil = no theme has one: the drawn face.
 static UIImage *DMFinderThemedImage(void) {
     static NSDate *seenDate = nil; static UIImage *cached = nil; static BOOL looked = NO;
-    NSString *prefs = @"/var/jb/var/mobile/Library/Preferences/com.spark.snowboardprefs.plist";
+    NSString *prefs = JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.spark.snowboardprefs.plist");
     if (![[NSFileManager defaultManager] fileExistsAtPath:prefs]) prefs = @"/var/mobile/Library/Preferences/com.spark.snowboardprefs.plist";
     NSDate *date = [[[NSFileManager defaultManager] attributesOfItemAtPath:prefs error:nil] fileModificationDate];
     if (looked && ((!date && !seenDate) || [date isEqualToDate:seenDate])) return cached;

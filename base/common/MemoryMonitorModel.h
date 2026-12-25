@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MemoryMonitorModel.h -- Memory Monitor & Jetsam History pure rules (1.8.9.2).
 // Shared between SpringBoard (MemoryMenu.h), Settings (MSBOptimizePerformanceController), and Mac host tests (tools/test-memmon.m).
 // Covers:
@@ -27,7 +28,7 @@
 #define MSBD_MEM_ACTION_NOTE       "com.besiktasliseba.macstatusbar.memAction"
 
 #ifndef MSBD_MEM_CACHE_DIR
-#define MSBD_MEM_CACHE_DIR         "/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar"
+#define MSBD_MEM_CACHE_DIR         JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
 #endif
 #ifndef MSBD_MEM_SNAP_PATH
 #define MSBD_MEM_SNAP_PATH         MSBD_MEM_CACHE_DIR "/MemorySnapshot.plist"

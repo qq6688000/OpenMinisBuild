@@ -1,3 +1,4 @@
+#import <roothide.h>
 // CCAutoAdd.h -- RAM & CPU (ccmodule/, our Activity Monitor tile) put in Control Center by itself, once per iPad, where there is room for it (1.7.7
 // item 8; KT: "if a user has a space in their control center for our activity monitor tile in an install, whether it's an existing or a new user,
 // let's add the tile"). The decisions only, Foundation, so the Mac test (tools/test-ccautoadd.sh) runs this very code; SpringBoard measures
@@ -52,7 +53,7 @@
 #define kMSBDCCAutoAddNoRoom @"ccAutoAddRAMCPUNoRoom"
 #define kMSBDCCAutoAddCalcDone @"ccAutoAddCalculator"        // (1.9.0, 274: the Calculator control's once-only marker)
 #define kMSBDCCAutoAddCalcNoRoom @"ccAutoAddCalculatorNoRoom"
-#define kMSBDCCAutoAddMemoryMagicBundle "/var/jb/Library/ControlCenter/Bundles/MemoryMagicCCBundle.bundle"   // (CCSupport's folder: Memory Magic's module loads)
+#define kMSBDCCAutoAddMemoryMagicBundle JBROOT_PATH_CSTRING("/Library/ControlCenter/Bundles/MemoryMagicCCBundle.bundle")   // (CCSupport's folder: Memory Magic's module loads)
 #define kMSBDCCAutoAdd18LayoutFile @"/var/mobile/Library/ControlCenter/ControlsIconState.plist"   // (18.5: Control Center's layout = CCTileKeep.h's kMSBDCCTileStateFile)
 // MacCCGrabber (macsettings/CCGrabber.x) answers whether RAM & CPU is in Control Center's module repository in SpringBoard now (found with dlsym:
 // another of our parts; a SpringBoard without that part asks again and gets no)

@@ -136,7 +136,10 @@ static inline int MSBDMPRestartTarget(const char *comm, const char *path) {
     if (!comm || strcmp(comm, "pointeruid") != 0 || !path || path[0] != '/') return 0;
     size_t n = strlen(path);
     if (n < 11 || strcmp(path + n - 11, "/pointeruid") != 0) return 0;
-    return !strstr(path, "/var/jb/") && !strstr(path, "/private/preboot/");
+    if (strstr(path, "/private/preboot/")) return 0;
+    const char *real = JBROOT_PATH_CSTRING("");
+    if (real && strstr(path, real) == path) return 0;
+    return 1;
 }
 static inline int MSBDMPRestartNow(double now, double *last) {
     if (*last > 0 && now - *last < 5.0 && now >= *last) return 0;

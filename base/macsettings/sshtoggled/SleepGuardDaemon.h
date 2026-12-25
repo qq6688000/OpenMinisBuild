@@ -1,3 +1,4 @@
+#import <roothide.h>
 // SleepGuardDaemon.h -- the Sleep Guard in sshtoggled (root; battery drain F1, MacStatusBar&Dock 1.7.8). Rules: common/SleepGuard.h.
 // When the screen goes off it looks once at powerd's assertions (IOPMCopyAssertionsByProcess: one call, nothing kept running). Nothing stuck:
 // done until the next screen-off. Something stuck (keeps the iPad awake, owner process gone -- by pid, and by start time and name, as pids are
@@ -169,7 +170,7 @@ static int SGRescheduleWakes(NSArray *before, int *refused) {
 // is a failed restart (the caller's "NOT started over").
 static const double kSGPowerdRestartLimit = 15.0;
 static BOOL SGRestartPowerd(void) {
-    const char *lc = access("/var/jb/usr/bin/launchctl", X_OK) == 0 ? "/var/jb/usr/bin/launchctl" : "/bin/launchctl";
+    const char *lc = access(JBROOT_PATH_CSTRING("/usr/bin/launchctl"), X_OK) == 0 ? JBROOT_PATH_CSTRING("/usr/bin/launchctl") : "/bin/launchctl";
     char *argv[] = { (char *)"launchctl", (char *)"kickstart", (char *)"-k", (char *)"system/com.apple.powerd", NULL };
     NSData *out = nil; int st = -1; BOOL late = NO;
     if (MSBDRunHelperTimed(lc, argv, kSGPowerdRestartLimit, &out, &st, &late) != 0) return NO;

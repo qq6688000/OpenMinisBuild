@@ -1,3 +1,4 @@
+#import <roothide.h>
 // FEATURE: crash-reporter
 // MSBDCrashReporter.m -- Mac-Style Crash Reporter for SpringBoard (1.8.9.2; extracted from CrashReporter.h in Wave 0 Pilot).
 // Linked into MacStatusBarCore.dylib via statusbar/Makefile; initialized from StatusBar.x DMLoadPrefs() in exact constructor order.
@@ -27,10 +28,10 @@
 #define MSBD_CRASH_LOGS_PATH "/var/mobile/Library/Logs/CrashReporter"
 #endif
 #ifndef MSBD_CRASH_PICK_CACHE_PATH
-#define MSBD_CRASH_PICK_CACHE_PATH "/var/jb/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt"
+#define MSBD_CRASH_PICK_CACHE_PATH JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt")
 #endif
 #ifndef MSBD_INSTALLED_CRASHMAP_PATH
-#define MSBD_INSTALLED_CRASHMAP_PATH "/var/jb/usr/lib/MacStatusBarAndDock/CrashMap.txt"
+#define MSBD_INSTALLED_CRASHMAP_PATH JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/CrashMap.txt")
 #endif
 
 static BOOL gCrashRepOn = YES;

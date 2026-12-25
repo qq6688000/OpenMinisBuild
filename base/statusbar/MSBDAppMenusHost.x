@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBDAppMenusHost.x -- the menu bar module (M04), one of its unit files: the Finder, Edit, Go, SSH, VPN and app menus, the AppMenus and EditMenuRoom
 // sections, the scene-action sender. Moved out of MSBDMenuBar.x unchanged in 1.8.9.8 (behaviour as in 1.8.9.7); what the module's files share is in
 // MSBDMenuBarInternal.h.
@@ -1473,7 +1474,7 @@ static long DMBridgeInstallSec(void) {
             if (dir.length) p = [dir stringByAppendingPathComponent:@"MacAppBridge.dylib"];
         }
         struct stat st;
-        if ((!p.length || stat(p.fileSystemRepresentation, &st) != 0) && stat("/var/jb/usr/lib/MacStatusBarAndDock/MacAppBridge.dylib", &st) != 0) return;
+        if ((!p.length || stat(p.fileSystemRepresentation, &st) != 0) && stat(JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/MacAppBridge.dylib"), &st) != 0) return;
         sec = (long)st.st_ctimespec.tv_sec;
         if (sec <= 0) sec = (long)st.st_mtimespec.tv_sec;
     });

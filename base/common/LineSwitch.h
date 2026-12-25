@@ -1,3 +1,4 @@
+#import <roothide.h>
 // LineSwitch.h -- the on/off switch at the top of the Status Bar and Dock pages (MacStatusBar&Dock, 2026-09-25).
 //
 // The package shows two lines in Choicy / iCleaner Pro: MacStatusBar (everything except the Dock) and MacDock (the Dock). Each page's switch turns
@@ -19,9 +20,9 @@
 #import "CrashGuard.h"
 #import "CrashExplain.h"
 
-#define MSBD_TWEAKDIR @"/var/jb/usr/lib/TweakInject"
-#define MSBD_CHOICY @"/var/jb/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist"
-#define MSBD_LINERECORD @"/var/jb/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist"
+#define MSBD_TWEAKDIR JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject")
+#define MSBD_CHOICY JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define MSBD_LINERECORD JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
 #define MSBD_DOMAIN CFSTR("com.besiktasliseba.macstatusbaranddock")
 
 static BOOL MSBDFileExists(NSString *p) { return [[NSFileManager defaultManager] fileExistsAtPath:p]; }
@@ -113,7 +114,7 @@ static void MSBDSetLine(NSString *line, BOOL on, UIViewController *presenter, vo
 		MSBDChoicySetLine(line, on);
 		respring = MSBDLineEnabled(line) == on;
 		if (!respring) { title = @"Could Not Change"; message = [NSString stringWithFormat:@"Choicy still keeps %@ %@. Check Choicy's settings for SpringBoard.", MSBDLineTitle(line), on ? @"off" : @"on"]; }
-	} else if (MSBDFileExists(@"/var/jb/usr/libexec/sshtoggled")) {
+	} else if (MSBDFileExists(JBROOT_PATH_NSSTRING(@"/usr/libexec/sshtoggled"))) {
 		CFPreferencesSetValue((__bridge CFStringRef)[@"line" stringByAppendingString:line], on ? kCFBooleanTrue : kCFBooleanFalse, MSBD_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
 		CFPreferencesSynchronize(MSBD_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
 		notify_post("com.besiktasliseba.lines.apply");

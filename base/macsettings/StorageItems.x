@@ -79,7 +79,7 @@ static NSArray<NSDictionary *> *SIRowsPresent(NSArray<NSDictionary *> *rows, uin
         BOOL gone = NO;
         if (k == kMSBDSIWebApp || k == kMSBDSIWebEngine) {
             char p[PATH_MAX]; struct stat st;
-            if (k == kMSBDSIWebApp) snprintf(p, sizeof p, "/var/jb/Applications/%s.app", [r[@"app"] UTF8String]);
+            if (k == kMSBDSIWebApp) snprintf(p, sizeof p, "%s", JBROOT_PATH_CSTRING([[NSString stringWithFormat:@"/Applications/%@.app", r[@"app"]] UTF8String]));
             else strlcpy(p, MSBD_SI_WEBENGINE_DIR, sizeof p);
             gone = lstat(p, &st) != 0 && errno == ENOENT;
         }

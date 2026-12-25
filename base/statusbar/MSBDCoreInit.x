@@ -1,3 +1,4 @@
+#import <roothide.h>
 // MSBDCoreInit.x -- the start of MacStatusBarCore (Wave 2 M02): the ONE %ctor (every module's init, in today's order, every
 // DMCtorSkip guard), Use Stock Status Bar (StockBar.h), SpringBoard's start-up assertion (StartupAssertion.h), the preferences
 // (DMLoadPrefs / DMPrefsChanged), the tick (DMTickBody / DMTick), Welcome, Skip Lock, the context menus' init, the shared state
@@ -978,7 +979,7 @@ static void DMLoadPrefs(void) {
             milkywayValid = mwRef != NULL; if (mwRef) CFRelease(mwRef);
             // (Aerial's own domain is written only while Aerial is installed, so nothing of Aerial's is left on a device that never had it; until it
             // is installed, this first-run step stays pending and runs again at the next start)
-            BOOL aerialHere = access("/var/jb/usr/lib/TweakInject/Aerial.dylib", F_OK) == 0 || access("/var/jb/usr/lib/TweakInject/Aerial.disabled", F_OK) == 0;
+            BOOL aerialHere = access(JBROOT_PATH_CSTRING("/usr/lib/TweakInject/Aerial.dylib"), F_OK) == 0 || access(JBROOT_PATH_CSTRING("/usr/lib/TweakInject/Aerial.disabled"), F_OK) == 0;
             if (!aerialValid && aerialHere) { CFPreferencesSetAppValue(CFSTR("AerialEnabled"), kCFBooleanFalse, CFSTR("com.uzra.aerial")); CFPreferencesAppSynchronize(CFSTR("com.uzra.aerial")); }
             if (!milkywayValid) { CFPreferencesSetValue(CFSTR("openAsWindows"), kCFBooleanFalse, MSB_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost); }
             if (aerialValid || aerialHere) {
@@ -1073,7 +1074,7 @@ static void DMPrefsChanged(CFNotificationCenterRef c, void *o, CFNotificationNam
 // warnings above (a UIAlertController on its own window at alert level: SpringBoard's own alert-item queue would need a subclass of a private class).
 // Debug builds: /tmp/msb-welcome-test forces it once per write of the file (for devices that already have our settings).
 #define MSBD_WELCOME_DOMAIN CFSTR("com.besiktasliseba.macstatusbaranddock")
-#define MSBD_WELCOME_PENDING "/var/jb/var/lib/macstatusbaranddock/welcome-pending"
+#define MSBD_WELCOME_PENDING JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/welcome-pending")
 #define MSBD_OPENPAGE_STATE "com.besiktasliseba.macstatusbaranddock.openstatusbarpage"   // (Settings opens the Status Bar page: StatusBarSettingsRow.x)
 static int gWelcomeState = 0;   // 0 not looked at yet, 1 waiting for the right moment, 2 done (shown, or not needed)
 static BOOL DMWelcomePref(CFStringRef key) {
@@ -1333,7 +1334,7 @@ static void DMTickBody(void) {
         // (none installed at all -- no engine library, not even one switched off -- then the helper can't switch one on: nothing to wait for)
         BOOL anyEngineFile = NO;
         for (NSString *lib in @[@"Aerial", @"MilkyWay4", @"Zetsu"]) for (NSString *ext in @[@"dylib", @"disabled"])
-            if (access([NSString stringWithFormat:@"/var/jb/usr/lib/TweakInject/%@.%@", lib, ext].fileSystemRepresentation, F_OK) == 0) anyEngineFile = YES;
+            if (access([JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject") stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.%@", lib, ext]].fileSystemRepresentation, F_OK) == 0) anyEngineFile = YES;
         gEngineAskNone = engines == 0 && DMWindowingEnabled() && anyEngineFile && !DMSMEnginePicked();   // (Stage Manager as the engine: none of them is meant to load)
         // (Stage Manager picked and its self-check passes again -- an update that supports this iPadOS -- while the default engine that stood in
         //  for it still loaded: the helper switches that one off, and the user is asked the same way)

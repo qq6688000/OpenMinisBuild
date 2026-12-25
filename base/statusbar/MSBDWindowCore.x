@@ -162,7 +162,7 @@ static BOOL DMEngineBuildTested(NSString *lib) {
     static NSMutableDictionary<NSString *, NSNumber *> *cache = nil;
     if (!cache) cache = [NSMutableDictionary dictionary];
     if (cache[lib]) return cache[lib].boolValue;
-    NSSet *uuids = DMDylibFileUUIDs([NSString stringWithFormat:@"/var/jb/usr/lib/TweakInject/%@.dylib", lib]);
+    NSSet *uuids = DMDylibFileUUIDs([JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject") stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]]);
     BOOL ok = uuids.count > 0;
     NSMutableArray *which = [NSMutableArray array];
     for (NSString *u in uuids) { NSString *w = MSBDEngineBuildLabel(lib, u); if (w) [which addObject:w]; else ok = NO; }

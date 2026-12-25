@@ -525,7 +525,7 @@ static void MLProbePosterCap17IfNeeded(void) {
         MLLog(@"poster capability probed (%@): stillOK %d", posterSrc, ok);
     });
 }
-static NSString *MLBackdropPath(BOOL landscape, BOOL key) { return [NSString stringWithFormat:key ? @MLS_BACKDROP_KEY_FMT : @MLS_BACKDROP_FILE_FMT, landscape ? 'L' : 'P']; }
+static NSString *MLBackdropPath(BOOL landscape, BOOL key) { return [JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[NSString stringWithFormat:key ? @MLS_BACKDROP_KEY_FMT : @MLS_BACKDROP_FILE_FMT, landscape ? 'L' : 'P']]; }
 static void MLLayoutCoverParts(UIView *cv);
 static void MLBackdropStore(UIImage *img, NSString *key, BOOL landscape, CGSize still, uint64_t srcHash) {
     NSData *png = UIImagePNGRepresentation(img);

@@ -1,3 +1,4 @@
+#import <roothide.h>
 // JailbreakInfo.h -- which jailbreak this iPad runs (About This iPad > Jailbreak, and the Shut Down question), found by the marker each one leaves
 // in its root, not by which app is installed (1.4.3, S-4: the iPad 2 runs palera1n and About said "Dopamine", because the old code fell back to that
 // name whenever the Dopamine app was missing). Plain Foundation: StatusBar.x passes the root ("" = the iPad's own) and how to read an installed
@@ -25,9 +26,9 @@ static MSBDJailbreak MSBDJailbreakAt(NSString *root, NSString *(^appVersion)(NSS
     BOOL (^has)(NSString *) = ^BOOL(NSString *p) { return access([root stringByAppendingString:p].fileSystemRepresentation, F_OK) == 0; };
     NSString *(^read)(NSString *) = ^NSString *(NSString *p) { return [NSString stringWithContentsOfFile:[root stringByAppendingString:p] encoding:NSUTF8StringEncoding error:nil]; };
     MSBDJailbreak jb = { nil, nil, NO };
-    if (has(@"/var/jb/.installed_palera1n") || has(@"/.installed_palera1n") || has(@"/cores/binpack")) {
+    if (has(JBROOT_PATH_NSSTRING(@"/.installed_palera1n")) || has(@"/.installed_palera1n") || has(@"/cores/binpack")) {
         jb.name = @"palera1n"; jb.fromComputer = YES;
-        NSString *marker = read(has(@"/var/jb/.installed_palera1n") ? @"/var/jb/.installed_palera1n" : @"/.installed_palera1n");
+        NSString *marker = read(has(JBROOT_PATH_NSSTRING(@"/.installed_palera1n")) ? JBROOT_PATH_NSSTRING(@"/.installed_palera1n") : @"/.installed_palera1n");
         NSString *loader = nil, *loaderVersion = nil;
         for (NSString *line in [marker componentsSeparatedByString:@"\n"]) {
             NSRange eq = [line rangeOfString:@"="];
@@ -39,13 +40,13 @@ static MSBDJailbreak MSBDJailbreakAt(NSString *root, NSString *(^appVersion)(NSS
         }
         BOOL plainName = !loader.length || [loader isEqualToString:@"palera1nLoader"] || loader.length > 32;
         if (loaderVersion) jb.version = [NSString stringWithFormat:@"(%@ %@)", plainName ? @"Loader" : loader, loaderVersion];
-    } else if (has(@"/var/jb/.installed_dopamine")) {
+    } else if (has(JBROOT_PATH_NSSTRING(@"/.installed_dopamine"))) {
         jb.name = @"Dopamine";
-        jb.version = MSBDJBVersionIn(read(@"/var/jb/basebin/.version")) ?: (appVersion ? MSBDJBVersionIn(appVersion(@"com.opa334.Dopamine")) : nil);
+        jb.version = MSBDJBVersionIn(read(JBROOT_PATH_NSSTRING(@"/basebin/.version"))) ?: (appVersion ? MSBDJBVersionIn(appVersion(@"com.opa334.Dopamine")) : nil);
     } else {
         NSDictionary *known = @{ @"fugu15max": @"Fugu15 Max", @"fugu15": @"Fugu15", @"xina15": @"XinaA15", @"xina": @"XinaA15", @"nathanlr": @"NathanLR",
                                  @"serotonin": @"Serotonin", @"bootstrap": @"Bootstrap" };
-        for (NSString *f in [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:[root stringByAppendingString:@"/var/jb"] error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
+        for (NSString *f in [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:[root stringByAppendingString:JBROOT_PATH_NSSTRING(@"")] error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
             if (![f hasPrefix:@".installed_"] || f.length <= 11 || f.length > 40) continue;
             NSString *n = [f substringFromIndex:11];
             jb.name = known[n.lowercaseString] ?: [[n substringToIndex:1].uppercaseString stringByAppendingString:[n substringFromIndex:1]];

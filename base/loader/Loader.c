@@ -11,6 +11,7 @@
 #include <dlfcn.h>
 #include <string.h>
 #include <stdint.h>
+#include <roothide.h>
 #include <mach-o/dyld.h>
 #include <notify.h>
 #include "../common/VersionGate.h"
@@ -34,7 +35,7 @@
 #include <mach/mach_time.h>
 #endif
 
-#define MSBD_PAYLOAD_DIR "/var/jb/usr/lib/MacStatusBarAndDock/"
+#define MSBD_PAYLOAD_DIR "/usr/lib/MacStatusBarAndDock/"
 
 enum { kSpringBoard = 1, kSettings = 2, kUIKit = 4, kPointerUID = 8, kRow = 16, kSpotlight = 32, kDasd = 64, kPopupGuard = 128 };   // kRow: a Settings row, loaded on untested versions too
                                                                                                     // kSpotlight: the Spotlight app (com.apple.Spotlight) only; kDasd: the Duet Activity Scheduler (prewarm) only
@@ -229,6 +230,10 @@ __attribute__((constructor)) static void MSBDLoad(void) {
         strlcpy(lib, MSBD_PAYLOAD_DIR, sizeof(lib));
         strlcat(lib, kPayloads[i].name, sizeof(lib));
         strlcat(lib, ".dylib", sizeof(lib));
+        const char *resolvedLib = jbroot_alloc(lib);
+        if (!resolvedLib || strlen(resolvedLib) >= sizeof(lib)) continue;
+        strlcpy(lib, resolvedLib, sizeof(lib));
+        free((void *)resolvedLib);
         if (dlopen(lib, RTLD_NOW)) { loaded++; if (strcmp(kPayloads[i].name, "MacStatusBarCore") == 0) coreLoaded = 1; }
         else {
             // (1.8.8.2: in release builds too, one line in the system log: a part that does not open on a user's jailbreak is no longer silent)
@@ -251,7 +256,10 @@ __attribute__((constructor)) static void MSBDLoad(void) {
 #if MSBD_PERFPROBE
     // (the smoothness audit's frame/stall probe, loader/PerfProbe.m, debug builds and measurement builds: only while /tmp/msb-perfprobe exists,
     // in SpringBoard and UIKit apps, also when every part is skipped -- so a measurement with and without our parts uses the same probe)
-    if ((kind & (kSpringBoard | kUIKit)) && access("/tmp/msb-perfprobe", F_OK) == 0) dlopen(MSBD_PAYLOAD_DIR "MacPerfProbe.dylib", RTLD_NOW);
+    if ((kind & (kSpringBoard | kUIKit)) && access("/tmp/msb-perfprobe", F_OK) == 0) {
+        const char *probe = jbroot_alloc(MSBD_PAYLOAD_DIR "MacPerfProbe.dylib");
+        if (probe) { dlopen(probe, RTLD_NOW); free((void *)probe); }
+    }
 #endif
     int quitSetGone = 0;
 #if !MSBD_LINE_DOCK
