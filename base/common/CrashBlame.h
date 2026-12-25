@@ -700,6 +700,8 @@ static inline NSArray<NSString *> *MSBDBlameOthersInstalled(void) {
 // listener that did not answer: crash 4 of #14). Library names only, never paths.
 #ifndef MSBD_CAUSE_FILE   // (= CrashCause.h; overridable for the Mac test)
 #define MSBD_CAUSE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
+#endif
+#ifndef MSBD_CAUSE_FILE_NS
 #define MSBD_CAUSE_FILE_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
 #endif
 #define MSBD_CAUSE_KEEP_LINES 16
