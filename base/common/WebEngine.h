@@ -54,7 +54,9 @@ static const NSUInteger kMSBDWebEngineFileCount = 2718;            // the offici
 // deletes it. The package's own part of Web Apps (the app layer template, our GeckoView, the pref file, the manifests, the entitlements) is
 // kMSBDWebAppsShare.
 #define kMSBDWebEngineRoot          jbroot("/var/lib/macstatusbaranddock/engine")
-#define kMSBDWebEngineState         kMSBDWebEngineRoot "/state.plist"
+#define kMSBDWebEngineRootNS        jbroot(@"/var/lib/macstatusbaranddock/engine")
+#define kMSBDWebEngineState         jbroot("/var/lib/macstatusbaranddock/engine/state.plist")
+#define kMSBDWebEngineStateNS       jbroot(@"/var/lib/macstatusbaranddock/engine/state.plist")
 #define kMSBDWebAppsShare           jbroot("/usr/lib/MacStatusBarAndDock/WebApps")
 #define kMSBDWebEngineOwnName       kMSBDWebEngineTag
 #define kMSBDWebEngineReuseName     kMSBDWebEngineTag "-reynard"   // (only removed: the links-only overlay of a 1.9.0 test build)
