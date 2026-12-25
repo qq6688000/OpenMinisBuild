@@ -3301,7 +3301,7 @@ static CFTimeInterval gSpotAskedAt = 0;   // (the Spotlight app last came up wit
 #ifndef MSBD_SPOTLIGHT_CACHE_DIR
 #define MSBD_SPOTLIGHT_CACHE_DIR jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
 #endif
-static NSString *DMSpotDir(void) { return @MSBD_SPOTLIGHT_CACHE_DIR; }
+static NSString *DMSpotDir(void) { return jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar"); }
 static NSString *DMSpotPath(void) { return [DMSpotDir() stringByAppendingPathComponent:@"Spotlight.plist"]; }
 
 static void DMSpotPublishState(void) {

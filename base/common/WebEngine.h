@@ -53,16 +53,21 @@ static const NSUInteger kMSBDWebEngineFileCount = 2718;            // the offici
 // Root's folder, outside every package-owned folder (dpkg would never remove a file it does not own): the prerm's msbdwebapp --uninstall-all
 // deletes it. The package's own part of Web Apps (the app layer template, our GeckoView, the pref file, the manifests, the entitlements) is
 // kMSBDWebAppsShare.
+#define kMSBDWebAppsShare           jbroot("/usr/lib/MacStatusBarAndDock/WebApps")
 #define kMSBDWebEngineRoot          jbroot("/var/lib/macstatusbaranddock/engine")
 #define kMSBDWebEngineRootNS        jbroot(@"/var/lib/macstatusbaranddock/engine")
 #define kMSBDWebEngineState         jbroot("/var/lib/macstatusbaranddock/engine/state.plist")
 #define kMSBDWebEngineStateNS       jbroot(@"/var/lib/macstatusbaranddock/engine/state.plist")
-#define kMSBDWebAppsShare           jbroot("/usr/lib/MacStatusBarAndDock/WebApps")
 #define kMSBDWebEngineOwnName       kMSBDWebEngineTag
-#define kMSBDWebEngineOwnName_NS   @kMSBDWebEngineTag
-#define kMSBDWebEngineReuseName     kMSBDWebEngineTag "-reynard"   // (only removed: the links-only overlay of a 1.9.0 test build)
+#define kMSBDWebEngineReuseName     kMSBDWebEngineTag "-reynard"
 #define kMSBDWebEnginePartialName   ".partial/" kMSBDWebEngineTag ".tipa"
 #define kMSBDWebEngineStagingName   kMSBDWebEngineTag ".staging"
+#define kMSBDWebEngineOwnName_NS    @kMSBDWebEngineTag
+#define kMSBDWebEngineReuseName_NS  @kMSBDWebEngineReuseName
+#define kMSBDWebEnginePartialName_NS @kMSBDWebEnginePartialName
+#define kMSBDWebEngineStagingName_NS @kMSBDWebEngineStagingName
+#define kMSBDWebEnginePurgeMarker_NS @"GeckoView.framework/Frameworks/.purgecaches"
+#define kMSBDWebEngineURL_NS        @kMSBDWebEngineURL
 
 // ---- room ------------------------------------------------------------------------------------------------------------------------------------
 // The room the next step needs: from `partialBytes` of the tipa already there, the rest of the download + the unpacked engine + 10 % of both;
@@ -611,11 +616,15 @@ static inline NSString *MSBDWebAppEngineAgeMessage(NSString *appName) {
 
 #define kMSBDWebEnginePrefDir   "GeckoView.framework/Frameworks/defaults/pref"
 #define kMSBDWebEnginePrefFile  "0-webapps.js"
+#define kMSBDWebEnginePrefFile_NS @"0-webapps.js"
 // 291b (ADD 3): the engine's start-up script (Gecko AutoConfig, read from the engine's GRE folder, GeckoView.framework/Frameworks) and the
 // pref file that names it -- the bundled reject-only cookie banner rules (webapps/cookies/README.md).
 #define kMSBDWebEngineStartFile "msbd-webapps.cfg"
+#define kMSBDWebEngineStartFile_NS @"msbd-webapps.cfg"
 #define kMSBDWebEngineStartPref "1-webapps-autoconfig.js"
+#define kMSBDWebEngineStartPref_NS @"1-webapps-autoconfig.js"
 #define kMSBDWebEnginePacerFile "WebAppsPacer.sys.mjs"
+#define kMSBDWebEnginePacerFile_NS @"WebAppsPacer.sys.mjs"
 #define kMSBDWebAppSafeBrowsingCache "/var/mobile/Library/Caches/com.besiktasliseba.macstatusbaranddock/webapps-safebrowsing"
 // Our files in an engine copy: { the package share's name, the place in the engine folder }. Put in after the official files' check (never
 // part of it), brought up to the package's at every later start of the tool (msbdwebapp OurFilesCurrent).

@@ -122,13 +122,13 @@ static void MSBOpenSettingsPage(NSString *link) {
 }
 
 static NSMutableDictionary *MSBLoadOptPerfState(void) {
-	NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_OPTPERF_STATE_PATH];
+	NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_OPTPERF_STATE_PATH_NS];
 	return [d isKindOfClass:[NSDictionary class]] ? [d mutableCopy] : [NSMutableDictionary dictionary];
 }
 
 static void MSBSaveOptPerfState(NSDictionary *state) {
 	if (MSBDOptPerfHasOwnedChanges(state)) {
-		[state writeToFile:@MSBD_OPTPERF_STATE_PATH atomically:YES];
+		[state writeToFile:MSBD_OPTPERF_STATE_PATH_NS atomically:YES];
 	} else {
 		unlink(MSBD_OPTPERF_STATE_PATH);
 	}

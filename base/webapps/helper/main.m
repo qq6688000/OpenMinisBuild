@@ -106,7 +106,7 @@ static NSDictionary *TestFile(void) {
 #endif
 }
 static void PinLoad(void) {
-    gPin.url = @kMSBDWebEngineURL; gPin.sha256 = @kMSBDWebEngineSHA256; gPin.size = kMSBDWebEngineSize; gPin.unpacked = kMSBDWebEngineUnpackedBytes;
+    gPin.url = kMSBDWebEngineURL_NS; gPin.sha256 = @kMSBDWebEngineSHA256; gPin.size = kMSBDWebEngineSize; gPin.unpacked = kMSBDWebEngineUnpackedBytes;
     gPin.files = kMSBDWebEngineFileCount;
     gPin.manifest = R(@kMSBDWebAppsShare "/engine-" kMSBDWebEngineTag ".sha256"); gPin.codeid = R(@kMSBDWebAppsShare "/engine-" kMSBDWebEngineTag ".codeid");
     gPin.stopAfterBytes = -1; gPin.freeBytes = -1; gPin.flipByteAt = -1; gPin.slowLeftovers = 0;
@@ -244,9 +244,9 @@ static id PlistFrom(NSData *d) { return d ? [NSPropertyListSerialization propert
 static os_unfair_lock gStateLock = OS_UNFAIR_LOCK_INIT;
 static double gWorkAt;   // (the work's last own sign: the verb's start, each state it wrote, each tool it ran; under gStateLock)
 static void StateWriteLocked(MSBDWebEnginePhase p, NSString *source, long long bytes, long long total, NSString *error) {
-    MkdirP(R(@kMSBDWebEngineRoot), 0755);
+    MkdirP(R(kMSBDWebEngineRootNS), 0755);
     NSData *d = [NSPropertyListSerialization dataWithPropertyList:MSBDWebEngineStateMake(p, source, bytes, total, error) format:NSPropertyListXMLFormat_v1_0 options:0 error:nil];
-    if (d) WriteFileAtomic(R(@kMSBDWebEngineState), d, 0644);
+    if (d) WriteFileAtomic(R(kMSBDWebEngineStateNS), d, 0644);
 }
 static void StateWrite(MSBDWebEnginePhase p, NSString *source, long long bytes, long long total, NSString *error) {
     os_unfair_lock_lock(&gStateLock);
@@ -254,7 +254,7 @@ static void StateWrite(MSBDWebEnginePhase p, NSString *source, long long bytes, 
     gWorkAt = CFAbsoluteTimeGetCurrent();
     os_unfair_lock_unlock(&gStateLock);
 }
-static NSDictionary *StateRead(void) { return MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:R(@kMSBDWebEngineState)]); }
+static NSDictionary *StateRead(void) { return MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:R(kMSBDWebEngineStateNS)]); }
 static void WorkGoesOn(void) { os_unfair_lock_lock(&gStateLock); gWorkAt = CFAbsoluteTimeGetCurrent(); os_unfair_lock_unlock(&gStateLock); }
 // A sign of life for Settings while a verb works on after the engine's last state (the template copied, icons drawn, three executables signed,
 // uicache, a deleted app's files): the state written again as it is, with the time of now. Settings (and SpringBoard's Delete App) count their
@@ -437,10 +437,10 @@ static BOOL Registered(NSString *appID) {
 }
 
 // ---- the engine --------------------------------------------------------------------------------------------------------------------------------
-static NSString *OwnDir(void) { return R(@kMSBDWebEngineRoot "/" kMSBDWebEngineOwnName); }
-static NSString *ReuseDir(void) { return R(@kMSBDWebEngineRoot "/" kMSBDWebEngineReuseName); }
-static NSString *PartialPath(void) { return R(@kMSBDWebEngineRoot "/" kMSBDWebEnginePartialName); }
-static NSString *StagingDir(void) { return R(@kMSBDWebEngineRoot "/" kMSBDWebEngineStagingName); }
+static NSString *OwnDir(void) { return R(kMSBDWebEngineRootNS "/" kMSBDWebEngineOwnName); }
+static NSString *ReuseDir(void) { return R(kMSBDWebEngineRootNS "/" kMSBDWebEngineReuseName); }
+static NSString *PartialPath(void) { return R(kMSBDWebEngineRootNS "/" kMSBDWebEnginePartialName); }
+static NSString *StagingDir(void) { return R(kMSBDWebEngineRootNS "/" kMSBDWebEngineStagingName); }
 // The logical spelling of an engine folder (what the web apps' Frameworks links name).
 static NSString *Logical(NSString *physical) { return gRoot.length && [physical hasPrefix:gRoot] ? [physical substringFromIndex:gRoot.length] : physical; }
 static BOOL OwnReady(void) { return IsRealDir(OwnDir()) && Exists([OwnDir() stringByAppendingPathComponent:@".complete"]); }
@@ -457,7 +457,7 @@ static NSDictionary *CodeIDs(NSString **why) {
 // The official engine's `.purgecaches` out of an engine folder (kMSBDWebEnginePurgeMarker: with it every web app start threw Gecko's
 // startup caches away). YES when it is not there afterwards.
 static BOOL DropPurgeMarker(NSString *engineDir) {
-    NSString *m = [engineDir stringByAppendingPathComponent:@kMSBDWebEnginePurgeMarker];
+    NSString *m = [engineDir stringByAppendingPathComponent:kMSBDWebEnginePurgeMarker_NS];
     if (unlink(m.fileSystemRepresentation) == 0) WLog(@"engine: %s left out (Gecko would purge its startup caches at every start)", kMSBDWebEnginePurgeMarker);
     struct stat st;
     return lstat(m.fileSystemRepresentation, &st) != 0 && errno == ENOENT;
@@ -756,9 +756,9 @@ static BOOL GetOwnEngine(NSString **why) {
 // links-only overlay, its part of a download. Kept: this tag's folder, the state, this tag's part, a signing file of a run now. The folder is
 // root's and holds only our files (review 282 W4: before, the first pin bump left the old engine for good, package removal included).
 static void RemoveOtherTags(void) {
-    NSString *root = R(@kMSBDWebEngineRoot), *part = [PartialPath() lastPathComponent];
+    NSString *root = R(kMSBDWebEngineRootNS), *part = [PartialPath() lastPathComponent];
     for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:root error:nil] ?: @[]) {
-        if ([n isEqualToString:@kMSBDWebEngineOwnName] || [n isEqualToString:[@kMSBDWebEngineState lastPathComponent]] || [n hasPrefix:@".ents-"]) continue;
+        if ([n isEqualToString:kMSBDWebEngineOwnName_NS] || [n isEqualToString:[kMSBDWebEngineStateNS lastPathComponent]] || [n hasPrefix:@".ents-"]) continue;
         if ([n isEqualToString:[[PartialPath() stringByDeletingLastPathComponent] lastPathComponent]]) {
             for (NSString *p in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:[root stringByAppendingPathComponent:n] error:nil] ?: @[])
                 if (![p isEqualToString:part] && RemoveTree([[root stringByAppendingPathComponent:n] stringByAppendingPathComponent:p])) WLog(@"engine: an earlier pin's download part %@ removed", p);
@@ -779,7 +779,7 @@ static NSString *EnsureEngine(BOOL mayGet, NSString **source, NSString **why) {
     }
     if (!mayGet) { if (why) *why = @"The web engine isn't on this iPad."; StateWrite(MSBDWebEngineAbsent, @"", 0, 0, nil); return nil; }
     NSString *ver = nil, *rb = ReynardBundle(&ver);
-    if (rb && [ver isEqualToString:@kMSBDWebEngineTag]) {
+    if (rb && [ver isEqualToString:kMSBDWebEngineTag_NS]) {
         NSString *w = nil;
         NSDictionary *manifest = Manifest(&w), *codeIDs = manifest ? CodeIDs(&w) : nil;
         StateWrite(MSBDWebEngineVerifying, @"reynard", 0, 0, nil);
@@ -816,7 +816,7 @@ static void RemoveEngine(void) {
     os_unfair_lock_lock(&gStateLock);
     unlink(RC(kMSBDWebEngineState));
     os_unfair_lock_unlock(&gStateLock);
-    RemoveTree(R(@kMSBDWebEngineRoot));
+    RemoveTree(R(kMSBDWebEngineRootNS));
     RemoveSafeBrowsingCache();
     WLog(@"engine: removed");
 }
@@ -908,8 +908,8 @@ static NSDictionary *EntitlementsFor(NSString *file, NSString *appID) {
 }
 // Signs one executable of the new bundle with the iPad's ldid, its entitlements in a temporary file of root's.
 static BOOL Sign(NSString *binary, NSDictionary *ents, NSString *ident, NSString **why) {
-    NSString *tmp = [R(@kMSBDWebEngineRoot) stringByAppendingFormat:@"/.ents-%d.plist", (int)getpid()];
-    MkdirP(R(@kMSBDWebEngineRoot), 0755);
+    NSString *tmp = [R(kMSBDWebEngineRootNS) stringByAppendingFormat:@"/.ents-%d.plist", (int)getpid()];
+    MkdirP(R(kMSBDWebEngineRootNS), 0755);
     NSData *d = [NSPropertyListSerialization dataWithPropertyList:ents format:NSPropertyListXMLFormat_v1_0 options:0 error:nil];
     if (!d || !WriteFileAtomic(tmp, d, 0600)) { if (why) *why = @"the app can't be signed"; return NO; }
     NSString *out = nil;
@@ -1265,12 +1265,12 @@ static NSString *Reconcile(BOOL registerApps, BOOL getEngine) {
         }
         if (registerApps && !Registered(e[@"id"])) { int rc = UICache(@"-p", physical); WLog(@"reconcile: %@ was not registered: uicache -p rc %d", e[@"id"], rc); }
     }
-    if (![rec[@"apps"] count]) { if (Exists(R(@kMSBDWebEngineRoot))) RemoveEngine(); return [NSString stringWithFormat:@"ok 0 apps (retired %d)", retired]; }
+    if (![rec[@"apps"] count]) { if (Exists(R(kMSBDWebEngineRootNS))) RemoveEngine(); return [NSString stringWithFormat:@"ok 0 apps (retired %d)", retired]; }
     NSString *source = nil;
     if (getEngine && !OwnReady()) WLog(@"reconcile: %lu web apps and the pinned engine (%s) is not ready: getting it now", (unsigned long)[rec[@"apps"] count], kMSBDWebEngineTag);
     NSString *engine = EnsureEngine(getEngine, &source, &w);
     if (getEngine && !engine) WLog(@"reconcile: the engine could not be got now (%@): Download Again in Settings, or the next start", w);
-    NSString *target = engine ? Logical(engine) : @kMSBDWebEngineRoot "/" kMSBDWebEngineOwnName;   // (no engine: where a Download Again puts it)
+    NSString *target = engine ? Logical(engine) : kMSBDWebEngineRootNS "/" kMSBDWebEngineOwnName;   // (no engine: where a Download Again puts it)
     NSMutableDictionary *r = [rec mutableCopy];
     NSMutableArray *apps = [NSMutableArray array];
     for (NSDictionary *e in rec[@"apps"]) {
@@ -1311,7 +1311,7 @@ static NSString *Refresh(void) {
     NSString *stamp = TemplateStamp();
     NSString *source = nil;
     NSString *engine = EnsureEngine(NO, &source, &w);
-    NSString *target = engine ? Logical(engine) : @kMSBDWebEngineRoot "/" kMSBDWebEngineOwnName;
+    NSString *target = engine ? Logical(engine) : kMSBDWebEngineRootNS "/" kMSBDWebEngineOwnName;
     int done = 0, failed = 0;
     for (NSDictionary *e in rec[@"apps"]) {
         NSString *physical = R(e[@"path"]);

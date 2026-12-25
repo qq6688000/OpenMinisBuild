@@ -166,7 +166,7 @@ static NSString *MSBWANewRID(void) {
     if (!_done) return;
     NSString *line = MSBDWebAppAnswerLine([NSData dataWithContentsOfFile:MSBDWebAppAnswerPath(_rid)], _rid);   // (314 S5: this request's own answer file)
     if (!line) {
-        NSDictionary *st = MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:@kMSBDWebEngineState]);
+        NSDictionary *st = MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:kMSBDWebEngineStateNS]);
         double at = [st[@"at"] doubleValue] - kCFAbsoluteTimeIntervalSince1970;
         if (at > _lastSign) _lastSign = at;
         BOOL working = NO; MSBDWebEngineStateLine(st, &working);
@@ -572,7 +572,7 @@ static NSString *MSBWAEngineDisplayLine(NSDictionary *st, BOOL *working) {
     return MSBDZH(line);
 }
 - (NSString *)msb_engineLine:(BOOL *)changed {
-    NSDictionary *st = MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:@kMSBDWebEngineState]);
+    NSDictionary *st = MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:kMSBDWebEngineStateNS]);
     if (changed) *changed = [st[@"phase"] isEqual:@"failed"] && [st[@"error"] rangeOfString:@"Download Again"].location != NSNotFound;
     return MSBWAEngineDisplayLine(st, NULL);
 }
@@ -614,7 +614,7 @@ static NSString *MSBWAEngineDisplayLine(NSDictionary *st, BOOL *working) {
         BOOL changed = NO;
         NSString *line = [self msb_engineLine:&changed];
         [out addObject:[self msb_group:@"WA_ENGINE_GROUP" name:@"Web Engine"
-            footer:MSBDWebEngineFooter(MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:@kMSBDWebEngineState]), [rec[@"apps"] count])]];   // (370: one size per state)
+            footer:MSBDWebEngineFooter(MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:kMSBDWebEngineStateNS]), [rec[@"apps"] count])]];   // (370: one size per state)
         PSSpecifier *eng = [PSSpecifier preferenceSpecifierNamed:MSBDZH(@"Web Engine") target:self set:NULL get:@selector(msb_get:) detail:Nil cell:PSTitleValueCell edit:Nil];
         eng.identifier = @"WA_ENGINE_STATE";
         [eng setProperty:line forKey:@"msbdValue"];
@@ -639,7 +639,7 @@ static NSString *MSBWAEngineDisplayLine(NSDictionary *st, BOOL *working) {
     PSSpecifier *adding = [self specifierForID:@"WA_ADDING"];
     if (adding) {
         BOOL working = NO;
-        NSString *l = MSBWAEngineDisplayLine(MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:@kMSBDWebEngineState]), &working);
+        NSString *l = MSBWAEngineDisplayLine(MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:kMSBDWebEngineStateNS]), &working);
         NSString *v = working ? l : @"";
         if (![[adding propertyForKey:@"msbdValue"] isEqual:v]) { [adding setProperty:v forKey:@"msbdValue"]; [self reloadSpecifier:adding]; }
     }
