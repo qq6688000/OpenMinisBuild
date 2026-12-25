@@ -30,7 +30,7 @@
 #include <pthread.h>
 
 #ifndef MSBD_CAUSE_FILE   // (= CrashBlame.h; overridable for the Mac test, tools/test-crashcause.sh)
-#define MSBD_CAUSE_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
+#define MSBD_CAUSE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
 #endif
 #define MSBD_CAUSE_MAX_LINES 4   // (per process)
 
@@ -70,7 +70,8 @@ static inline void MSBDCauseWrite(void *exc) {
     int len = snprintf(line, sizeof line, "%d\t%ld\t%s\t%s\t%s\t%s\n", getpid(), (long)time(NULL), pthread_main_np() ? "main" : "other", name, reason, cls);
     if (len <= 0) return;
     if ((size_t)len >= sizeof line) { len = (int)sizeof line - 1; line[len - 1] = '\n'; }
-    int fd = open(MSBD_CAUSE_FILE, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
+    const char *causePath = jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt");
+    int fd = open(causePath, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
     if (fd < 0) return;
     ssize_t w = write(fd, line, (size_t)len);
     (void)w;

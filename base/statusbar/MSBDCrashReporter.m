@@ -68,7 +68,7 @@ static NSString *DMCrashMapText(void) {
     static NSString *cached = nil;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        cached = [NSString stringWithContentsOfFile:@MSBD_INSTALLED_CRASHMAP_PATH encoding:NSUTF8StringEncoding error:nil] ?: @"";
+        cached = [NSString stringWithContentsOfFile:jbroot(@"/usr/lib/MacStatusBarAndDock/CrashMap.txt") encoding:NSUTF8StringEncoding error:nil] ?: @"";
     });
     return cached;
 }
@@ -77,7 +77,7 @@ static void DMCrashLoadPersistedStateLocked(void) {
     if (gCrashStateLoaded) return;
     gCrashStateLoaded = YES;
     gCrashSeenFiles = [NSMutableSet set];
-    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:@MSBD_CRASH_REP_STATE_PATH];
+    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashReporterState.plist")];
     if ([st isKindOfClass:[NSDictionary class]]) {
         NSArray *seen = st[@"seenFiles"];
         if ([seen isKindOfClass:[NSArray class]]) {
@@ -105,7 +105,7 @@ static void DMCrashSavePersistedStateSnapshot(NSArray *seenSnapshot, double wate
         @"seenFiles": seenSnapshot,
         @"watermark": @(watermark)
     };
-    [st writeToFile:@MSBD_CRASH_REP_STATE_PATH atomically:YES];
+    [st writeToFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashReporterState.plist") atomically:YES];
 }
 
 static double DMCrashReadKernelProcAge(int pid) {
@@ -934,7 +934,7 @@ static void DMCrashPresentAlert(MSBDCrashSummary *summary, NSString *ipsPath, NS
 // ---- Directory Scanner & Dormant Vnode Watcher ----
 static void DMCrashScanDirectory(BOOL startupSpringBoardOnly) {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSArray<NSString *> *names = [fm contentsOfDirectoryAtPath:@MSBD_CRASH_LOGS_PATH error:nil];
+    NSArray<NSString *> *names = [fm contentsOfDirectoryAtPath:@"/var/mobile/Library/Logs/CrashReporter" error:nil];
     if (!names.count) return;
 
     BOOL includeDaemons = gCrashDaemonsOn;
@@ -954,7 +954,7 @@ static void DMCrashScanDirectory(BOOL startupSpringBoardOnly) {
 
     for (NSString *fn in names) {
         if (![fn hasSuffix:@".ips"] && ![fn hasSuffix:@".ips.beta"]) continue;
-        NSString *full = [@MSBD_CRASH_LOGS_PATH stringByAppendingPathComponent:fn];
+        NSString *full = [@"/var/mobile/Library/Logs/CrashReporter" stringByAppendingPathComponent:fn];
         NSDictionary *attrs = [fm attributesOfItemAtPath:full error:nil];
         double mtime = [attrs[NSFileModificationDate] timeIntervalSince1970];
         if (startupSpringBoardOnly) {
@@ -1077,9 +1077,9 @@ MSBD_EXPORT void MSBDOpenLatestSpringBoardCrashReport(void) {
         if (!path.length) {
             NSFileManager *fm = [NSFileManager defaultManager];
             NSDate *bestDate = nil;
-            for (NSString *fn in [fm contentsOfDirectoryAtPath:@MSBD_CRASH_LOGS_PATH error:nil] ?: @[]) {
+            for (NSString *fn in [fm contentsOfDirectoryAtPath:@"/var/mobile/Library/Logs/CrashReporter" error:nil] ?: @[]) {
                 if (![fn hasPrefix:@"SpringBoard-"] || (![fn hasSuffix:@".ips"] && ![fn hasSuffix:@".ips.beta"])) continue;
-                NSString *full = [@MSBD_CRASH_LOGS_PATH stringByAppendingPathComponent:fn];
+                NSString *full = [@"/var/mobile/Library/Logs/CrashReporter" stringByAppendingPathComponent:fn];
                 NSDate *mt = [fm attributesOfItemAtPath:full error:nil][NSFileModificationDate];
                 if (mt && (!bestDate || [mt compare:bestDate] == NSOrderedDescending)) {
                     bestDate = mt;
@@ -1096,10 +1096,10 @@ static void DMCrashEnsureIPC(void) {
     gCrashIPCReady = YES;
     static int openTok = NOTIFY_TOKEN_INVALID;
     notify_register_dispatch(MSBD_CRASH_OPEN_REPORT_NOTE, &openTok, dispatch_get_main_queue(), ^(int t) {
-        NSString *pick = [[NSString stringWithContentsOfFile:@MSBD_CRASH_PICK_CACHE_PATH encoding:NSUTF8StringEncoding error:nil]
+        NSString *pick = [[NSString stringWithContentsOfFile:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt") encoding:NSUTF8StringEncoding error:nil]
                           stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
         unlink(MSBD_CRASH_PICK_CACHE_PATH);
-        if (pick.length && [pick hasPrefix:@MSBD_CRASH_LOGS_PATH] && ![pick containsString:@".."]) {
+        if (pick.length && [pick hasPrefix:@"/var/mobile/Library/Logs/CrashReporter"] && ![pick containsString:@".."]) {
             DMCrashReportOpen(nil, pick, nil);
         }
     });
