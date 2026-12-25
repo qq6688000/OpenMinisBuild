@@ -170,7 +170,7 @@ static int SGRescheduleWakes(NSArray *before, int *refused) {
 // is a failed restart (the caller's "NOT started over").
 static const double kSGPowerdRestartLimit = 15.0;
 static BOOL SGRestartPowerd(void) {
-    const char *lc = access(JBROOT_PATH_CSTRING("/usr/bin/launchctl"), X_OK) == 0 ? JBROOT_PATH_CSTRING("/usr/bin/launchctl") : "/bin/launchctl";
+    const char *lc = access(jbroot("/usr/bin/launchctl"), X_OK) == 0 ? jbroot("/usr/bin/launchctl") : "/bin/launchctl";
     char *argv[] = { (char *)"launchctl", (char *)"kickstart", (char *)"-k", (char *)"system/com.apple.powerd", NULL };
     NSData *out = nil; int st = -1; BOOL late = NO;
     if (MSBDRunHelperTimed(lc, argv, kSGPowerdRestartLimit, &out, &st, &late) != 0) return NO;

@@ -5265,7 +5265,7 @@ static void XShowPanel(UIView *panel, NSString *what) {
     XL(@"[ext15] TV %@ opened", what);
 }
 static NSSet *XHiddenApps(void) {   // apps hidden with AppHider are not listed (its own "apps" list, while it is enabled)
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/lilliana.apphider.plist")];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/mobile/Library/Preferences/lilliana.apphider.plist")];
     if (![d[@"isEnabled"] boolValue] || ![d[@"apps"] isKindOfClass:[NSArray class]]) return [NSSet set];
     return [NSSet setWithArray:d[@"apps"]];
 }

@@ -12,7 +12,7 @@
 #import "../../common/CrashReporterRule.h"
 
 #define MSBD_CRASH_LOGS_DIR @"/var/mobile/Library/Logs/CrashReporter"
-#define MSBD_CRASH_PICK_PATH JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt")
+#define MSBD_CRASH_PICK_PATH jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/OpenCrashReportPath.txt")
 
 @implementation MSBRecentCrashesController
 
@@ -101,7 +101,7 @@
 	if (!path.length) return;
 
 	// Ask SpringBoard to open DMCrashReportWindow for this .ips path; also offer inline sanitized viewer if needed.
-	[[NSFileManager defaultManager] createDirectoryAtPath:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
+	[[NSFileManager defaultManager] createDirectoryAtPath:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
 	[path writeToFile:@MSBD_CRASH_PICK_PATH atomically:YES encoding:NSUTF8StringEncoding error:nil];
 	notify_post(MSBD_CRASH_OPEN_REPORT_NOTE);
 }
@@ -109,7 +109,7 @@
 - (void)msb_openCrashReportRow:(PSSpecifier *)spec {
 	NSString *path = [spec propertyForKey:@"msbdCrashPath"];
 	if (!path.length) return;
-	[[NSFileManager defaultManager] createDirectoryAtPath:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
+	[[NSFileManager defaultManager] createDirectoryAtPath:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
 	[path writeToFile:@MSBD_CRASH_PICK_PATH atomically:YES encoding:NSUTF8StringEncoding error:nil];
 	notify_post(MSBD_CRASH_OPEN_REPORT_NOTE);
 }

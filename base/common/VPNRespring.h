@@ -15,7 +15,7 @@
 
 #define MSBD_VPNRISK_NOTE "com.besiktasliseba.vpnrespringrisk"
 #define MSBD_VPNRISK_RECENT 120   // (seconds after a VPN went off in which a respring can still hang)
-#define MSBD_VPNRISK_TWEAKS JBROOT_PATH_CSTRING("/usr/lib/TweakInject")
+#define MSBD_VPNRISK_TWEAKS jbroot("/usr/lib/TweakInject")
 
 // SpringBoard: the state now. on = a VPN is connected, connecting or on demand; offAt = when the last one went off (0 = none since the start).
 static inline void MSBDVPNRiskPublish(BOOL on, long offAt) {

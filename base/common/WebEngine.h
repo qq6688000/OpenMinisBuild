@@ -53,9 +53,9 @@ static const NSUInteger kMSBDWebEngineFileCount = 2718;            // the offici
 // Root's folder, outside every package-owned folder (dpkg would never remove a file it does not own): the prerm's msbdwebapp --uninstall-all
 // deletes it. The package's own part of Web Apps (the app layer template, our GeckoView, the pref file, the manifests, the entitlements) is
 // kMSBDWebAppsShare.
-#define kMSBDWebEngineRoot          JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/engine")
+#define kMSBDWebEngineRoot          jbroot("/var/lib/macstatusbaranddock/engine")
 #define kMSBDWebEngineState         kMSBDWebEngineRoot "/state.plist"
-#define kMSBDWebAppsShare           JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/WebApps")
+#define kMSBDWebAppsShare           jbroot("/usr/lib/MacStatusBarAndDock/WebApps")
 #define kMSBDWebEngineOwnName       kMSBDWebEngineTag
 #define kMSBDWebEngineReuseName     kMSBDWebEngineTag "-reynard"   // (only removed: the links-only overlay of a 1.9.0 test build)
 #define kMSBDWebEnginePartialName   ".partial/" kMSBDWebEngineTag ".tipa"

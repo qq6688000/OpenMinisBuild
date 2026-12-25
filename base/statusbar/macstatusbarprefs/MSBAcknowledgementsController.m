@@ -17,7 +17,7 @@
 
 // The license as installed (the package's copy), or nil when it can't be read.
 static NSString *MSBAckLicense(NSString *name) {
-	for (NSString *root in @[JBROOT_PATH_NSSTRING(@""), @""]) {
+	for (NSString *root in @[jbroot(@""), @""]) {
 		NSString *p = [NSString stringWithFormat:@"%@/usr/lib/MacStatusBarAndDock/third_party/%@/LICENSE", root, name];
 		NSString *t = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
 		if (!t.length) continue;

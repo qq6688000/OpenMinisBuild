@@ -42,8 +42,8 @@
 #define kMSBDEjectAnswerName  "com.besiktasliseba.msbd.eject.answered"     // the helper: "look at the answer"
 #define kMSBDEjectHelperState "com.besiktasliseba.msbd.eject.helper"       // state: the root helper's pid while it takes ejects
 #define kMSBDEjectHelperName  "sshtoggled"                                 // (that pid's process name: the root helper's launchd job)
-#define kMSBDEjectAnswerFile  JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/eject-answer")
-#define kMSBDEjectHelperPath  JBROOT_PATH_CSTRING("/usr/libexec/msbdeject")
+#define kMSBDEjectAnswerFile  jbroot("/var/lib/sshtoggled-engines/eject-answer")
+#define kMSBDEjectHelperPath  jbroot("/usr/libexec/msbdeject")
 #define kMSBDLiveFiles        "/var/mobile/Library/LiveFiles"             // (connected drives: <LiveFiles>/<provider>/<volume>)
 static const double kMSBDEjectHelperTimeout = 30.0;   // the root helper gives msbdeject this long, then stops it (an eject takes a few seconds)
 static const double kMSBDEjectWait = 40.0;            // Finder waits this long for the answer (longer than the helper's own limit: its answer comes first)

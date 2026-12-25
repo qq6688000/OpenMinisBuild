@@ -7,7 +7,7 @@
 #include "VersionGate.h"
 #include <unistd.h>
 
-#define MSBD_DIAG_PATH(name) [JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[NSString stringWithFormat:@"MacStatusBarAndDock-Diag-%@.txt", (name)]]
+#define MSBD_DIAG_PATH(name) [jbroot(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[NSString stringWithFormat:@"MacStatusBarAndDock-Diag-%@.txt", (name)]]
 #define MSBD_DIAG_NAMES @[@"Hooks", @"StatusBar", @"Dock", @"StageManager", @"Finder", @"ControlCenter"]   // (StatusBar: how far the menu bar got, StatusBar.x DMSBDiagFlush;
     // StageManager: the engine's check and its iPadOS 17 layout hooks, StatusBar.x DMSM17DiagWrite; Finder: the desktop's iPadOS 17+ check and where
     // it sits, and the native windows' layer, statusbar/Desktop.h DMDesktopDiag; ControlCenter: our Control Center's API check, statusbar/CCPanel.h)

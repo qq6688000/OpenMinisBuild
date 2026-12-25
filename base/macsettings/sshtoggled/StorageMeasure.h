@@ -323,8 +323,8 @@ static NSArray<NSDictionary *> *SIApps(void) {
         if (tail && *tail) [keys addObject:@(tail)];
         [apps addObject:@{ @"bid": bid, @"name": name, @"keys": [keys copy] }];
     } };
-    for (NSString *n in [fm contentsOfDirectoryAtPath:@SI_TEST_ROOT JBROOT_PATH_CSTRING("/Applications") error:nil])
-        if ([n hasSuffix:@".app"]) add([@SI_TEST_ROOT JBROOT_PATH_CSTRING("/Applications") stringByAppendingPathComponent:n]);
+    for (NSString *n in [fm contentsOfDirectoryAtPath:@SI_TEST_ROOT jbroot("/Applications") error:nil])
+        if ([n hasSuffix:@".app"]) add([@SI_TEST_ROOT jbroot("/Applications") stringByAppendingPathComponent:n]);
     NSString *cont = @SI_TEST_ROOT "/private/var/containers/Bundle/Application";
     for (NSString *u in [fm contentsOfDirectoryAtPath:cont error:nil]) @autoreleasepool {
         NSString *dir = [cont stringByAppendingPathComponent:u];
@@ -450,7 +450,7 @@ static void SIMeasureOnce(void) {
 
     // 1. the jailbreak's folder (rootless: /var/jb, resolved; none: no jailbreak rows), one walk with every row inside it as a bucket
     char jb[PATH_MAX]; struct stat jst;
-    BOOL haveJB = realpath(SI_TEST_ROOT JBROOT_PATH_CSTRING(""), jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
+    BOOL haveJB = realpath(SI_TEST_ROOT jbroot(""), jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
     // (1.8.9.9) the jailbreak's folder on the Preboot volume (Dopamine's is): each row says how many of its bytes lie there ("preboot": the jailbreak
     // walk's share; Package Downloads also has caches in mobile's folder, on the data volume), as iPadOS 16 and later count that volume as iPadOS,
     // not System Data (common/StorageItems.h MSBDSIPrebootInOS). The jailbreak's walk never leaves its volume.
@@ -463,7 +463,7 @@ static void SIMeasureOnce(void) {
                     jn ? [NSString stringWithFormat:@"Files of %@ and its command-line tools", jn] : @"Files of the jailbreak and its command-line tools", nil, 1);
         char p[PATH_MAX];
         int tw = row(SIRowID(@"tweaks"), kMSBDSITweaks, @"Tweaks", @"Tweaks with their settings and resources", nil, 1);
-        for (int i = 0; kMSBDSITweakDirs[i]; i++) {   // (JBROOT_PATH_CSTRING("/...") -> the resolved folder; a link is never followed)
+        for (int i = 0; kMSBDSITweakDirs[i]; i++) {   // (jbroot("/...") -> the resolved folder; a link is never followed)
             snprintf(p, sizeof p, "%s%s", jb, kMSBDSITweakDirs[i] + 7);
             if (SIIsDir(p, NULL)) bucket(p, tw);
         }
@@ -486,7 +486,7 @@ static void SIMeasureOnce(void) {
             if (r < 0 || !skip(p)) continue;
             waFixed[r] = [a[@"bundle"] unsignedLongLongValue]; waData[r] = [a[@"data"] unsignedLongLongValue]; nWA++;
         }
-        snprintf(p, sizeof p, "%s%s", jb, &MSBD_SI_WEBENGINE_DIR[7]);   // (JBROOT_PATH_CSTRING("/...") -> the resolved folder)
+        snprintf(p, sizeof p, "%s%s", jb, &MSBD_SI_WEBENGINE_DIR[7]);   // (jbroot("/...") -> the resolved folder)
         if (wa && [wa[@"engineComplete"] boolValue] && [wa[@"engine"] unsignedLongLongValue] && SIIsDir(p, NULL)) {
             int r = row(SIRowID(@MSBD_SI_WEBENGINE_ID_PART), kMSBDSIWebEngine, @"Web Engine", @MSBD_SI_WEBENGINE_INFO, nil, 0);
             if (r >= 0 && skip(p)) waFixed[r] = [wa[@"engine"] unsignedLongLongValue];

@@ -29,10 +29,10 @@
 
 #define MSBD_GUARD_ACTION_FEATURE 4
 #ifndef MSBD_STEP_FILE   // (overridable for the Mac test, tools/test-crashstep.c)
-#define MSBD_STEP_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashStep.txt")   // "row <t0>" + "skip <part>" lines
+#define MSBD_STEP_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashStep.txt")   // "row <t0>" + "skip <part>" lines
 #endif
 #ifndef MSBD_CRASHMAP   // (overridable for the Mac test)
-#define MSBD_CRASHMAP JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/CrashMap.txt")
+#define MSBD_CRASHMAP jbroot("/usr/lib/MacStatusBarAndDock/CrashMap.txt")
 #endif
 #define MSBD_STEP_MAX 4   // (targets per step: two crashes can point at two different features)
 

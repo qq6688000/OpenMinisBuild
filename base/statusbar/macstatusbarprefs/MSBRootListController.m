@@ -63,7 +63,7 @@ NSString *MSBMacLockScreenValue(void);   // (Mac Lock Screen, 1.8.9: the Lock Sc
 extern void MSBWebAppsTakeLinkPath(NSString *path);
 #endif
 __attribute__((constructor)) static void MSBLoadAltList(void) {
-	dlopen(JBROOT_PATH_CSTRING("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);
+	dlopen(jbroot("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);
 }
 
 
@@ -81,15 +81,15 @@ __attribute__((constructor)) static void MSBLoadAltList(void) {
 //    ones to switch off in iCleaner Pro and opens it.
 // 1.8.0: one table of the choices and their libraries for Settings and the root helper -- the window engines, Control Center Style's BigSurCenter
 // and, item 2, Destra -- with Choicy's lists recorded the same way (common/ExclusiveChoice.h).
-static NSString *const kMSBTweakDir = JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject");
+static NSString *const kMSBTweakDir = jbroot(@"/usr/lib/TweakInject");
 static NSString *const kMSBChoicyPrefs = kMSBDExChoicyPrefs;
-static NSString *const kMSBChoicyBackup = JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyBackup.plist");
+static NSString *const kMSBChoicyBackup = jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyBackup.plist");
 static NSDictionary<NSString *, NSArray<NSString *> *> *MSBEngineLibraries(void) { return MSBDExValues(@"windowEngine"); }
 static BOOL MSBLibraryPresent(NSString *name, NSString *ext) {
 	return [[NSFileManager defaultManager] fileExistsAtPath:[[kMSBTweakDir stringByAppendingPathComponent:name] stringByAppendingPathExtension:ext]];
 }
 static BOOL MSBChoicyInstalled(void) { return MSBLibraryPresent(@"ChoicySB", @"dylib") || MSBLibraryPresent(@"Choicy", @"dylib"); }
-static BOOL MSBiCleanerInstalled(void) { return [[NSFileManager defaultManager] fileExistsAtPath:JBROOT_PATH_NSSTRING(@"/Applications/iCleaner.app")]; }
+static BOOL MSBiCleanerInstalled(void) { return [[NSFileManager defaultManager] fileExistsAtPath:jbroot(@"/Applications/iCleaner.app")]; }
 // The libraries of every installed option of `choice` other than `value` (installed = its .dylib or an iCleaner-disabled .disabled is there).
 static NSArray<NSString *> *MSBOtherChoiceLibraries(NSString *choice, NSString *value) {
 	NSMutableArray *out = [NSMutableArray array];
@@ -691,7 +691,7 @@ MSBD_LINE_SWITCH_METHODS
 			                  : [NSString stringWithFormat:@"BigSurCenter stops loading after a respring, and the %@ Control Center is used.", name];
 			offerRespring = YES;
 		}
-	} else if (MSBiCleanerInstalled() && access(JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled"), X_OK) == 0) {
+	} else if (MSBiCleanerInstalled() && access(jbroot("/usr/libexec/sshtoggled"), X_OK) == 0) {
 		// MacSettings' root helper does iCleaner's renaming (it reads the style from our preferences itself; see sshtoggled/main.m)
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ notify_post("com.besiktasliseba.msb.engines.apply"); });
 		if (want != loaded) {
@@ -750,7 +750,7 @@ MSBD_LINE_SWITCH_METHODS
 			                  : [NSString stringWithFormat:@"Destra stops loading after a respring, and the %@ banners are shown.", name];
 			offerRespring = YES;
 		}
-	} else if (MSBiCleanerInstalled() && access(JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled"), X_OK) == 0) {
+	} else if (MSBiCleanerInstalled() && access(jbroot("/usr/libexec/sshtoggled"), X_OK) == 0) {
 		// MacSettings' root helper does iCleaner's renaming (it reads the style from our preferences itself; see sshtoggled/main.m)
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ notify_post("com.besiktasliseba.msb.engines.apply"); });
 		if (want != loaded) {
@@ -1816,7 +1816,7 @@ static NSString *MSBHomeAdaptedFooter(NSString *footer, int adapted) {
 		MSBSetStockBarStored(on);
 		// (the helper applies engine exclusivity for the new style before the respring: in stock mode the chosen engine loads even with windowing
 		// switched off in Mac mode, and back in Mac mode that switch counts again -- sshtoggled ChosenEngine)
-		if (MSBDGateWanted() && access(JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled"), X_OK) == 0) notify_post("com.besiktasliseba.msb.engines.apply");
+		if (MSBDGateWanted() && access(jbroot("/usr/libexec/sshtoggled"), X_OK) == 0) notify_post("com.besiktasliseba.msb.engines.apply");
 		if (!on && MSBDGuardNoteEndsOnChange()) {   // (back to Mac after the crash guard picked Stock: its note goes, as a switch change ends it; LineSwitch.h)
 			CFPreferencesSetValue(CFSTR(MSBD_GUARD_ACTION_KEY), NULL, MSBD_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
 			CFPreferencesSynchronize(MSBD_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
@@ -1923,7 +1923,7 @@ static NSString *MSBHomeAdaptedFooter(NSString *footer, int adapted) {
 	// again, only the chosen one comes back). Its footer says it takes effect after a respring. An engine picked while windowing is off is only
 	// saved; the helper applies it when windowing is on again.
 	if (!MSBDGateWanted()) return;   // (untested iPadOS / safe mode: the rows are greyed; nothing may change Choicy or the engines -- LineSwitch.h)
-	BOOL helper = access(JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled"), X_OK) == 0;
+	BOOL helper = access(jbroot("/usr/libexec/sshtoggled"), X_OK) == 0;
 	if ([[specifier propertyForKey:@"key"] isEqual:@"windowingEnabled"]) {
 		if (helper) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ notify_post("com.besiktasliseba.msb.engines.apply"); });
 		BOOL on = [value boolValue];   // (the respring is offered like every other change that needs one)
@@ -1955,7 +1955,7 @@ static NSString *MSBHomeAdaptedFooter(NSString *footer, int adapted) {
 			if (MSBEngineState(engine) == 1) message = [message stringByAppendingFormat:@" %@ hasn't been tested with MacStatusBar&Dock yet, so it runs on its own.", MSBEngineNameVersion(engine)];
 			offerRespring = YES;
 		}
-	} else if (MSBiCleanerInstalled() && access(JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled"), X_OK) == 0) {
+	} else if (MSBiCleanerInstalled() && access(jbroot("/usr/libexec/sshtoggled"), X_OK) == 0) {
 		// MacSettings' root helper does iCleaner's renaming for us (it re-reads the choice from our preferences itself; see sshtoggled/main.m)
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ notify_post("com.besiktasliseba.msb.engines.apply"); });
 		title = MSBDZH(@"Respring to Switch Engines");

@@ -17,7 +17,7 @@ static inline NSString *MSBDZH(NSString *text) {
         @synchronized (host) {
             table = objc_getAssociatedObject(host, key);
             if (!table) {
-                table = [NSDictionary dictionaryWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/zh-Hans.plist")] ?: @{};
+                table = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/usr/lib/MacStatusBarAndDock/zh-Hans.plist")] ?: @{};
                 objc_setAssociatedObject(host, key, table, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
         }

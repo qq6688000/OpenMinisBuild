@@ -10,7 +10,7 @@ static void MSBDHelperCopy(char *out, size_t n, NSString *s) {
     strlcpy(out, s.UTF8String ?: "", n);
 }
 #ifndef MSBD_CRASHMAP   // (= CrashStep.h; overridable for the Mac test)
-#define MSBD_CRASHMAP JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/CrashMap.txt")
+#define MSBD_CRASHMAP jbroot(@"/usr/lib/MacStatusBarAndDock/CrashMap.txt")
 #endif
 
 // Returns the verdict (kMSBDBlame...: 4, UNPINNED, since 1.8.7.7); `blamed` (n bytes) gets a short description of what was blamed. The crash map

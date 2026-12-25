@@ -20,10 +20,10 @@ static void MSBDShowMacStatusBarOffAlert(void) {
     // exist, the root-owned alert file must be recent (under 5 minutes), and each alert file is shown once (SpringBoard cannot delete it).
     static time_t shownFor = 0;
     struct stat mk, al;
-    if (lstat(JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-restored"), &mk) != 0 || !S_ISREG(mk.st_mode) || mk.st_uid != 0) return;
-    if (lstat(JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-alert"), &al) != 0 || !S_ISREG(al.st_mode) || al.st_uid != 0) return;
+    if (lstat(jbroot("/var/lib/sshtoggled-engines/msb-off-restored"), &mk) != 0 || !S_ISREG(mk.st_mode) || mk.st_uid != 0) return;
+    if (lstat(jbroot("/var/lib/sshtoggled-engines/msb-off-alert"), &al) != 0 || !S_ISREG(al.st_mode) || al.st_uid != 0) return;
     if (time(NULL) - al.st_mtime > 300 || al.st_mtime == shownFor) return;
-    NSString *msg = [NSString stringWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/lib/sshtoggled-engines/msb-off-alert") encoding:NSUTF8StringEncoding error:nil];
+    NSString *msg = [NSString stringWithContentsOfFile:jbroot(@"/var/lib/sshtoggled-engines/msb-off-alert") encoding:NSUTF8StringEncoding error:nil];
     if (!msg.length || gMSBDOffAlertWindow) return;
     shownFor = al.st_mtime;
     MSBDPresentMacStatusBarOffAlert(msg, 0);

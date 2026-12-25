@@ -33,12 +33,12 @@
 #include <math.h>
 #include "WebAppsRule.h"
 
-#define kMSBDWebAppRecordFile   JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/webapps.plist")
+#define kMSBDWebAppRecordFile   jbroot("/var/lib/macstatusbaranddock/webapps.plist")
 #define kMSBDWebAppRequestKey   "webAppRequest"                             // in kMSBDEjectDomain's preferences (com.besiktasliseba.macstatusbaranddock)
 #define kMSBDWebAppRequestName  "com.besiktasliseba.msbd.webapp.request"
 #define kMSBDWebAppAnswerName   "com.besiktasliseba.msbd.webapp.answered"
-#define kMSBDWebAppAnswerFile   JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/webapp-answer")   // (1.9.0's one answer file: only deleted now)
-#define kMSBDWebAppAnswerDir    JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines")
+#define kMSBDWebAppAnswerFile   jbroot("/var/lib/sshtoggled-engines/webapp-answer")   // (1.9.0's one answer file: only deleted now)
+#define kMSBDWebAppAnswerDir    jbroot("/var/lib/sshtoggled-engines")
 #define kMSBDWebAppAnswerPrefix "webapp-answer-"                            // + the request's id: one answer file per request (314)
 static const double kMSBDWebAppAnswerLife = 600.0;                          // (an answer file older than this is deleted by the next writer)
 #define kMSBDWebAppIconInbox    "/var/mobile/Library/Caches/com.besiktasliseba.macstatusbaranddock/webapp-icons"

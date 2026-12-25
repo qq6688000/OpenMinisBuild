@@ -2018,7 +2018,7 @@ static void DMBattOpenSettings(NSString *group, NSString *why) { DMOpenURL(MSBDB
 // = this off too); off, nothing is timed, read or written. Its state lives on the main queue only; the file is read and written on its own queue,
 // from a copy made on the main queue.
 #define MSBD_EST_KEY "batteryTimeUntilFull"
-#define MSBD_EST_PATH JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/ChargeEstimateHistory.plist")
+#define MSBD_EST_PATH jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/ChargeEstimateHistory.plist")
 static BOOL gBattEstOn = NO, gBattEstLoaded = NO;   // (main queue)
 static unsigned gBattEstGen = 0;                    // (moves on at each switch: a read of the file that comes back late is dropped)
 static MSBDEstHistory gBattEst;
@@ -6837,8 +6837,8 @@ static NSString *DMAboutHVOverride(void) { return nil; }
 static BOOL DMHypervisorFrameworkPresent(void) {
     NSString *o = DMAboutHVOverride(); if (o) return [o characterAtIndex:0] == '1';
     for (NSString *p in @[@"/System/Library/Frameworks/Hypervisor.framework", @"/System/Library/PrivateFrameworks/Hypervisor.framework",
-                          JBROOT_PATH_NSSTRING(@"/System/Library/Frameworks/Hypervisor.framework"), JBROOT_PATH_NSSTRING(@"/Library/Frameworks/Hypervisor.framework"),
-                          JBROOT_PATH_NSSTRING(@"/Applications/VirtualMac.app/Frameworks/Hypervisor.framework"), @"/var/root/VirtualMac/payload/Frameworks/Hypervisor.framework"])
+                          jbroot(@"/System/Library/Frameworks/Hypervisor.framework"), jbroot(@"/Library/Frameworks/Hypervisor.framework"),
+                          jbroot(@"/Applications/VirtualMac.app/Frameworks/Hypervisor.framework"), @"/var/root/VirtualMac/payload/Frameworks/Hypervisor.framework"])
         if (access(p.UTF8String, F_OK) == 0) return YES;
     return NO;
 }
@@ -6890,7 +6890,7 @@ static NSArray *DMAboutHardwareRows(void) {
 }
 
 static NSArray *DMAboutJailbreakRows(void) {
-    NSArray *dylibs = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries") error:nil];
+    NSArray *dylibs = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:jbroot(@"/Library/MobileSubstrate/DynamicLibraries") error:nil];
     NSUInteger tweaks = 0;
     for (NSString *f in dylibs) if ([f hasSuffix:@".dylib"]) tweaks++;
     NSString *ellekit = DMPackageVersion(@"ellekit"), *sileo = DMPackageVersion(@"org.coolstar.sileo");   // (the dpkg package name, not the app's bundle id)

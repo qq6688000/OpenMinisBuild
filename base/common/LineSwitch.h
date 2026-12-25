@@ -20,9 +20,9 @@
 #import "CrashGuard.h"
 #import "CrashExplain.h"
 
-#define MSBD_TWEAKDIR JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject")
-#define MSBD_CHOICY JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
-#define MSBD_LINERECORD JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
+#define MSBD_TWEAKDIR jbroot(@"/usr/lib/TweakInject")
+#define MSBD_CHOICY jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define MSBD_LINERECORD jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
 #define MSBD_DOMAIN CFSTR("com.besiktasliseba.macstatusbaranddock")
 
 static BOOL MSBDFileExists(NSString *p) { return [[NSFileManager defaultManager] fileExistsAtPath:p]; }
@@ -114,7 +114,7 @@ static void MSBDSetLine(NSString *line, BOOL on, UIViewController *presenter, vo
 		MSBDChoicySetLine(line, on);
 		respring = MSBDLineEnabled(line) == on;
 		if (!respring) { title = @"Could Not Change"; message = [NSString stringWithFormat:@"Choicy still keeps %@ %@. Check Choicy's settings for SpringBoard.", MSBDLineTitle(line), on ? @"off" : @"on"]; }
-	} else if (MSBDFileExists(JBROOT_PATH_NSSTRING(@"/usr/libexec/sshtoggled"))) {
+	} else if (MSBDFileExists(jbroot(@"/usr/libexec/sshtoggled"))) {
 		CFPreferencesSetValue((__bridge CFStringRef)[@"line" stringByAppendingString:line], on ? kCFBooleanTrue : kCFBooleanFalse, MSBD_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
 		CFPreferencesSynchronize(MSBD_DOMAIN, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
 		notify_post("com.besiktasliseba.lines.apply");

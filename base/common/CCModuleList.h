@@ -14,9 +14,9 @@
 #include "SSHSwitch.h"   // (kMSBDSSHDaemon: OpenSSH installed)
 
 #define kMSBDCCModuleID @"com.besiktasliseba.macstatusbaranddock.ramcpu"
-#define kMSBDCCModuleDir JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/ControlCenter")
+#define kMSBDCCModuleDir jbroot(@"/usr/lib/MacStatusBarAndDock/ControlCenter")
 #define kMSBDCCSSHModuleID @"com.besiktasliseba.macstatusbaranddock.ssh"
-#define kMSBDCCSSHModuleDir JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/ControlCenterSSH")
+#define kMSBDCCSSHModuleDir jbroot(@"/usr/lib/MacStatusBarAndDock/ControlCenterSSH")
 // 1.9.0 (274): Calculator, Apple's own app-launch control for our Calculator (ccmodule/MSBDCalculatorModule.m, 1 x 1), in a folder of its own.
 // iPadOS 15-17 only and only while our Calculator is on the Home Screen (the postinst registers its copy on 15-17, calculatorapp/engine/CalcShip.h):
 // 18 has Apple's Calculator, with Apple's own Calculator control, and no Calculator of ours.
@@ -24,15 +24,15 @@
 // (common/CCAutoAdd.h); 0 = never offered, never added (as 1.8.9.13). tools/test-ccmodule.sh reads it.
 #define MSBD_CC_CALCULATOR_SHIPPED 1
 #define kMSBDCCCalculatorModuleID @"com.besiktasliseba.macstatusbaranddock.calculator"
-#define kMSBDCCCalculatorModuleDir JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/ControlCenterCalculator")
-#define kMSBDCCCalculatorAppPlist JBROOT_PATH_CSTRING("/Applications/MacStatusBarCalculator.app/Info.plist")   // (the postinst's registered copy: layout/DEBIAN/postinst, CA)
+#define kMSBDCCCalculatorModuleDir jbroot(@"/usr/lib/MacStatusBarAndDock/ControlCenterCalculator")
+#define kMSBDCCCalculatorAppPlist jbroot("/Applications/MacStatusBarCalculator.app/Info.plist")   // (the postinst's registered copy: layout/DEBIAN/postinst, CA)
 // iPadOS 18 (1.8.1 item 1): our Mac tiles as Control Center modules of their own, four bundles in one folder of ours (ccmodule/MSBDMacTileModule.h;
 // drawn by the status bar part, statusbar/CC18Tiles.h). On 15-17 the panel draws them itself (statusbar/CCTiles.h): not in any list there.
 #define kMSBDCCMacConnectivityID @"com.besiktasliseba.macstatusbaranddock.mac-connectivity"
 #define kMSBDCCMacDisplayID @"com.besiktasliseba.macstatusbaranddock.mac-display"
 #define kMSBDCCMacSoundID @"com.besiktasliseba.macstatusbaranddock.mac-sound"
 #define kMSBDCCMacNowPlayingID @"com.besiktasliseba.macstatusbaranddock.mac-nowplaying"
-#define kMSBDCCMacTilesDir JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock/ControlCenterMac")
+#define kMSBDCCMacTilesDir jbroot(@"/usr/lib/MacStatusBarAndDock/ControlCenterMac")
 #define kMSBDCCMacTileHostFn "MSBDCCMacTileHost"   // (the status bar part's exported function, found with dlsym: a module's content view controller)
 #define kMSBDCCRegisteredControlsFn "MSBDCCRegisteredControls"   // (MacCCGrabber's exported function, found with dlsym: our controls in the repository now)
 #define kMSBDCCMacLayoutInForceFn "MSBDCCMacLayoutInForce"   // (the status bar part's exported function, found with dlsym: Apple's grid has the Mac layout now, common/CC18MacLayout.h)
@@ -61,7 +61,7 @@ static inline long long MSBDCCMacTileDefaultClass(NSString *mid) { return [mid i
 #define kMSBDCCMacConnectivitySizes ((1ull << 4) | (1ull << 5))
 #define kMSBDCCMacSliderSizes ((1ull << 3) | (1ull << 2))
 #define kMSBDCCMacNowPlayingSizes ((1ull << 3) | (1ull << 4))
-#define kMSBDCCModuleStepFile JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashStep.txt")   // (= CrashStep.h's MSBD_STEP_FILE)
+#define kMSBDCCModuleStepFile jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashStep.txt")   // (= CrashStep.h's MSBD_STEP_FILE)
 #define kMSBDMemoryMagicID @"com.sop.MemoryMagic"   // (Memory Magic, xyz.cypwn.memorymagic: the module the status bar part draws its RAM tile over)
 // 18: the app each control is shown with in "Add a Control" (CCModuleRegister.h, the module settings): RAM & CPU with Activity Monitor (1.7.6 item
 // 3; our App Library leaf, statusbar/AppLibraryApps.h), SSH with Settings (where its switch is, as Remote Login is in a Mac's System Settings)
@@ -92,7 +92,7 @@ static inline BOOL MSBDCCGallerySectionIsActivityMonitor(NSString *appID, NSArra
 #define kMSBDCCRemovingNote "com.besiktasliseba.msbd.ccmodules.removing"
 // The 15-17 lists of controls: Apple's, and CCSupport's own where it is installed (BigSurCenter reads that one itself)
 #define kMSBDCCAppleListFile @"/var/mobile/Library/ControlCenter/ModuleConfiguration.plist"
-#define kMSBDCCCCSupportListFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/ControlCenter/ModuleConfiguration_CCSupport.plist")
+#define kMSBDCCCCSupportListFile jbroot(@"/var/mobile/Library/ControlCenter/ModuleConfiguration_CCSupport.plist")
 // A 15-17 list of controls (one of the files above, as a dictionary) without ours: in every one of its lists; nil when none of ours is in it.
 static inline NSDictionary *MSBDCCListWithoutOurs(NSDictionary *list) {
     if (![list isKindOfClass:[NSDictionary class]]) return nil;

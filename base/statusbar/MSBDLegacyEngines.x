@@ -8238,8 +8238,8 @@ static void DMAerial5StartFrameWatcher(void) {
 // and, through the package's prerm script, when Mac Status Bar is removed. Applied at startup (before Aerial sets up its window) and whenever
 // Aerial reloads its settings (jp.uzra.aerial/ReloadPrefs). Debug: /tmp/msb-a5-noprefs leaves Aerial's settings alone.
 #define kA5Domain CFSTR("jp.uzra.aerial")
-static NSString *const kA5DataDir = JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Aerial");
-static NSString *const kA5BackupDir = JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBar-AerialUserSettings");
+static NSString *const kA5DataDir = jbroot(@"/var/mobile/Library/Aerial");
+static NSString *const kA5BackupDir = jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-AerialUserSettings");
 static NSArray<NSString *> *DMA5ListFiles(void) { return @[@"FlexResizeBlacklist.plist", @"KeyboardAvoidanceWhitelist.plist"]; }
 static NSDictionary<NSString *, id> *DMA5WantedPrefs(void) {
     BOOL ios16 = [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){16, 0, 0}];
@@ -8257,11 +8257,11 @@ static void DMA5SetPref(NSString *k, id v) { CFPreferencesSetAppValue((__bridge 
 // Mac Status Bar switched off in Choicy/iCleaner (not yet resprung): MacSettings' root helper has just given the engines their user's settings back and
 // left this marker; until the respring we must not take them again (seen: Aerial's reload after the give-back made us hold them again at once).
 // The same while the stock status bar is on, or switched on and waiting for its respring.
-static BOOL DMBeingSwitchedOff(void) { return gStockBar || DMStockBarPending() || access(JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-restored"), F_OK) == 0; }
+static BOOL DMBeingSwitchedOff(void) { return gStockBar || DMStockBarPending() || access(jbroot("/var/lib/sshtoggled-engines/msb-off-restored"), F_OK) == 0; }
 static void DMAerial5SwallowPrefs(NSString *why) {
     if (DMTestFlag("/tmp/msb-a5-noprefs")) return;
     if (DMBeingSwitchedOff()) { static int n; if (n++ < 3) DMLog(@"[aerial5prefs] Mac Status Bar is being switched off: Aerial's settings left as the user has them"); return; }
-    if (access(JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0) return;   // being removed (its prerm gave the user's settings back): hands off until the respring
+    if (access(jbroot("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0) return;   // being removed (its prerm gave the user's settings back): hands off until the respring
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *backupPrefs = [kA5BackupDir stringByAppendingPathComponent:@"jp.uzra.aerial.plist"];
     NSDictionary *cur = DMA5CurrentPrefs(), *wanted = DMA5WantedPrefs();
@@ -8363,7 +8363,7 @@ static void DMAerial5PrefsWatch(void) {
 //    (MacStatusBar loads before MilkyWay4 and Zetsu: alphabetical).
 // Debug: /tmp/msb-engine-noprefs leaves both alone.
 typedef struct { NSString *tag, *domain, *notify; } DMEngineDomain;
-static NSString *DMEnginePrefsBackupDir(NSString *tag) { return [JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[NSString stringWithFormat:@"MacStatusBar-%@UserSettings", tag]]; }
+static NSString *DMEnginePrefsBackupDir(NSString *tag) { return [jbroot(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[NSString stringWithFormat:@"MacStatusBar-%@UserSettings", tag]]; }
 static NSDictionary *DMDomainPrefs(NSString *domain) {
     CFPreferencesAppSynchronize((__bridge CFStringRef)domain);
     CFDictionaryRef d = CFPreferencesCopyMultiple(NULL, (__bridge CFStringRef)domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
@@ -8373,14 +8373,14 @@ static NSDictionary *DMDomainPrefs(NSString *domain) {
 // install their hooks when kEnabled is on), and cfprefsd writes a CFPreferences change to disk only a little later: at a SpringBoard start the engine
 // read the old file (Zetsu stayed disabled although kEnabled had just been set). So the file is written straight away too, with the same contents.
 static void DMWriteDomainFile(NSString *domain, NSDictionary *contents) {
-    NSString *path = [JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[domain stringByAppendingPathExtension:@"plist"]];
+    NSString *path = [jbroot(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[domain stringByAppendingPathExtension:@"plist"]];
     if (![contents writeToFile:path atomically:YES]) DMLog([NSString stringWithFormat:@"[engineprefs] could not write %@", path]);
 }
 // Hold `domain` at exactly `wanted` (every key not in it removed = the engine's default), recording the user's values in the backup first.
 static void DMEngineHoldDomain(NSString *tag, NSString *domain, NSDictionary *wanted, NSString *notify, NSString *why) {
     if (DMTestFlag("/tmp/msb-engine-noprefs")) return;
     if (DMBeingSwitchedOff()) return;   // (see DMBeingSwitchedOff)
-    if (access(JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0) return;   // being removed: hands off
+    if (access(jbroot("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0) return;   // being removed: hands off
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *dir = DMEnginePrefsBackupDir(tag), *backup = [dir stringByAppendingPathComponent:[domain stringByAppendingPathExtension:@"plist"]];
     NSDictionary *cur = DMDomainPrefs(domain);
@@ -8438,7 +8438,7 @@ static void DMEnginePrefsGiveBack(NSString *engineTag, NSString *why) {
 }
 static long long DMPrefsFileSig(NSString *domain) {   // (the preference file's identity: inode, size and modification time)
     struct stat st;
-    if (stat([JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[domain stringByAppendingPathExtension:@"plist"]].fileSystemRepresentation, &st) != 0) return 0;
+    if (stat([jbroot(@"/var/mobile/Library/Preferences") stringByAppendingPathComponent:[domain stringByAppendingPathExtension:@"plist"]].fileSystemRepresentation, &st) != 0) return 0;
     return (long long)st.st_ino * 1000003LL + (long long)st.st_size * 7919LL + (long long)st.st_mtimespec.tv_sec * 1000LL + st.st_mtimespec.tv_nsec / 1000000;
 }
 // Every tick, like DMAerial5PrefsWatch: hold while that engine is ours (a tested build), give back after 10 s of not being ours. Nothing is decided in
@@ -9255,7 +9255,7 @@ static void DMAerial5Lights(void) {
 // screen is unlocked. Debug: /tmp/msb-enginewarn-test (an engine name) treats that installed engine as untested.
 static NSString *DMEngineWarningText(NSString *lib, NSString *version, BOOL *needed) {
     *needed = NO;
-    NSString *file = [JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject") stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]];
+    NSString *file = [jbroot(@"/usr/lib/TweakInject") stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]];
     if (access(file.fileSystemRepresentation, F_OK) != 0) return nil;
     BOOL ios16 = [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){16, 0, 0}];
 #if DEBUG
@@ -9289,7 +9289,7 @@ static unsigned gEngineAskWhat = 0;    // what the helper's answer switched of w
 // The root helper (MacSettings' sshtoggled) is installed, so its answer will come: its executable is there, read from the file's own mode, not asked
 // with access(X_OK) -- SpringBoard's sandbox answers that exec check with EPERM on 18.5 for the Charge Limit's job in the same folder (BatteryMenu.h
 // DMBattChargeJob, 1.7.9), which here would leave the respring question unasked after the helper switched an engine on or off.
-static BOOL DMEngineHelperInstalled(void) { struct stat st; return stat(JBROOT_PATH_CSTRING("/usr/libexec/sshtoggled"), &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR); }
+static BOOL DMEngineHelperInstalled(void) { struct stat st; return stat(jbroot("/usr/libexec/sshtoggled"), &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & S_IXUSR); }
 static void DMCheckEngineWarnings(void) {
     static BOOL done = NO; static CFTimeInterval started = 0;
     if (done || gEngineWarningWindow) return;
@@ -9299,10 +9299,10 @@ static void DMCheckEngineWarnings(void) {
     if (![acked isKindOfClass:[NSArray class]]) acked = @[];
     NSDictionary *packages = @{@"Aerial": @"jp.uzra.aerial", @"Zetsu": @"jp.dcsyhi.zetsu", @"MilkyWay4": @"jp.akusio.milkyway4"};
     static NSMutableDictionary<NSString *, NSString *> *versions = nil; static struct timespec statusTime;   // (dpkg's status file read once per change)
-    struct stat st; struct timespec nowTime = stat(JBROOT_PATH_CSTRING("/var/lib/dpkg/status"), &st) == 0 ? st.st_mtimespec : (struct timespec){0, 0};
+    struct stat st; struct timespec nowTime = stat(jbroot("/var/lib/dpkg/status"), &st) == 0 ? st.st_mtimespec : (struct timespec){0, 0};
     if (!versions || nowTime.tv_sec != statusTime.tv_sec || nowTime.tv_nsec != statusTime.tv_nsec) { versions = [NSMutableDictionary dictionary]; statusTime = nowTime; }
     for (NSString *lib in @[@"Aerial", @"Zetsu", @"MilkyWay4"]) {
-        if (access([JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject") stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]].fileSystemRepresentation, F_OK) != 0) continue;   // (not installed: nothing to warn about, dpkg not read)
+        if (access([jbroot(@"/usr/lib/TweakInject") stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]].fileSystemRepresentation, F_OK) != 0) continue;   // (not installed: nothing to warn about, dpkg not read)
         if (!versions[lib]) versions[lib] = DMPackageVersion(packages[lib]) ?: @"";
         NSString *version = versions[lib];
         NSString *key = [NSString stringWithFormat:@"%@ %@", lib, version];
@@ -9335,7 +9335,7 @@ static void DMCheckEngineWarnings(void) {
         gEngineRespringAsk = NO;
         UIWindow *w = MSBDMakeAlertWindow(UIWindowLevelAlert + 10.0); DMSnapInvalidate();
         gEngineWarningWindow = w;
-        BOOL choicy = access(JBROOT_PATH_CSTRING("/usr/lib/TweakInject/ChoicySB.dylib"), F_OK) == 0 || access(JBROOT_PATH_CSTRING("/usr/lib/TweakInject/Choicy.dylib"), F_OK) == 0;
+        BOOL choicy = access(jbroot("/usr/lib/TweakInject/ChoicySB.dylib"), F_OK) == 0 || access(jbroot("/usr/lib/TweakInject/Choicy.dylib"), F_OK) == 0;
         BOOL smUnsupported = [gEnginePref isEqualToString:@"stagemanager"] && gSMCheckDone && !gSMCheckOK;   // (picked, but its self-check failed here)
         NSString *msg = gEngineAskSMBack ? [NSString stringWithFormat:@"Stage Manager can be the window engine on this iPadOS version now. The engine that stood in for it is switched off in %@; Stage Manager takes over after a respring.", choicy ? @"Choicy" : @"iCleaner Pro"]
                       : gEngineAskNone && DMWindowingEnabled() && smUnsupported ? [NSString stringWithFormat:@"Stage Manager can't be the window engine on this iPadOS version yet. The default engine is now switched on in %@ and loads after a respring.", choicy ? @"Choicy" : @"iCleaner Pro"]

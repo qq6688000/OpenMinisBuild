@@ -497,7 +497,7 @@ static void DMRespring(void) {
         DM_FEATURE_MARK("respring-relaunch-action");
         if (MSBDRelaunchLikeSbreload()) { DMLog(@"[action] respring: SpringBoard's relaunch asked for directly (as sbreload asks)"); return; }
     }
-    const char *sbreload = JBROOT_PATH_CSTRING("/usr/bin/sbreload");
+    const char *sbreload = jbroot("/usr/bin/sbreload");
     int err = access(sbreload, X_OK) == 0 ? 0 : errno;
     if (!err) {
         pid_t pid;

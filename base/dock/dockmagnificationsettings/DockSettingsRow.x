@@ -30,7 +30,7 @@
 #define kStatusBarRowID @"MAC_STATUS_BAR"
 #define kWindowsRowID   @"MAC_WINDOWS"   // (1.6.0: Windows & Multitasking, right after Status Bar: StatusBarSettingsRow.x)
 #define kDesktopRowID   @"MAC_DESKTOP"   // (1.7.5: Desktop, right after Status Bar, before Windows & Multitasking: StatusBarSettingsRow.x)
-#define kBundlePath  JBROOT_PATH_NSSTRING(@"/Library/PreferenceBundles/DockMagnificationPrefs.bundle")
+#define kBundlePath  jbroot(@"/Library/PreferenceBundles/DockMagnificationPrefs.bundle")
 #define kPSLinkListCell 2
 #define kPSLinkCell  1
 

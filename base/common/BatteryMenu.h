@@ -16,7 +16,7 @@
 #if __has_include("ChargeLimit.h")
 #include "ChargeLimit.h"
 #define MSBD_BATT_CHARGE 1
-#define MSBD_BATT_CHARGE_JOB JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge")   // (installed: the rows show, as the Battery Health page's Charging group does)
+#define MSBD_BATT_CHARGE_JOB jbroot("/usr/libexec/msbdcharge")   // (installed: the rows show, as the Battery Health page's Charging group does)
 #else
 #define MSBD_BATT_CHARGE 0
 #endif

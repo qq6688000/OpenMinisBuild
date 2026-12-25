@@ -61,7 +61,7 @@ static BOOL ATFSwitchOn(void) {
 // the same item twice otherwise.
 static BOOL ATFOtherTweakInstalled(void) {
     static struct timespec seen; static BOOL other = NO, read = NO;
-    const char *path = JBROOT_PATH_CSTRING("/var/lib/dpkg/status");
+    const char *path = jbroot("/var/lib/dpkg/status");
     struct stat st;
     if (stat(path, &st) != 0) return NO;
     if (read && st.st_mtimespec.tv_sec == seen.tv_sec && st.st_mtimespec.tv_nsec == seen.tv_nsec) return other;

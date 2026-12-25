@@ -1474,7 +1474,7 @@ static long DMBridgeInstallSec(void) {
             if (dir.length) p = [dir stringByAppendingPathComponent:@"MacAppBridge.dylib"];
         }
         struct stat st;
-        if ((!p.length || stat(p.fileSystemRepresentation, &st) != 0) && stat(JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/MacAppBridge.dylib"), &st) != 0) return;
+        if ((!p.length || stat(p.fileSystemRepresentation, &st) != 0) && stat(jbroot("/usr/lib/MacStatusBarAndDock/MacAppBridge.dylib"), &st) != 0) return;
         sec = (long)st.st_ctimespec.tv_sec;
         if (sec <= 0) sec = (long)st.st_mtimespec.tv_sec;
     });

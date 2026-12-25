@@ -41,7 +41,7 @@
 #define kLockScreenRowID @"MAC_LOCK_SCREEN"   // (1.8.9.5: Mac Lock Screen, directly above iPadOS's Home Screen row in the sidebar)
 #define kWebAppsRowID @"MAC_WEB_APPS"   // (1.9.0, 291e ADD 1: Web Apps, directly under Optimize Performance -- the same bundle, MSBWebAppsController)
 #define kDockRowID    @"DOCK_MAGNIFICATION"
-#define kBundlePath   JBROOT_PATH_NSSTRING(@"/Library/PreferenceBundles/MacStatusBarPrefs.bundle")
+#define kBundlePath   jbroot(@"/Library/PreferenceBundles/MacStatusBarPrefs.bundle")
 #define kPSLinkListCell 2
 #define kPSLinkCell   1
 #define DM_FEATURE_MARK(name) do { static const char *const dmFeatureMark = "msbd-feature:" name; __asm__ volatile("" :: "r"(dmFeatureMark)); } while (0)   // (release-build feature marker, see statusbar/StatusBar.x)

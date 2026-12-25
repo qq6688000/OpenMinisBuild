@@ -1933,7 +1933,7 @@ static NSString *DMFinderNorm(NSString *p) {
 static NSString *DMFinderReal(NSString *p) {
     if (!p.length) return p;
     static NSString *jbReal; static dispatch_once_t once;
-    dispatch_once(&once, ^{ char b[PATH_MAX]; if (realpath(JBROOT_PATH_CSTRING(""), b)) jbReal = DMFinderNorm([NSString stringWithUTF8String:b]); });
+    dispatch_once(&once, ^{ char b[PATH_MAX]; if (realpath(jbroot(""), b)) jbReal = DMFinderNorm([NSString stringWithUTF8String:b]); });
     char buf[PATH_MAX];
     NSString *out = nil;
     if (realpath(p.fileSystemRepresentation, buf)) out = DMFinderNorm([NSString stringWithUTF8String:buf]);
@@ -1944,7 +1944,7 @@ static NSString *DMFinderReal(NSString *p) {
         if (!parent.length || [parent isEqualToString:p]) return DMFinderNorm(p);
         out = [DMFinderReal(parent) stringByAppendingPathComponent:p.lastPathComponent];
     }
-    if (jbReal.length && ([out isEqualToString:jbReal] || [out hasPrefix:[jbReal stringByAppendingString:@"/"]])) out = [JBROOT_PATH_NSSTRING(@"") stringByAppendingString:[out substringFromIndex:jbReal.length]];
+    if (jbReal.length && ([out isEqualToString:jbReal] || [out hasPrefix:[jbReal stringByAppendingString:@"/"]])) out = [jbroot(@"") stringByAppendingString:[out substringFromIndex:jbReal.length]];
     return out;
 }
 // An item's own real place: its folder resolved, its name kept (an alias is the link itself, not what it points at).
@@ -2212,7 +2212,7 @@ static NSSet<NSString *> *DMFinderHiddenApps(void) {
     os_unfair_lock_unlock(&gFinderNamesLock);
     if (!stale) return have ?: [NSSet set];
     NSMutableSet *set = [NSMutableSet set];
-    for (NSString *f in @[JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/lilliana.apphider.plist"), @"/var/mobile/Library/Preferences/lilliana.apphider.plist"]) {
+    for (NSString *f in @[jbroot(@"/var/mobile/Library/Preferences/lilliana.apphider.plist"), @"/var/mobile/Library/Preferences/lilliana.apphider.plist"]) {
         NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:f];
         if (!d) continue;
         id on = d[@"isEnabled"];
@@ -2340,7 +2340,7 @@ static NSArray<NSDictionary *> *DMFinderSidebar(void) {
     [locs addObject:@{@"t": @"Home", @"p": @"/var/mobile", @"i": @"house"}];
     [locs addObject:@{@"t": @"iPad", @"p": @"/", @"i": @"internaldrive"}];
     for (NSDictionary *d in DMFinderDrives()) [locs addObject:@{@"t": d[@"t"], @"p": d[@"p"], @"i": @"externaldrive", @"drive": @YES}];   // (connected drives, live)
-    if ([[NSFileManager defaultManager] fileExistsAtPath:JBROOT_PATH_NSSTRING(@"")]) [locs addObject:@{@"t": @"Jailbreak", @"p": JBROOT_PATH_NSSTRING(@""), @"i": @"lock.open"}];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:jbroot(@"")]) [locs addObject:@{@"t": @"Jailbreak", @"p": jbroot(@""), @"i": @"lock.open"}];
     [locs addObject:@{@"t": @"Trash", @"p": kFinderTrash, @"i": @"trash"}];
     return @[@{@"h": @"Favorites", @"rows": favs}, @{@"h": @"Locations", @"rows": locs}];
 }
@@ -2674,7 +2674,7 @@ static DMFinderZone DMFinderItemZone(NSString *p) {
     if (c.count > 7 && [p hasPrefix:@"/var/mobile/Library/Mobile Documents/"] && [c[6] isEqualToString:@"Documents"]) return DMFinderZoneFree;
     if (c.count <= 4) return DMFinderZoneCritical;   // (/var/x/y: /var/mobile/Library, /var/jb/usr, /var/containers/Bundle, ...)
     NSString *parent = p.stringByDeletingLastPathComponent;
-    if ([parent isEqualToString:@"/var/mobile/Library"] || ([parent hasPrefix:JBROOT_PATH_NSSTRING(@"")] && c.count <= 5)) return DMFinderZoneCritical;
+    if ([parent isEqualToString:@"/var/mobile/Library"] || ([parent hasPrefix:jbroot(@"")] && c.count <= 5)) return DMFinderZoneCritical;
     if (DMFinderIsContainerDir(p) || DMFinderIsContainerDir(parent)) return DMFinderZoneCritical;   // (a container, or its Documents / Library / tmp)
     if ([p.pathExtension isEqualToString:@"app"] || [p containsString:@".app/"]) return DMFinderZoneCritical;
     return DMFinderZoneSystem;

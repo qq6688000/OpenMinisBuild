@@ -98,7 +98,7 @@ static void DMSyncWindowsForLibraryBody(void) __attribute__((noinline));   // (t
 #import "MSBDGenieShadow.h"
 
 #ifndef MSBD_WELCOME_PENDING
-#define MSBD_WELCOME_PENDING JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/welcome-pending")
+#define MSBD_WELCOME_PENDING jbroot("/var/lib/macstatusbaranddock/welcome-pending")
 #endif
 #ifndef kMSBDKeyboardSMDockLevel
 #define kMSBDKeyboardSMDockLevel 5.5
@@ -476,8 +476,8 @@ static void DMStageManagerWatch(void) {
     BOOL on = ((BOOL (*)(id, SEL))objc_msgSend)(sd, get);
     if (gSMOnNow != (int)on) { gSMOnNow = on; DMLog([NSString stringWithFormat:@"[stagemgr] Stage Manager is %@", on ? @"on" : @"off"]); DMSM17DiagSoon(); }   // (iPadOS 17 diagnostics: the engine's state)
     DMSMPublishOn(on);
-    BOOL off = access(JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-restored"), F_OK) == 0   // (switched off or being removed: given back now, no 10 s wait)
-            || access(JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0;   // (removed: the postrm deletes that marker, so
+    BOOL off = access(jbroot("/var/lib/sshtoggled-engines/msb-off-restored"), F_OK) == 0   // (switched off or being removed: given back now, no 10 s wait)
+            || access(jbroot("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0;   // (removed: the postrm deletes that marker, so
                                                       //  the loader's absence says it, as in the engine holds -- the helper's give-back is never undone)
     if (DMSMEnginePicked() && !off) {   // (Stage Manager IS the engine: kept on; turning it off in Control Center / Settings is undone like the hold below.
                                         //  Switched off or removed: not the engine any more -- the give-back below; it was undone here until 1.3.4)

@@ -100,7 +100,7 @@ static UIImage *DMFinderShaped(CGSize size, CGFloat scale, CGFloat radius, BOOL 
 // file changes (a theme switched on or off); nil = no theme has one: the drawn face.
 static UIImage *DMFinderThemedImage(void) {
     static NSDate *seenDate = nil; static UIImage *cached = nil; static BOOL looked = NO;
-    NSString *prefs = JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.spark.snowboardprefs.plist");
+    NSString *prefs = jbroot(@"/var/mobile/Library/Preferences/com.spark.snowboardprefs.plist");
     if (![[NSFileManager defaultManager] fileExistsAtPath:prefs]) prefs = @"/var/mobile/Library/Preferences/com.spark.snowboardprefs.plist";
     NSDate *date = [[[NSFileManager defaultManager] attributesOfItemAtPath:prefs error:nil] fileModificationDate];
     if (looked && ((!date && !seenDate) || [date isEqualToDate:seenDate])) return cached;

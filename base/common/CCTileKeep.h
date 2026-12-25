@@ -20,8 +20,8 @@
 #include <sys/stat.h>
 
 #define kMSBDCCTileStateFile @"/var/mobile/Library/ControlCenter/ControlsIconState.plist"   // (18.5: Control Center's layout, SpringBoard's)
-#define kMSBDCCTileNoteFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile.plist")   // (ours: where the tiles were -- RAM & CPU's)
-#define kMSBDCCTileSSHNoteFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile-SSH.plist")   // (the SSH control's, 1.7.6)
+#define kMSBDCCTileNoteFile jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile.plist")   // (ours: where the tiles were -- RAM & CPU's)
+#define kMSBDCCTileSSHNoteFile jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CCTile-SSH.plist")   // (the SSH control's, 1.7.6)
 
 // A tile's identifier in the layout (nil when it has none).
 static inline NSString *MSBDCCTileID(id icon) {

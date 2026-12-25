@@ -675,8 +675,8 @@ static BOOL gDMPtrAnimRemoving = NO;   // (the package is being removed: sshtogg
 // never runs on iPadOS 15 nor with the stock status bar -- and the bridge's 30 s refresh turned Pointer Animations off again after any give-back,
 // the removal's too, so the user's value was lost once the package was gone.
 static BOOL DMPtrAnimOffOrRemoved(void) {
-    return gDMPtrAnimRemoving || access(JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-restored"), F_OK) == 0
-        || access(JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0;
+    return gDMPtrAnimRemoving || access(jbroot("/var/lib/sshtoggled-engines/msb-off-restored"), F_OK) == 0
+        || access(jbroot("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0;
 }
 // ---- 1.7.0: Apple's Reduce Motion switch turns Pointer Animations on with it (common/PointerAnim.h DMPtrAnimAfterLook, Mac-tested) ----
 // While the Mac pointer's switch-off of this period holds, every look (the 2 s check, and half a second after UIKit's Reduce Motion notice) compares
@@ -2271,7 +2271,7 @@ static void DMKeyPilotOpenWatch(void) {
 // logged ([kpapi]). kpapi_<layout> (any word: kpapi_nonsense is 2), kpapi_null (a NULL name), kpapi_hometwice (two back to back), kpapi_home (and the environment 1.5 s later, as its
 // client reads it), kpapi_env, kpapi_offmain_<layout> (each of the three called off the main thread: 1, 1, -1), kpapi_syms (found or not).
 static void DMWindowAPITestCall(NSString *what) {
-    void *h = dlopen(JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/MacStatusBarCore.dylib"), RTLD_LAZY | RTLD_NOLOAD);
+    void *h = dlopen(jbroot("/usr/lib/MacStatusBarAndDock/MacStatusBarCore.dylib"), RTLD_LAZY | RTLD_NOLOAD);
     int (*layout)(const char *) = h ? (int (*)(const char *))dlsym(h, "MSBDKeyPilotLayoutV1") : NULL;
     int (*home)(void) = h ? (int (*)(void))dlsym(h, "MSBDKeyPilotHomeV1") : NULL;
     int (*env)(void) = h ? (int (*)(void))dlsym(h, "MSBDKeyPilotHomeEnvironmentV1") : NULL;
@@ -2968,7 +2968,7 @@ static BOOL DMCSKeyPilotInstalled(void) {
 #endif
     if (DMAppForBundle(kMSBDKeyPilotApp)) return YES;
     // (by access(), as every file this tweak looks for in SpringBoard: NSFileManager answered NO for the stand-in there, M1 15.6.1, k03)
-    static const char *const libs[] = { JBROOT_PATH_CSTRING("/Library/MobileSubstrate/DynamicLibraries/KeyPilotHook.dylib"), JBROOT_PATH_CSTRING("/usr/lib/TweakInject/KeyPilotHook.dylib") };
+    static const char *const libs[] = { jbroot("/Library/MobileSubstrate/DynamicLibraries/KeyPilotHook.dylib"), jbroot("/usr/lib/TweakInject/KeyPilotHook.dylib") };
     for (size_t i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) if (access(libs[i], F_OK) == 0) return YES;
     return NO;
 }

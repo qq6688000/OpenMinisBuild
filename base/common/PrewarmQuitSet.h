@@ -28,7 +28,7 @@
 #ifndef MSBD_PREWARM_QUIT_SET_H
 #define MSBD_PREWARM_QUIT_SET_H
 
-#define kMSBDPrewarmQuitSetFile JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmQuitSet.plist")
+#define kMSBDPrewarmQuitSetFile jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmQuitSet.plist")
 
 #ifdef __OBJC__
 #import <Foundation/Foundation.h>

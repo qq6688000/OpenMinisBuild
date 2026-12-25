@@ -20,8 +20,8 @@
 
 #define kMTSSettingsDomain CFSTR("com.besiktasliseba.macsettings")
 #define kMTSBarDomain CFSTR("com.besiktasliseba.macstatusbar")
-#define kMTSPLDir JBROOT_PATH_NSSTRING(@"/Library/PreferenceLoader/Preferences")
-#define kMTSBundleDir JBROOT_PATH_NSSTRING(@"/Library/PreferenceBundles")
+#define kMTSPLDir jbroot(@"/Library/PreferenceLoader/Preferences")
+#define kMTSBundleDir jbroot(@"/Library/PreferenceBundles")
 #define kMTSIndexName @"com.besiktasliseba.msbd.TweakSettings"
 #define kMTSRemoveAllNote "com.besiktasliseba.msbd.spotlight.removeall"   // (posted by the root helper when MacStatusBar&Dock is removed)
 static const NSTimeInterval kMTSRedonateAfter = 7 * 86400.0;  // (donated rows live 30 days; donated again a week after the last time)
@@ -101,8 +101,8 @@ static NSArray<NSDictionary *> *MTSOwnRows(void) {
 static MTIConfig *MTSBaseConfig(void) {
     MTIConfig *c = [MTIConfig new];
     c.plDirs = @[kMTSPLDir];
-    c.bundleDirs = @[kMTSBundleDir, JBROOT_PATH_NSSTRING(@"/System/Library/PreferenceBundles")];
-    c.supportDir = JBROOT_PATH_NSSTRING(@"/Library/Application Support");
+    c.bundleDirs = @[kMTSBundleDir, jbroot(@"/System/Library/PreferenceBundles")];
+    c.supportDir = jbroot(@"/Library/Application Support");
     c.languages = [NSLocale preferredLanguages];
     c.cfVersion = kCFCoreFoundationVersionNumber;
     c.maxPerPane = 400; c.maxTotal = 6000;
@@ -118,7 +118,7 @@ static MTIConfig *MTSBaseConfig(void) {
               @{@"id": @"DOCK_MAGNIFICATION", @"title": @"Dock", @"bundle": [kMTSBundleDir stringByAppendingPathComponent:@"DockMagnificationPrefs.bundle"]}];
     c.skipBundles = @[@"MacStatusBarPrefs", @"DockMagnificationPrefs"];   // (on iPadOS 17 our page is also a PreferenceLoader entry, hidden while our row is there)
     NSMutableArray *x = [NSMutableArray array];
-    if (access(JBROOT_PATH_CSTRING("/usr/sbin/sshd"), F_OK) == 0) [x addObject:@{@"id": @"SSH_TOGGLE", @"title": @"SSH"}];
+    if (access(jbroot("/usr/sbin/sshd"), F_OK) == 0) [x addObject:@{@"id": @"SSH_TOGGLE", @"title": @"SSH"}];
     if (MTSHomeBarPill() != 1) [x addObject:@{@"id": @"HOMEBAR_TOGGLE", @"title": @"Home Bar"}];
     c.extras = x;
     c.ownRows = MTSOwnRows();

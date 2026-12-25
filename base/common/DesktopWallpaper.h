@@ -19,7 +19,7 @@
 #define kMSBDWallpaperNotify    "com.besiktasliseba.macstatusbar.wallpaper"
 #define kMSBDWallpaperMacSub    @"MacStatusBar&Dock/Wallpapers"                                // (in On My iPad: the Mac Wallpapers folder, the user's)
 #define kMSBDWallpaperSystemDir @"/Library/Wallpaper"                                          // (iPadOS's own, read only)
-#define kMSBDWallpaperPhotoDir  JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences")                     // (the copy of the picture from Photos, beside our other files there)
+#define kMSBDWallpaperPhotoDir  jbroot(@"/var/mobile/Library/Preferences")                     // (the copy of the picture from Photos, beside our other files there)
 #define kMSBDWallpaperPhotoPrefix @"MacStatusBarAndDock-DesktopPicture-"                       // (+ the time it was picked + .jpg: a new name per pick)
 
 // On My iPad: the Files app's own storage, the app group group.com.apple.FileProvider.LocalStorage (its container's metadata names it; the same

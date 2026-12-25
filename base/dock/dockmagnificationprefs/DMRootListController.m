@@ -18,7 +18,7 @@
 // The "Other Apps" row uses AltList's app picker (ATLApplicationListMultiSelectionController). That class only exists once
 // AltList's library is loaded, and this bundle is not linked against it, so load it as soon as the bundle is loaded.
 __attribute__((constructor)) static void DMLoadAltList(void) {
-	dlopen(JBROOT_PATH_CSTRING("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);
+	dlopen(jbroot("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);
 }
 
 @interface PSListController (MSBDURL)

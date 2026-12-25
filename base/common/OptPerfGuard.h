@@ -9,7 +9,7 @@
 #import <Foundation/Foundation.h>
 
 #ifndef MSBD_OPTPERF_STATE_PATH
-#define MSBD_OPTPERF_STATE_PATH JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.optperf.plist")
+#define MSBD_OPTPERF_STATE_PATH jbroot("/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.optperf.plist")
 #endif
 
 // Records a user toggle on Optimize Performance.

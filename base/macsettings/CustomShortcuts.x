@@ -174,7 +174,7 @@ static void MSCSSetRecording(BOOL on) {
         }
         if ([kind isEqualToString:@"app"]) {
             [s addObject:[PSSpecifier groupSpecifierWithName:nil]];
-            dlopen(JBROOT_PATH_CSTRING("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);   // (its picker's class; Settings has not loaded it here)
+            dlopen(jbroot("/Library/Frameworks/AltList.framework/AltList"), RTLD_NOW);   // (its picker's class; Settings has not loaded it here)
             Class picker = NSClassFromString(@"ATLApplicationListSelectionController");
             // (AltList's picker reads and writes through this row's getter and setter: the bundle ID. Its value shown is the app's name: the cell, below)
             PSSpecifier *a = [PSSpecifier preferenceSpecifierNamed:@"App" target:self set:@selector(msSetApp:specifier:) get:@selector(msApp:) detail:picker cell:kCSCellLinkList edit:nil];

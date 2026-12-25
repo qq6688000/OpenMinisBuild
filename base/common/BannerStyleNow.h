@@ -19,7 +19,7 @@
 #define kMSBDBannerDomain CFSTR("com.besiktasliseba.macstatusbar")
 #define kMSBDDestraLib    @"MacOSNotifications"                 // (its library in TweakInject, the table's name: ExclusiveChoice.h)
 #ifndef kMSBDDestraPrefsFile   // (overridable for the Mac test, tools/test-bannerstyle.sh)
-#define kMSBDDestraPrefsFile JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.jaxroth.macosnotifications.plist")   // (its own settings: "enabled")
+#define kMSBDDestraPrefsFile jbroot(@"/var/mobile/Library/Preferences/com.jaxroth.macosnotifications.plist")   // (its own settings: "enabled")
 #endif
 
 // One value of ours for `user` (kCFPreferencesCurrentUser; the root helper: CFSTR("mobile")), read afresh; the caller releases it.

@@ -98,7 +98,7 @@ static inline BOOL MSBDGuidedAccessActive(void) __attribute__((noinline));   // 
 #import "MSBDStageManager.h"
 
 #ifndef MSBD_WELCOME_PENDING
-#define MSBD_WELCOME_PENDING JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock/welcome-pending")
+#define MSBD_WELCOME_PENDING jbroot("/var/lib/macstatusbaranddock/welcome-pending")
 #endif
 #ifndef kMSBDKeyboardSMDockLevel
 #define kMSBDKeyboardSMDockLevel 5.5

@@ -34,7 +34,7 @@ extern bool _dyld_shared_cache_contains_path(const char *path) __attribute__((we
 #define MSBD_CRASH_OPEN_REPORT_NOTE  "com.besiktasliseba.macstatusbar.openCrashReport"
 
 #ifndef MSBD_CRASH_REP_STATE_PATH
-#define MSBD_CRASH_REP_STATE_PATH    JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashReporterState.plist")
+#define MSBD_CRASH_REP_STATE_PATH    jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashReporterState.plist")
 #endif
 
 // Default ON (1) when unset (-1); Include Background Daemons defaults OFF (0).

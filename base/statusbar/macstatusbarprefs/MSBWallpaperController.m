@@ -183,7 +183,7 @@ static NSArray<NSDictionary *> *WPMac(void) {
 }
 
 // A thumbnail: from our cache folder when the file is unchanged, else made by ImageIO (the primary picture, 360 px) and kept there.
-#define kWPThumbDir JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar.wallpapers")
+#define kWPThumbDir jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar.wallpapers")
 static UIImage *WPThumb(NSString *src) {
 	if (![src isKindOfClass:[NSString class]] || !src.length) return nil;   // (w01 on the 17.5: the Add from Files tile reached here without a path and Settings stopped)
 	NSDictionary *a = [[NSFileManager defaultManager] attributesOfItemAtPath:src error:nil];

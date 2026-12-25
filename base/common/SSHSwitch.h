@@ -20,11 +20,11 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#define kMSBDSSHStateFile    JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/ssh-state")   // (the helper's, root-owned since the 1.0 hardening)
-#define kMSBDSSHStateFileOld JBROOT_PATH_CSTRING("/var/mobile/.sshtoggle-state")            // (the old one, still written: first character only)
+#define kMSBDSSHStateFile    jbroot("/var/lib/sshtoggled-engines/ssh-state")   // (the helper's, root-owned since the 1.0 hardening)
+#define kMSBDSSHStateFileOld jbroot("/var/mobile/.sshtoggle-state")            // (the old one, still written: first character only)
 #define kMSBDSSHAskNote      "com.besiktasliseba.sshtoggle.changed"           // a switch asks: "look at sshWanted"
 #define kMSBDSSHStateNote    "com.besiktasliseba.sshtoggle.state"             // the helper answered: the state file is new
-#define kMSBDSSHDaemon       JBROOT_PATH_CSTRING("/usr/sbin/sshd")                          // OpenSSH installed (Settings' row and the control need it)
+#define kMSBDSSHDaemon       jbroot("/usr/sbin/sshd")                          // OpenSSH installed (Settings' row and the control need it)
 #define kMSBDSSHWishDomain   CFSTR("com.besiktasliseba.macsettings")
 #define kMSBDSSHWishKey      CFSTR("sshWanted")
 

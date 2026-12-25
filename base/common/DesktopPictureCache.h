@@ -21,7 +21,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define DMWP_CACHE_DIR    JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
+#define DMWP_CACHE_DIR    jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
 #define DMWP_CACHE_NAME   @"DesktopPicture-%@.bitmap"   // (P: portrait, L: landscape)
 #define DMWP_CACHE_KEYV   @"DMWP1"                       // (the decoder's version: change it when DMWPDecode's output changes)
 #define DMWP_CACHE_HEAD   4096u                          // (the header's room: the pixels start on a page boundary, for the mapping)

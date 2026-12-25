@@ -53,31 +53,31 @@
 #include "RecentSwitchNote.h"
 
 #ifndef MSBD_GUARD_FILE   // (overridable for the Mac test)
-#define MSBD_GUARD_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashGuard.txt")     // written by SpringBoard (mobile)
+#define MSBD_GUARD_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashGuard.txt")     // written by SpringBoard (mobile)
 #endif
 #ifndef MSBD_GUARD_RECENT   // (overridable for the Mac test)
-#define MSBD_GUARD_RECENT JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-RecentlyOn.txt")   // "<time> <domain> <key> <title>" lines, by Settings
+#define MSBD_GUARD_RECENT jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-RecentlyOn.txt")   // "<time> <domain> <key> <title>" lines, by Settings
 #endif
 #define MSBD_GUARD_ACTION_KEY "crashGuardAction"   // 1 switches turned off, 2 turned off after two crashes, 3 after more crashes, 4 step 1b (CrashStep.h)
 #ifndef MSBD_GUARD_REPORTS   // (overridable for the Mac test, tools/test-crashguard.c)
 #define MSBD_GUARD_REPORTS "/var/mobile/Library/Logs/CrashReporter"
 #endif
 #ifndef MSBD_GUARD_VERDICTS   // (overridable for the Mac test, tools/test-crashguard.c)
-#define MSBD_GUARD_VERDICTS JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashVerdicts2.txt")   // "<report> <verdict> <blamed>\t<cause>\t<where>\t<others>" lines
+#define MSBD_GUARD_VERDICTS jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashVerdicts2.txt")   // "<report> <verdict> <blamed>\t<cause>\t<where>\t<others>" lines
 // (1.8.7.7: a new name -- the old file's Apple-only verdicts were judged without looking for other tweaks, so they are not reused; a build before
 // reads its own file, MacStatusBarAndDock-CrashVerdicts.txt, which this one leaves alone)
 #endif
 #ifndef MSBD_GUARD_RECORD   // (overridable for the Mac test, tools/test-crashguard.c)
-#define MSBD_GUARD_RECORD JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashRecord.txt")   // what the guard did and why (see below)
+#define MSBD_GUARD_RECORD jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashRecord.txt")   // what the guard did and why (see below)
 #endif
 #ifndef MSBD_BUILD_VERSION   // (the package version, from the Makefile)
 #define MSBD_BUILD_VERSION "unknown"
 #endif
 #ifndef MSBD_GUARD_NOTICE_LIB   // (the one-time notice after the guard acted: loader/CrashNotice.m)
-#define MSBD_GUARD_NOTICE_LIB JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/MacCrashNotice.dylib")
+#define MSBD_GUARD_NOTICE_LIB jbroot("/usr/lib/MacStatusBarAndDock/MacCrashNotice.dylib")
 #endif
 #ifndef MSBD_GUARD_BLAME_LIB   // (overridable for the Mac test, tools/test-crashguard.c)
-#define MSBD_GUARD_BLAME_LIB JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock/MacCrashBlame.dylib")
+#define MSBD_GUARD_BLAME_LIB jbroot("/usr/lib/MacStatusBarAndDock/MacCrashBlame.dylib")
 #endif
 enum { kMSBDVerdictUnknown = 0, kMSBDVerdictOurs = 1, kMSBDVerdictApple = 2, kMSBDVerdictOther = 3, kMSBDVerdictUnpinned = 4 };   // (= kMSBDBlame..., CrashBlame.h)
 #define MSBD_GUARD_WEAK_CRASHES 1   // (1.8.7.7: strong and weak crashes -- the Mac tests run on the code before it too)

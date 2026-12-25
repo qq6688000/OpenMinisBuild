@@ -37,7 +37,7 @@
 #define kMSBDTailspinChanged   "com.besiktasliseba.tailspin.changed"      // (Settings: the switch changed -- the helper applies it now)
 #define kMSBDTailspinUpdated   "com.besiktasliseba.tailspin.updated"      // (the helper: a new state file is there)
 #ifndef kMSBDTailspinStateFile   // (overridable for the Mac test)
-#define kMSBDTailspinStateFile JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/tailspin.plist")
+#define kMSBDTailspinStateFile jbroot("/var/lib/sshtoggled-engines/tailspin.plist")
 #endif
 #define kMSBDPDSEPath          "/usr/libexec/perfdiagsselfenabled"
 #define kMSBDPDSEDomain        "com.apple.da"

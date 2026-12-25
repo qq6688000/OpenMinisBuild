@@ -26,13 +26,13 @@
 #include <sys/stat.h>
 
 #ifndef MSBD_DPKG_DIR   // (overridable for the Mac test, tools/test-crashexplain.m)
-#define MSBD_DPKG_DIR JBROOT_PATH_CSTRING("/var/lib/dpkg")
+#define MSBD_DPKG_DIR jbroot("/var/lib/dpkg")
 #endif
 #ifndef MSBD_PREF_BUNDLES   // (overridable for the Mac test)
-#define MSBD_PREF_BUNDLES JBROOT_PATH_CSTRING("/Library/PreferenceBundles")
+#define MSBD_PREF_BUNDLES jbroot("/Library/PreferenceBundles")
 #endif
 #ifndef MSBD_TWEAKNAME_CACHE   // (overridable for the Mac test) "<blamed>\t<name>": the last looked-up name of another tweak
-#define MSBD_TWEAKNAME_CACHE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashTweakName.txt")
+#define MSBD_TWEAKNAME_CACHE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashTweakName.txt")
 #endif
 #define MSBD_REPORT_URL @"https://github.com/BesiktasliSeba/MacStatusBarAndDock/issues/new"
 #define MSBD_EXPLAIN_CAUSES 1   // (1.8.7.7: what crashed, in words -- the Mac test runs on the code before it too, tools/test-crashexplain.sh)
@@ -332,10 +332,10 @@ static inline NSString *MSBDPackageOwning(NSString *path) {
     if (!path.length) return nil;
     NSString *norm = path;
     NSRange pr = [path rangeOfString:@"/procursus/"];
-    if (pr.location != NSNotFound) norm = [JBROOT_PATH_NSSTRING(@"") stringByAppendingString:[path substringFromIndex:NSMaxRange(pr)]];
+    if (pr.location != NSNotFound) norm = [jbroot(@"") stringByAppendingString:[path substringFromIndex:NSMaxRange(pr)]];
     else if ([path hasPrefix:@"/private/var/jb/"]) norm = [path substringFromIndex:8];
     else if ([path hasPrefix:@"/var/jb/"]) {
-        NSString *jbPath = [JBROOT_PATH_NSSTRING(@"") stringByAppendingString:[path substringFromIndex:7]];
+        NSString *jbPath = [jbroot(@"") stringByAppendingString:[path substringFromIndex:7]];
         if ([jbPath isEqualToString:path]) norm = jbPath;
     }
     NSString *file = path.lastPathComponent, *byName = nil;
@@ -571,7 +571,7 @@ static inline NSString *MSBDMacLockReportLine(void) {
     BOOL on = v && CFGetTypeID(v) == CFBooleanGetTypeID() && CFBooleanGetValue(v);
     if (v) CFRelease(v);
     if (!on) return nil;
-    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-LockParts.plist")];
+    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-LockParts.plist")];
     NSDictionary *h = [st isKindOfClass:[NSDictionary class]] && [st[@"handled"] isKindOfClass:[NSDictionary class]] ? st[@"handled"] : nil;
     NSMutableArray *parts = [NSMutableArray array];
     for (NSString *k in @[@"clock", @"background", @"cards", @"user", @"pair"]) if ([h[k] respondsToSelector:@selector(boolValue)] && [h[k] boolValue]) [parts addObject:k];
@@ -588,7 +588,7 @@ static inline NSString *MSBDReportTesterInfo(NSUInteger maxChars) {
 static inline NSURL *MSBDReportProblemURL(NSString *engine) {
     NSDictionary *names = @{@"aerial": @"Aerial", @"milkyway": @"MilkyWay4", @"zetsu": @"Zetsu"};
     NSString *name = names[engine] ?: engine ?: @"none";
-    NSString *enginePkg = names[engine] ? MSBDPackageOwning([JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]]) : nil;
+    NSString *enginePkg = names[engine] ? MSBDPackageOwning([jbroot(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]]) : nil;
     NSString *engineVersion = enginePkg ? MSBDPackageVersion(enginePkg) : nil;
     // (1.8.8.2, GitHub #17: the Mac pointer's state as MacPointer in pointeruid and SpringBoard said it, in a few words: drawing, standing aside for
     //  another pointer with the file name of the library that changes the pointer, not running, parts of this iPadOS's pointer not found;

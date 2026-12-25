@@ -30,7 +30,7 @@
 #include <pthread.h>
 
 #ifndef MSBD_CAUSE_FILE   // (= CrashBlame.h; overridable for the Mac test, tools/test-crashcause.sh)
-#define MSBD_CAUSE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
+#define MSBD_CAUSE_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
 #endif
 #define MSBD_CAUSE_MAX_LINES 4   // (per process)
 

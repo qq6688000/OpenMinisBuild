@@ -444,9 +444,9 @@ static inline NSDictionary<NSString *, NSString *> *MSBDBlameUUIDPaths(void) {
     }
 #endif
     NSMutableDictionary *out = [NSMutableDictionary dictionary];
-    for (NSString *dir in @[JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject"), JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries"), JBROOT_PATH_NSSTRING(@"/usr/lib/MacStatusBarAndDock")]) {
+    for (NSString *dir in @[jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/MobileSubstrate/DynamicLibraries"), jbroot(@"/usr/lib/MacStatusBarAndDock")]) {
         NSString *real = [dir stringByResolvingSymlinksInPath];
-        if ([dir hasSuffix:@"DynamicLibraries"] && [real isEqualToString:[JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject") stringByResolvingSymlinksInPath]]) continue;   // (the same folder on rootless)
+        if ([dir hasSuffix:@"DynamicLibraries"] && [real isEqualToString:[jbroot(@"/usr/lib/TweakInject") stringByResolvingSymlinksInPath]]) continue;   // (the same folder on rootless)
         for (NSString *f in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
             if ([f hasSuffix:@".dylib"]) MSBDBlameAddUUIDsOfFile([dir stringByAppendingPathComponent:f], out);
     }
@@ -625,7 +625,7 @@ static inline NSArray<NSString *> *MSBDBlameOurFrames(NSDictionary *body, NSUInt
 // window engines, the infrastructure. A filter it cannot judge (one only a class could match) does not count: the crash then stays as careful as before.
 // The helper only (MacCrashBlame, after an early start): about a hundred small plist reads.
 #ifndef MSBD_CHOICY_PREFS   // (overridable for the Mac test)
-#define MSBD_CHOICY_PREFS JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define MSBD_CHOICY_PREFS jbroot("/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
 #endif
 static NSArray<NSString *> *gMSBDBlameTweakDirsOverride;   // (the Mac test: the tweak folders)
 // Does a tweak's filter load it into SpringBoard? As ElleKit's loader decides it (libinjector.dylib, the TweakLoader of the rootless jailbreaks we
@@ -668,7 +668,7 @@ static inline NSArray<NSString *> *MSBDBlameOthersInstalled(void) {
 #ifdef MSBD_BLAME_TWEAK_DIR   // (the Mac tests' helper only, 1.8.7.7)
     if (!gMSBDBlameTweakDirsOverride) gMSBDBlameTweakDirsOverride = @[@MSBD_BLAME_TWEAK_DIR];
 #endif
-    NSArray *dirs = gMSBDBlameTweakDirsOverride ?: @[JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject"), JBROOT_PATH_NSSTRING(@"/Library/MobileSubstrate/DynamicLibraries")];
+    NSArray *dirs = gMSBDBlameTweakDirsOverride ?: @[jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/MobileSubstrate/DynamicLibraries")];
     NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:@MSBD_CHOICY_PREFS];
     NSMutableSet<NSString *> *seenDirs = [NSMutableSet set];
     NSMutableOrderedSet<NSString *> *o = [NSMutableOrderedSet orderedSet];
@@ -699,7 +699,7 @@ static inline NSArray<NSString *> *MSBDBlameOthersInstalled(void) {
 // A reason of the "-[Class selector]: unrecognized selector" kind also names the library of that class when it is loaded here (the class of a
 // listener that did not answer: crash 4 of #14). Library names only, never paths.
 #ifndef MSBD_CAUSE_FILE   // (= CrashCause.h; overridable for the Mac test)
-#define MSBD_CAUSE_FILE JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
+#define MSBD_CAUSE_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
 #endif
 #define MSBD_CAUSE_KEEP_LINES 16
 #define MSBD_CAUSE_TRIM_BYTES 8192

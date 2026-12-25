@@ -5,7 +5,7 @@
 #import <UIKit/UIKit.h>
 #import <ImageIO/ImageIO.h>
 #import <sys/stat.h>
-#define MSBD_ABOUT_PICTURE_PATH JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-AboutPicture.png")
+#define MSBD_ABOUT_PICTURE_PATH jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-AboutPicture.png")
 #define MSBD_ABOUT_PICTURE_PIXELS 512
 static inline UIImage *MSBDAboutPictureRead(void){
     struct stat s;

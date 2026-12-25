@@ -60,17 +60,17 @@ extern IOReturn IOPMCopyAssertionsByProcess(CFDictionaryRef *assertionsByPID);
 extern CFRunLoopSourceRef IOPSNotificationCreateRunLoopSource(void (*callback)(void *context), void *context);
 
 #ifndef kStateDir   // (the Mac tests run the job on a simulated iPad, tools/chargejob-sim.h, with these in a folder of their own)
-#define kStateDir JBROOT_PATH_CSTRING("/var/lib/macstatusbaranddock")
+#define kStateDir jbroot("/var/lib/macstatusbaranddock")
 #endif
 #define kStateFile kStateDir "/chargelimit.plist"
 #ifndef kLogFile
-#define kLogFile JBROOT_PATH_CSTRING("/var/log/msbdcharge.log")
+#define kLogFile jbroot("/var/log/msbdcharge.log")
 #endif
 #ifndef kSafeModeFile
 #define kSafeModeFile "/var/mobile/.eksafemode"
 #endif
 #ifndef kOffMarkerFile
-#define kOffMarkerFile JBROOT_PATH_CSTRING("/var/lib/sshtoggled-engines/msb-off-restored")
+#define kOffMarkerFile jbroot("/var/lib/sshtoggled-engines/msb-off-restored")
 #endif
 
 // ---- log (a few lines per change; kept under 256 KB, one old copy)
@@ -639,7 +639,7 @@ static BOOL RestartPowerd(NSString **result) {
     IOReturn (*schedule)(CFDateRef, CFStringRef, CFStringRef) = (IOReturn (*)(CFDateRef, CFStringRef, CFStringRef))dlsym(RTLD_DEFAULT, "IOPMSchedulePowerEvent");
     CFArrayRef w0 = copyWakes ? copyWakes() : NULL;
     NSArray *before = w0 ? CFBridgingRelease(w0) : @[];
-    const char *lc = access(JBROOT_PATH_CSTRING("/usr/bin/launchctl"), X_OK) == 0 ? JBROOT_PATH_CSTRING("/usr/bin/launchctl") : "/bin/launchctl";
+    const char *lc = access(jbroot("/usr/bin/launchctl"), X_OK) == 0 ? jbroot("/usr/bin/launchctl") : "/bin/launchctl";
     char *argv[] = { (char *)"launchctl", (char *)"kickstart", (char *)"-k", (char *)"system/com.apple.powerd", NULL };
     BOOL ok = RunWaited(lc, argv);
     sleep(3);   // (powerd up again)
@@ -852,7 +852,7 @@ static BOOL PrefsGoneAfterRead(void) {
 // it takes some milliseconds); one that hangs is killed. NO: no answer.
 static BOOL SettingsFromFreshProcess(ChargeSettings *out) {
     char path[PATH_MAX]; uint32_t size = sizeof path;
-    if (_NSGetExecutablePath(path, &size) != 0) snprintf(path, sizeof path, "%s", JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge"));
+    if (_NSGetExecutablePath(path, &size) != 0) snprintf(path, sizeof path, "%s", jbroot("/usr/libexec/msbdcharge"));
     int p[2];
     if (pipe(p) != 0) return NO;
     fcntl(p[0], F_SETFD, FD_CLOEXEC); fcntl(p[1], F_SETFD, FD_CLOEXEC);
@@ -865,8 +865,8 @@ static BOOL SettingsFromFreshProcess(ChargeSettings *out) {
     char *argv[] = { (char *)"msbdcharge", (char *)"--settings", NULL };
     pid_t pid = 0;
     int r = posix_spawn(&pid, path, &fa, &at, argv, environ);
-    if (r != 0 && strcmp(path, JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge")) != 0)
-        r = posix_spawn(&pid, JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge"), &fa, &at, argv, environ);
+    if (r != 0 && strcmp(path, jbroot("/usr/libexec/msbdcharge")) != 0)
+        r = posix_spawn(&pid, jbroot("/usr/libexec/msbdcharge"), &fa, &at, argv, environ);
     posix_spawn_file_actions_destroy(&fa); posix_spawnattr_destroy(&at);
     close(p[1]);
     if (r != 0) { close(p[0]); return NO; }
@@ -1734,7 +1734,7 @@ static void FreshCopyIfIdle(NSString *why) {
     NSDictionary *b = BatteryProps();
     if (!b || Int(b, @"AppleRawExternalConnected") != 0) return;
     char path[PATH_MAX]; uint32_t size = sizeof path;
-    if (_NSGetExecutablePath(path, &size) != 0) snprintf(path, sizeof path, "%s", JBROOT_PATH_CSTRING("/usr/libexec/msbdcharge"));
+    if (_NSGetExecutablePath(path, &size) != 0) snprintf(path, sizeof path, "%s", jbroot("/usr/libexec/msbdcharge"));
     Log(@"%@: the settings copy is old (cfprefsd started over) and nothing is held, the cable out: the job starts over as a fresh process", why);
     char *argv[] = { (char *)"msbdcharge", (char *)"--fresh-copy", NULL };
     MSBD_CHARGE_FRESH_START(path, argv);

@@ -35,7 +35,7 @@
 #define MSP_READY   "com.besiktasliseba.macstatusbar.spotlight.ready"    // SpringBoard: the list is written; state = its generation
 #define MSP_PICK    "com.besiktasliseba.macstatusbar.spotlight.pick"     // us: state = generation << 32 | the row's place in the list
 #define MSP_REPORT  "com.besiktasliseba.macstatusbar.spotlight.report"   // us, debug builds: state = kind << 32 | value, for SpringBoard's log
-#define MSP_LIST    JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/Spotlight.plist")
+#define MSP_LIST    jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/Spotlight.plist")
 #define MSP_OURS    @"msbd-spot:"              // (our rows' identifiers: msbd-spot:<generation>:<row>)
 
 static BOOL gMSPChecked = NO, gMSPCheckOK = NO, gMSPHooked = NO;

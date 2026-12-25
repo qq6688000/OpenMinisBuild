@@ -33,10 +33,10 @@ static const MSBDExclusiveEntry kMSBDExclusive[] = {
     { "bannerStyle", "destra", "Destra", NULL, { "MacOSNotifications" } },   // (Jax Roth's com.jaxroth.macosnotifications, or a package repacking it)
 };
 #define kMSBDExclusiveCount (sizeof(kMSBDExclusive) / sizeof(kMSBDExclusive[0]))
-#define kMSBDExChoicyPrefs  JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
-#define kMSBDExChoicyRecord JBROOT_PATH_NSSTRING(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
-#define kMSBDExRenameRecord JBROOT_PATH_NSSTRING(@"/var/lib/sshtoggled-engines/renamed")   // (the root helper's: the libraries it renamed for iCleaner Pro)
-#define kMSBDExTweakDir     JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject")
+#define kMSBDExChoicyPrefs  jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define kMSBDExChoicyRecord jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
+#define kMSBDExRenameRecord jbroot(@"/var/lib/sshtoggled-engines/renamed")   // (the root helper's: the libraries it renamed for iCleaner Pro)
+#define kMSBDExTweakDir     jbroot(@"/usr/lib/TweakInject")
 
 // The libraries of one option (value) of a choice, or of all its options (value nil); empty for none.
 static inline NSArray<NSString *> *MSBDExLibs(NSString *choice, NSString *value) {

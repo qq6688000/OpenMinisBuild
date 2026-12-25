@@ -37,7 +37,7 @@
 #define kMSBDWebAppIDPrefix     "local.webapp."
 #define kMSBDWebAppIDHexDigits  16
 #define kMSBDWebAppHelperSuffix ".Helper"
-#define kMSBDWebAppsFolder      JBROOT_PATH_CSTRING("/Applications")
+#define kMSBDWebAppsFolder      jbroot("/Applications")
 
 static inline BOOL MSBDWebAppIsID(id s) {
     if (![s isKindOfClass:[NSString class]]) return NO;

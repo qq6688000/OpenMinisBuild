@@ -29,7 +29,7 @@
 #include <sys/stat.h>
 #include "PrewarmQuitSet.h"   // (kMSBDPrewarmQuitSetFile; plain C here)
 
-#define kMSBDPrewarmArmedFile JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockArmed.txt")
+#define kMSBDPrewarmArmedFile jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockArmed.txt")
 // Posted by the part after each record it writes (the file is the verdict; this only says a new one is there): a SpringBoard that made Spotlight's
 // Tweak Settings rows before it -- a dasd started after SpringBoard's start -- reads it again and brings the rows up to date when Prewarm Apps'
 // row comes or goes (statusbar/SpotlightFiles.x; the 1.7.7 code review: the rows followed the record only when they were made again).

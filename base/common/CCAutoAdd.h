@@ -53,7 +53,7 @@
 #define kMSBDCCAutoAddNoRoom @"ccAutoAddRAMCPUNoRoom"
 #define kMSBDCCAutoAddCalcDone @"ccAutoAddCalculator"        // (1.9.0, 274: the Calculator control's once-only marker)
 #define kMSBDCCAutoAddCalcNoRoom @"ccAutoAddCalculatorNoRoom"
-#define kMSBDCCAutoAddMemoryMagicBundle JBROOT_PATH_CSTRING("/Library/ControlCenter/Bundles/MemoryMagicCCBundle.bundle")   // (CCSupport's folder: Memory Magic's module loads)
+#define kMSBDCCAutoAddMemoryMagicBundle jbroot("/Library/ControlCenter/Bundles/MemoryMagicCCBundle.bundle")   // (CCSupport's folder: Memory Magic's module loads)
 #define kMSBDCCAutoAdd18LayoutFile @"/var/mobile/Library/ControlCenter/ControlsIconState.plist"   // (18.5: Control Center's layout = CCTileKeep.h's kMSBDCCTileStateFile)
 // MacCCGrabber (macsettings/CCGrabber.x) answers whether RAM & CPU is in Control Center's module repository in SpringBoard now (found with dlsym:
 // another of our parts; a SpringBoard without that part asks again and gets no)

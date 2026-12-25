@@ -52,7 +52,7 @@ static inline BOOL MSBDDesktopRowsFailed(void) {
 // "Installed" = its library is in TweakInject, as .dylib or as iCleaner's .disabled (Choicy's deny list does not make an engine uninstalled).
 // 0 = not installed, 1 = installed but not a tested build, 2 = installed and tested (Stage Manager: 2 where it can run, else 0; any other name 2).
 static inline NSString *MSBDEngineLibraryPath(NSString *lib) {   // (its .dylib, or iCleaner's .disabled)
-    NSString *dir = JBROOT_PATH_NSSTRING(@"/usr/lib/TweakInject");
+    NSString *dir = jbroot(@"/usr/lib/TweakInject");
     NSString *path = [[dir stringByAppendingPathComponent:lib] stringByAppendingPathExtension:@"dylib"];
     if (![[NSFileManager defaultManager] fileExistsAtPath:path]) path = [[dir stringByAppendingPathComponent:lib] stringByAppendingPathExtension:@"disabled"];
     return path;
