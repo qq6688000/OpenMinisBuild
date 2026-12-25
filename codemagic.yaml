@@ -19,8 +19,9 @@ workflows:
             git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           fi
           export THEOS="$HOME/theos"
-          echo "THEOS=$THEOS" >> "$CM_ENV"
-          echo "$THEOS/bin" >> "$CM_ENV_PATH"
+          if [ -n "${CM_ENV:-}" ]; then
+            echo "THEOS=$THEOS" >> "$CM_ENV"
+          fi
       - name: Build arm64 and arm64e package
         script: |
           set -euo pipefail
