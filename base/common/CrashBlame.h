@@ -705,13 +705,13 @@ static inline NSArray<NSString *> *MSBDBlameOthersInstalled(void) {
 #define MSBD_CAUSE_TRIM_BYTES 8192
 // The death record kept short: once it passes 8 KB, its last 16 lines (the guard when it judges, Settings when it shows a crash).
 static inline void MSBDCauseTrim(void) {
-    NSDictionary *a = [[NSFileManager defaultManager] attributesOfItemAtPath:MSBD_CAUSE_FILE error:nil];
+    NSDictionary *a = [[NSFileManager defaultManager] attributesOfItemAtPath:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt") error:nil];
     if (!a || [a fileSize] <= MSBD_CAUSE_TRIM_BYTES) return;
-    NSString *text = [[NSString alloc] initWithData:[NSData dataWithContentsOfFile:MSBD_CAUSE_FILE] encoding:NSUTF8StringEncoding] ?: @"";
+    NSString *text = [[NSString alloc] initWithData:[NSData dataWithContentsOfFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")] encoding:NSUTF8StringEncoding] ?: @"";
     NSMutableArray *lines = [[text componentsSeparatedByString:@"\n"] mutableCopy];
     [lines removeObject:@""];
     if (lines.count > MSBD_CAUSE_KEEP_LINES) [lines removeObjectsInRange:NSMakeRange(0, lines.count - MSBD_CAUSE_KEEP_LINES)];
-    [[[lines componentsJoinedByString:@"\n"] stringByAppendingString:lines.count ? @"\n" : @""] writeToFile:MSBD_CAUSE_FILE atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [[[lines componentsJoinedByString:@"\n"] stringByAppendingString:lines.count ? @"\n" : @""] writeToFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt") atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 // A report's time stamp ("2026-11-16 16:30:49.5186 +0800"): seconds since 1970, or 0.
 static inline long MSBDBlameReportTime(id stamp) {
@@ -732,7 +732,7 @@ static inline NSArray<NSString *> *MSBDCauseLineFor(NSDictionary *body) {
     long pid = [body[@"pid"] longValue], launch = MSBDBlameReportTime(body[@"procLaunch"]), capture = MSBDBlameReportTime(body[@"captureTime"]);
     if (pid <= 0 || !capture) return nil;
     if (!launch || launch > capture) launch = capture - 86400;
-    NSData *d = [NSData dataWithContentsOfFile:MSBD_CAUSE_FILE options:NSDataReadingUncached error:nil];
+    NSData *d = [NSData dataWithContentsOfFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt") options:NSDataReadingUncached error:nil];
     if (!d.length || d.length > 256 * 1024) return nil;
     NSString *text = [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] ?: [[NSString alloc] initWithData:d encoding:NSISOLatin1StringEncoding];
     NSArray *found = nil;

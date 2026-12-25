@@ -29,10 +29,10 @@
 #define MSBD_DPKG_DIR jbroot("/var/lib/dpkg")
 #endif
 #ifndef MSBD_PREF_BUNDLES   // (overridable for the Mac test)
-#define MSBD_PREF_BUNDLES jbroot("/Library/PreferenceBundles")
+#define MSBD_PREF_BUNDLES jbroot(@"/Library/PreferenceBundles")
 #endif
 #ifndef MSBD_TWEAKNAME_CACHE   // (overridable for the Mac test) "<blamed>\t<name>": the last looked-up name of another tweak
-#define MSBD_TWEAKNAME_CACHE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashTweakName.txt")
+#define MSBD_TWEAKNAME_CACHE jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashTweakName.txt")
 #endif
 #define MSBD_REPORT_URL @"https://github.com/BesiktasliSeba/MacStatusBarAndDock/issues/new"
 #define MSBD_EXPLAIN_CAUSES 1   // (1.8.7.7: what crashed, in words -- the Mac test runs on the code before it too, tools/test-crashexplain.sh)
@@ -258,7 +258,7 @@ static inline NSString *MSBDExplainMachine(void) {   // (hw.machine, e.g. iPad13
 // the Apple menu asks for our installed version every time it opens, and SpringBoard's main thread read and split the whole file each time).
 // The answers are kept per package and field until the file changes; any thread may ask.
 #ifndef MSBD_DPKG_STATUS
-#define MSBD_DPKG_STATUS MSBD_DPKG_DIR "/status"
+#define MSBD_DPKG_STATUS jbroot("/var/lib/dpkg/status")
 #endif
 typedef struct { long long sec, nsec, size; } MSBDFileStamp;
 static inline BOOL MSBDFileStampOf(const char *path, MSBDFileStamp *out) {
@@ -287,7 +287,7 @@ static inline NSString *MSBDPackageFieldCached(NSString *package, NSString *fiel
     static NSObject *lock; static dispatch_once_t once; dispatch_once(&once, ^{ lock = [NSObject new]; });
     if (known) *known = NO;
     if (!package.length || !field.length) { if (known) *known = YES; return nil; }
-    MSBDFileStamp now; MSBDFileStampOf(MSBD_DPKG_STATUS, &now);
+    MSBDFileStamp now; MSBDFileStampOf(jbroot("/var/lib/dpkg/status"), &now);
     NSString *key = [NSString stringWithFormat:@"%@\n%@", package, field];
     @synchronized (lock) {
         if (memcmp(&now, &gMSBDDpkgStamp, sizeof now) != 0) { gMSBDDpkgAnswers = [NSMutableDictionary dictionary]; gMSBDDpkgStamp = now; }
@@ -295,11 +295,11 @@ static inline NSString *MSBDPackageFieldCached(NSString *package, NSString *fiel
         if (hit) { if (known) *known = YES; return hit == [NSNull null] ? nil : hit; }
     }
     if (!readIfNeeded) return nil;
-    NSString *status = [NSString stringWithContentsOfFile:@MSBD_DPKG_STATUS encoding:NSUTF8StringEncoding error:nil];   // (outside the lock)
+    NSString *status = [NSString stringWithContentsOfFile:jbroot(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil];   // (outside the lock)
     NSString *value = MSBDPackageFieldIn(status, package, field);
     @synchronized (lock) {
         gMSBDDpkgReads++;
-        MSBDFileStamp after; MSBDFileStampOf(MSBD_DPKG_STATUS, &after);
+        MSBDFileStamp after; MSBDFileStampOf(jbroot("/var/lib/dpkg/status"), &after);
         if (memcmp(&after, &now, sizeof now) == 0 && memcmp(&now, &gMSBDDpkgStamp, sizeof now) == 0) gMSBDDpkgAnswers[key] = value ?: (id)[NSNull null];   // (not if it changed meanwhile)
     }
     if (known) *known = YES;
@@ -339,7 +339,7 @@ static inline NSString *MSBDPackageOwning(NSString *path) {
         if ([jbPath isEqualToString:path]) norm = jbPath;
     }
     NSString *file = path.lastPathComponent, *byName = nil;
-    NSString *dir = @MSBD_DPKG_DIR "/info";
+    NSString *dir = jbroot(@"/var/lib/dpkg/info");
     for (NSString *f in [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
         if (![f hasSuffix:@".list"]) continue;
         NSString *list = [NSString stringWithContentsOfFile:[dir stringByAppendingPathComponent:f] encoding:NSUTF8StringEncoding error:nil];
@@ -500,7 +500,7 @@ static inline NSString *MSBDJudgedCrashWords(NSDictionary *c) {
 // line of each SpringBoard (pid); a line from 10 s before to 60 s after a judged report's time is that report's and is left out. Each: stamp
 // (yyyy-MM-dd-HHmmss, local, as a report's name), age, verdict -1, cause ("<name>: <reason>").
 static inline NSArray<NSDictionary *> *MSBDUnjudgedDeaths(NSTimeInterval maxAge, NSArray<NSDictionary *> *judged) {
-    NSString *text = MSBDGuardFileText(MSBD_CAUSE_FILE);
+    NSString *text = MSBDGuardFileText(jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt"));
     if (!text.length) return @[];
     NSDateFormatter *df = [NSDateFormatter new];
     df.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]; df.dateFormat = @"yyyy-MM-dd-HHmmss";
@@ -640,13 +640,13 @@ static inline NSString *MSBDOtherTweakCrashName(BOOL *stuck) {
     NSString *path = r.location == NSNotFound ? blamed : [blamed substringToIndex:r.location];
     if (!path.length) return nil;
     // (looked up once per crash: the name is kept with what was blamed)
-    NSString *cached = [NSString stringWithContentsOfFile:@MSBD_TWEAKNAME_CACHE encoding:NSUTF8StringEncoding error:nil];
+    NSString *cached = [NSString stringWithContentsOfFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashTweakName.txt") encoding:NSUTF8StringEncoding error:nil];
     NSArray *c = [cached componentsSeparatedByString:@"\t"];
     if (c.count == 2 && [c[0] isEqualToString:path]) return [c[1] stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]];
     NSString *name = MSBDPackageNameOwning(path);
     if (!name.length) { name = path.lastPathComponent; if ([name hasSuffix:@".dylib"]) name = [name substringToIndex:name.length - 6]; }
     name = [[name componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
-    [[NSString stringWithFormat:@"%@\t%@\n", path, name] writeToFile:@MSBD_TWEAKNAME_CACHE atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [[NSString stringWithFormat:@"%@\t%@\n", path, name] writeToFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashTweakName.txt") atomically:YES encoding:NSUTF8StringEncoding error:nil];
     return name;
 }
 // The quiet line at the bottom of the Status Bar page, for the last SpringBoard crash (24 h): another tweak's (its name), or (1.8.7.7, #14) one that
