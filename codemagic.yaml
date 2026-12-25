@@ -11,7 +11,7 @@ workflows:
           set -euo pipefail
           brew install ldid || true
           if [ ! -f "$HOME/theos/makefiles/common.mk" ]; then
-            git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+            git clone --depth 1 --recurse-submodules https://github.com/theos/theos.git "$HOME/theos"
           fi
           mkdir -p "$HOME/theos/sdks"
           if [ ! -d "$HOME/theos/sdks/iPhoneOS16.5.sdk" ]; then
