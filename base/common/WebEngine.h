@@ -59,6 +59,7 @@ static const NSUInteger kMSBDWebEngineFileCount = 2718;            // the offici
 #define kMSBDWebEngineStateNS       jbroot(@"/var/lib/macstatusbaranddock/engine/state.plist")
 #define kMSBDWebAppsShare           jbroot("/usr/lib/MacStatusBarAndDock/WebApps")
 #define kMSBDWebEngineOwnName       kMSBDWebEngineTag
+#define kMSBDWebEngineOwnName_NS   @kMSBDWebEngineTag
 #define kMSBDWebEngineReuseName     kMSBDWebEngineTag "-reynard"   // (only removed: the links-only overlay of a 1.9.0 test build)
 #define kMSBDWebEnginePartialName   ".partial/" kMSBDWebEngineTag ".tipa"
 #define kMSBDWebEngineStagingName   kMSBDWebEngineTag ".staging"

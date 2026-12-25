@@ -367,7 +367,7 @@ static BOOL WDEngineAgeCheck(NSString *bundleID, NSString **nameOut, NSString **
     NSDictionary *e = MSBDWebAppEntryForID(WDRecord(), bundleID);
     if (!e || ![e[@"engine"] isEqual:@"gecko"]) return NO;
     NSString *bundlePath = [e[@"path"] isKindOfClass:[NSString class]] ? e[@"path"] : nil;
-    NSString *engineDir = bundlePath.length ? [bundlePath stringByAppendingPathComponent:@"Frameworks"] : [kMSBDWebEngineRootNS stringByAppendingPathComponent:kMSBDWebEngineOwnName];
+    NSString *engineDir = bundlePath.length ? [bundlePath stringByAppendingPathComponent:@"Frameworks"] : [kMSBDWebEngineRootNS stringByAppendingPathComponent:kMSBDWebEngineOwnName_NS];
     if (!MSBDWebAppContainerBlockedByEngineAge(WDDataContainer(bundleID), engineDir, engineVerOut, profileVerOut)) return NO;
     if (nameOut) *nameOut = [e[@"name"] isKindOfClass:[NSString class]] ? e[@"name"] : nil;
     return YES;
@@ -551,7 +551,7 @@ static __weak UIAlertController *gWDEngineAlert;
 static NSString *gWDEngineApp;       // (the name the alert gives)
 static BOOL WDEngineReady(void) {
     struct stat st;
-    NSString *readyPath = [[kMSBDWebEngineRootNS stringByAppendingPathComponent:kMSBDWebEngineOwnName] stringByAppendingPathComponent:@".complete"];
+    NSString *readyPath = [[kMSBDWebEngineRootNS stringByAppendingPathComponent:kMSBDWebEngineOwnName_NS] stringByAppendingPathComponent:@".complete"];
     return lstat(readyPath.fileSystemRepresentation, &st) == 0 && S_ISREG(st.st_mode);
 }
 static NSDictionary *WDEngineState(void) { return MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:kMSBDWebEngineStateNS]); }
