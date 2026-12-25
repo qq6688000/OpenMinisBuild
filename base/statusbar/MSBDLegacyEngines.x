@@ -4009,7 +4009,7 @@ static UIView *DMStageInnerView(UIView *stage);
     UIWindow *host = DMStatusBarWindow();
     if (!snap || !host) return;
     [host addSubview:snap];
-    const int W = 12, H = 9;
+    enum { W = 12, H = 9 };
     uint8_t buf[W * H * 4]; memset(buf, 0, sizeof buf);
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
     CGContextRef ctx = CGBitmapContextCreate(buf, W, H, 8, W * 4, cs, kCGImageAlphaPremultipliedLast);
