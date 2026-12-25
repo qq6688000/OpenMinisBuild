@@ -51,7 +51,7 @@ static void MSBSetMemLease(BOOL active, BOOL postNow) {
 static void MSBPostMemAction(NSDictionary *actionDict) {
 	if (!actionDict.count) return;
 	[[NSFileManager defaultManager] createDirectoryAtPath:MSBD_MEM_CACHE_DIR withIntermediateDirectories:YES attributes:nil error:nil];
-	[actionDict writeToFile:MSBD_MEM_ACTION_PATH atomically:YES];
+	[actionDict writeToFile:MSBD_MEM_ACTION_PATH_NS atomically:YES];
 	notify_post(MSBD_MEM_ACTION_NOTE);
 }
 
@@ -394,7 +394,7 @@ static void MSBSaveOptPerfState(NSDictionary *state) {
 	// Read SpringBoard's latest snapshot & Jetsam history from cache.
 	NSDictionary *snap = [NSDictionary dictionaryWithContentsOfFile:MSBD_MEM_SNAP_PATH_NS];
 	NSArray *apps = [snap[@"apps"] isKindOfClass:[NSArray class]] ? snap[@"apps"] : @[];
-	NSArray *jetsam = [NSArray arrayWithContentsOfFile:MSBD_JETSAM_HISTORY_PATH];
+	NSArray *jetsam = [NSArray arrayWithContentsOfFile:MSBD_JETSAM_HISTORY_PATH_NS];
 	if (![jetsam isKindOfClass:[NSArray class]]) jetsam = @[];
 
 	// Filter Prewarm Apps & Keep Tailspin Off visibility identically to Windows & Multitasking.
@@ -489,7 +489,7 @@ static void MSBSaveOptPerfState(NSDictionary *state) {
 	}
 	NSDictionary *snap = [NSDictionary dictionaryWithContentsOfFile:MSBD_MEM_SNAP_PATH_NS];
 	NSArray *apps = [snap[@"apps"] isKindOfClass:[NSArray class]] ? snap[@"apps"] : @[];
-	NSArray *jetsam = [NSArray arrayWithContentsOfFile:MSBD_JETSAM_HISTORY_PATH];
+	NSArray *jetsam = [NSArray arrayWithContentsOfFile:MSBD_JETSAM_HISTORY_PATH_NS];
 	if (![jetsam isKindOfClass:[NSArray class]]) jetsam = @[];
 
 	NSMutableArray<NSString *> *newAppIDs = [NSMutableArray array];

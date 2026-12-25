@@ -38,12 +38,12 @@
 #endif
 #ifndef MSBD_MEM_ACTION_PATH
 #define MSBD_MEM_ACTION_PATH       jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemoryAction.plist")
-#define MSBD_MEM_ACTION_PATH_NS    jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemoryAction.plist")
 #endif
+#define MSBD_MEM_ACTION_PATH_NS    jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemoryAction.plist")
 #ifndef MSBD_JETSAM_HISTORY_PATH
 #define MSBD_JETSAM_HISTORY_PATH   jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/JetsamHistory.plist")
-#define MSBD_JETSAM_HISTORY_PATH_NS jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/JetsamHistory.plist")
 #endif
+#define MSBD_JETSAM_HISTORY_PATH_NS jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/JetsamHistory.plist")
 
 typedef enum {
     kMSBDMemPressureNormal   = 1,

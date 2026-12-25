@@ -2041,7 +2041,7 @@ static void DMBattEstLoad(void) {   // (main: the history read on its queue, tak
     dispatch_async(DMBattEstQueue(), ^{
         MSBDEstHistory h;
         memset(&h, 0, sizeof h);
-        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_EST_PATH];
+        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/ChargeEstimateHistory.plist")];
         NSArray *s = [d isKindOfClass:[NSDictionary class]] && [d[@"secs"] isKindOfClass:[NSArray class]] ? d[@"secs"] : nil;
         NSArray *c = [d isKindOfClass:[NSDictionary class]] && [d[@"count"] isKindOfClass:[NSArray class]] ? d[@"count"] : nil;
         for (NSUInteger i = 0; i < 100 && i < s.count && i < c.count; i++) {
@@ -2063,7 +2063,7 @@ static void DMBattEstSave(void) {   // (main: the history as it is now, written 
     NSDictionary *d = @{ @"secs": [s copy], @"count": [c copy] };
     dispatch_async(DMBattEstQueue(), ^{
         [[NSFileManager defaultManager] createDirectoryAtPath:[MSBD_EST_PATH stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:NULL];
-        [d writeToFile:MSBD_EST_PATH atomically:YES];
+        [d writeToFile:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/ChargeEstimateHistory.plist") atomically:YES];
     });
 }
 // The switch (any thread, the constructor too): the state changes on the main queue only; the file is read there after, never in the constructor.
