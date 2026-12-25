@@ -8,10 +8,10 @@
 // On an iPadOS version other than 15/16 only the Settings rows load, unless "Enable Anyway" is on (common/VersionGate.h); on 15/16 the same after
 // the crash guard switched its safe mode on. Whenever the parts are meant to run, SpringBoard's loader runs the crash guard first
 // (common/CrashGuard.h). On anything that is not an iPad nothing loads at all (common/DeviceGate.h).
+#include <roothide.h>
 #include <dlfcn.h>
 #include <string.h>
 #include <stdint.h>
-#include <roothide.h>
 #include <mach-o/dyld.h>
 #include <notify.h>
 #include "../common/VersionGate.h"
