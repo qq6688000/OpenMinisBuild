@@ -28,7 +28,7 @@ workflows:
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
           chmod +x base/tools/*.sh base/tool-config/*.sh 2>/dev/null || true
-          chmod +x "$THEOS/bin/dm.pl" "$THEOS/bin/log.sh" 2>/dev/null || true
+          chmod +x "$THEOS/bin/dm.pl" 2>/dev/null || true
           test -x "$THEOS/bin/dm.pl"
           test -x base/tools/prewarm-part-id.sh
           make -C base clean || true
