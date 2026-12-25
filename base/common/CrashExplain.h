@@ -500,7 +500,7 @@ static inline NSString *MSBDJudgedCrashWords(NSDictionary *c) {
 // line of each SpringBoard (pid); a line from 10 s before to 60 s after a judged report's time is that report's and is left out. Each: stamp
 // (yyyy-MM-dd-HHmmss, local, as a report's name), age, verdict -1, cause ("<name>: <reason>").
 static inline NSArray<NSDictionary *> *MSBDUnjudgedDeaths(NSTimeInterval maxAge, NSArray<NSDictionary *> *judged) {
-    NSString *text = MSBDGuardFileText(jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt"));
+    NSString *text = MSBDGuardFileText(jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt"));
     if (!text.length) return @[];
     NSDateFormatter *df = [NSDateFormatter new];
     df.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]; df.dateFormat = @"yyyy-MM-dd-HHmmss";
@@ -549,7 +549,7 @@ static inline NSArray<NSString *> *MSBDSwitchesOn(void) {
     NSMutableArray *on = [NSMutableArray array];
     for (NSString *page in @[@"MacStatusBarPrefs/Windows", @"MacStatusBarPrefs/Desktop", @"MacStatusBarPrefs/Root", @"DockMagnificationPrefs/Root", @"MacStatusBarPrefs/MacLockScreen"]) {   // (the window switches first: the list is cut at its length)
         NSArray *bp = [page componentsSeparatedByString:@"/"];
-        NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:[NSString stringWithFormat:@"%s/%@.bundle/%@.plist", MSBD_PREF_BUNDLES, bp[0], bp[1]]];
+        NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:[NSString stringWithFormat:@"%@/%@.bundle/%@.plist", MSBD_PREF_BUNDLES, bp[0], bp[1]]];
         for (NSDictionary *item in [plist[@"items"] isKindOfClass:[NSArray class]] ? plist[@"items"] : @[]) {
             if (![item isKindOfClass:[NSDictionary class]] || ![item[@"cell"] isEqual:@"PSSwitchCell"]) continue;
             NSString *domain = item[@"defaults"], *key = item[@"key"], *label = item[@"label"];
