@@ -1,0 +1,40 @@
+name: MacStatusBarAndDock iOS RootHide Build
+on:
+  workflow_dispatch:
+  push:
+    branches: [ iphone-roothide ]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          brew install ldid
+          git clone --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+      - name: Build arm64 and arm64e RootHide package
+        env:
+          THEOS: ${{ runner.temp }}/theos
+        run: |
+          set -euo pipefail
+          export PATH="$THEOS/bin:$PATH"
+          make -C base clean || true
+          make -C base package FINALPACKAGE=1 ARCHS='arm64 arm64e' THEOS_PACKAGE_SCHEME=rootless
+          mkdir -p artifacts
+          find . -maxdepth 3 -type f -name '*.deb' -exec cp -f {} artifacts/ \;
+      - name: Verify package
+        run: |
+          set -euo pipefail
+          test -n "$(find artifacts -type f -name '*.deb' -print -quit)"
+          dpkg-deb -I artifacts/*.deb
+          dpkg-deb -c artifacts/*.deb
+          for f in $(find artifacts -type f -name '*.dylib'); do
+            test "$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)" = 0
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MacStatusBarAndDock-iPhone-RootHide
+          path: artifacts/*.deb

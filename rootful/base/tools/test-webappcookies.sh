@@ -1,0 +1,48 @@
+#!/bin/bash
+# FEATURE: webapps
+# Mac test (Node) of the web engine's start-up script, Web Apps 291b (ADD 3: no cookie consent pages in web apps): stage-webapps.py makes
+# msbd-webapps.cfg from webapps/cookies; test-webappcookies.js runs it with stand-ins for the Gecko services it uses (reject-only cookies,
+# top-level pages only, once per site, a site's own cookie kept, sandboxed start harmless). Then made-to-fail copies, each must be caught.
+# Needs node (this Mac has it; the sealed runners do not list this test).
+set -e
+cd "$(dirname "$0")"
+command -v node >/dev/null 2>&1 || { echo "FAIL  needs node (run it on the Mac)"; exit 1; }
+W=$(mktemp -d); trap 'rm -rf "${W:?}"' EXIT
+python3 -I stage-webapps.py ../webapps/applayer "$W/share" > /dev/null
+node test-webappcookies.js "$W/share/msbd-webapps.cfg"
+fails=0
+mtf() {   # $1 name, $2 perl substitution on the staged script
+  perl -pe "$2" "$W/share/msbd-webapps.cfg" > "$W/mtf.cfg"
+  if cmp -s "$W/mtf.cfg" "$W/share/msbd-webapps.cfg"; then echo "FAIL  made-to-fail ($1): the copy did not change"; fails=1; return; fi
+  if node test-webappcookies.js "$W/mtf.cfg" --quiet > /dev/null 2>&1; then echo "FAIL  made-to-fail ($1): not caught"; fails=1; else echo "PASS  made-to-fail ($1): caught"; fi
+}
+mtf "sub-resources too" 's/li\.externalContentPolicyType !== Ci\.nsIContentPolicy\.TYPE_DOCUMENT/false/'
+mtf "the site's own cookie overwritten" 's/\{ kept\+\+; continue; \}/{ kept++; }/'
+mtf "set again on every page" 's/if \(seen\.has\(key\)\) \{/if (false) {/'
+mtf "291c: ours stays beside the person's own answer (later pages)" 's/const gone = stepAside\(base, rule, oa, null\);/const gone = 0;/'
+mtf "291c: a cookie that is not ours taken away" 's/ && x\.path === path && x\.value === c\.value\);/ \&\& x.path === path);/'
+mtf "session cookies" 's/true, false, false, expiry, oa/true, false, true, expiry, oa/'
+mtf "the default jar for every page" 's/const oa = li\.originAttributes \|\| \{\};/const oa = {};/'
+mtf "an accept-all value" 's/"value":"PENDING\+742"/"value":"YES+cb"/'
+mtf "WA6: monochrome manifest icons used" 's/if \(\!purpose\.includes\("any"\) && \!purpose\.includes\("maskable"\)\) continue;//'
+mtf "WA6: the smallest apple-touch-icon first" 's/touch\.sort\(\(x, y\) => y\.side - x\.side\);/touch.sort((x, y) => x.side - y.side);/'
+mtf "WA6: any link address taken" 's/if \(!iconURLOK\(u\)\) continue;//'
+mtf "314 S2: http addresses taken" 's/if \(x\.protocol !== "https:" \|\| /if (/'
+mtf "314 S2: private and loopback hosts taken" 's/if \(!h \|\| addrPrivate\(h\)\) return false;/if (!h) return false;/'
+mtf "314 S2: links from comments and scripts" 's/^    head = head\.replace.*$//'
+mtf "314 S2: a body past 2 MB read on" 's/x\.onprogress = e => \{ if \(e && e\.loaded > ICON_MAX\) finish\(null\); \};//'
+mtf "314 S2: a stated length over 2 MB read on" 's/ \|\| \(Number\.isFinite\(len\) && len > ICON_MAX\)\)/)/'
+mtf "314 S2: a redirect off https or to a private host used" 's/if \(!iconURLOK\(x\.responseURL \|\| url\)\) return false;//'
+mtf "314 S2: a private answering address used" 's/if \(ch\.remoteAddress && addrPrivate\(ch\.remoteAddress\)\) return false;//'
+mtf "314 S2: the app's cookies to every site" 's/sameSite \? \{\} : \{ mozAnon: true \}/{}/'
+mtf "314 S2: decoded before its size is known" 's/^    if \(!info \|\| .*$//'
+mtf "314 S2: no try mark (a failing fetch at every start)" 's/^    markTry\(\);$//'
+mtf "314 S2: the page's query sent again" 's/u\.search = ""; //'
+mtf "throws when sandboxed" 's/try \{ S = Services; C = Components; \} catch \(e\) \{ return; \}/S = Services; C = Components;/'
+mtf "375: desktop input left on coarse pointer at start" 's/desktopInput \? 6 : 1/1/'
+mtf "358a: Safe Browsing updates not deferred past start-up" 's/db\.setBoolPref\("browser\.safebrowsing\.update\.enabled", false\);/db.setBoolPref("browser.safebrowsing.update.enabled", true);/'
+mtf "358a: new profiles not seeded from shared Safe Browsing cache" 's/if \(!sbSeeded\) sbSeeded = seedSafeBrowsingFromShared\(\);/sbSeeded = false;/'
+mtf "358a: symlink check skipped on shared Safe Browsing cache" 's/typeof f\.isSymlink !== "function" \|\| !f\.isSymlink\(\)/true/'
+mtf "358a: WebAppsPacer actor not registered" 's/CU\.registerWindowActor\("WebAppsPacer"/void\("WebAppsPacer"/'
+mtf "358a: RemoteSettings cold-start poll not deferred" 's/const RS_DEFER_SEC = 600|"services\.settings\.last_update_seconds"/disabled/'
+[ $fails = 0 ] && echo "PASS  test-webappcookies: all" || { echo "FAIL  test-webappcookies"; exit 1; }

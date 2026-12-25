@@ -1,0 +1,128 @@
+// test-findercancel.m -- Direct-linked Mac Catalyst test of Finder's tracked copy cancellation (statusbar/MSBDNativeWindowFinder.m).
+#import "MSBDNativeTestStubs.h"
+#import <objc/runtime.h>
+#include <sys/stat.h>
+#include <sys/clonefile.h>
+#include <copyfile.h>
+#include <stdatomic.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
+#include <stdio.h>
+
+static int gPass = 0, gFail = 0;
+static void Check(BOOL ok, NSString *what) {
+    printf("%s  %s\n", ok ? "PASS" : "FAIL", what.UTF8String);
+    if (ok) gPass++; else gFail++;
+}
+
+static BOOL gCoordinated = NO;
+static BOOL FCCoordinated(NSString *p) { (void)p; return gCoordinated; }
+static int FCNoClone(const char *s, const char *d, uint32_t f) { (void)s; (void)d; (void)f; errno = EXDEV; return -1; }
+
+static _Atomic int *gRegistered = NULL;
+static int gUpdates = 0, gCancelAtUpdate = 0, gEndStatus = -1, gEnds = 0;
+static int FCWatched(const char *p) { (void)p; return 1; }
+static uint64_t FCBegin(const char *n, const char *f, const char *p, int64_t t, _Atomic int *c) { (void)n; (void)f; (void)p; (void)t; gRegistered = c; return 7; }
+static void FCUpdate(uint64_t tok, int64_t done, int64_t total) {
+    (void)tok; (void)done; (void)total;
+    gUpdates++;
+    if (gCancelAtUpdate && gUpdates == gCancelAtUpdate && gRegistered) atomic_store(gRegistered, 1);
+}
+static void FCEnd(uint64_t tok, int status, const char *p) { (void)tok; (void)p; gEndStatus = status; gEnds++; gRegistered = NULL; }
+
+static int gCopyBlocks = 0, gBlockCopies = 0;
+static void (*gOrigReadWrite)(id, SEL, NSURL *, NSFileCoordinatorReadingOptions, NSURL *, NSFileCoordinatorWritingOptions, NSError **, void (^)(NSURL *, NSURL *));
+static void (*gOrigWriteWrite)(id, SEL, NSURL *, NSFileCoordinatorWritingOptions, NSURL *, NSFileCoordinatorWritingOptions, NSError **, void (^)(NSURL *, NSURL *));
+static void (*gOrigDidMove)(id, SEL, NSURL *, NSURL *);
+
+static void SwizReadWrite(id self, SEL _cmd, NSURL *r, NSFileCoordinatorReadingOptions ro, NSURL *w, NSFileCoordinatorWritingOptions wo, NSError **e, void (^a)(NSURL *, NSURL *)) {
+    if (gCopyBlocks) { void (^b)(NSURL *, NSURL *) = [a copy]; gBlockCopies++; b(r, w); return; }
+    gOrigReadWrite(self, _cmd, r, ro, w, wo, e, a);
+}
+static void SwizWriteWrite(id self, SEL _cmd, NSURL *u1, NSFileCoordinatorWritingOptions o1, NSURL *u2, NSFileCoordinatorWritingOptions o2, NSError **e, void (^a)(NSURL *, NSURL *)) {
+    if (gCopyBlocks) { void (^b)(NSURL *, NSURL *) = [a copy]; gBlockCopies++; b(u1, u2); return; }
+    gOrigWriteWrite(self, _cmd, u1, o1, u2, o2, e, a);
+}
+static void SwizDidMove(id self, SEL _cmd, NSURL *a, NSURL *b) {
+    if (!gCopyBlocks) gOrigDidMove(self, _cmd, a, b);
+}
+
+static void InstallCoordinatorSwizzles(void) {
+    Class cls = [NSFileCoordinator class];
+    Method m1 = class_getInstanceMethod(cls, @selector(coordinateReadingItemAtURL:options:writingItemAtURL:options:error:byAccessor:));
+    gOrigReadWrite = (void *)method_setImplementation(m1, (IMP)SwizReadWrite);
+    Method m2 = class_getInstanceMethod(cls, @selector(coordinateWritingItemAtURL:options:writingItemAtURL:options:error:byAccessor:));
+    gOrigWriteWrite = (void *)method_setImplementation(m2, (IMP)SwizWriteWrite);
+    Method m3 = class_getInstanceMethod(cls, @selector(itemAtURL:didMoveToURL:));
+    gOrigDidMove = (void *)method_setImplementation(m3, (IMP)SwizDidMove);
+}
+
+static const int64_t kSize = 8 * 1024 * 1024;
+static NSString *MakeFile(NSString *path) {
+    NSMutableData *d = [NSMutableData dataWithLength:(NSUInteger)kSize];
+    uint8_t *b = d.mutableBytes;
+    for (int64_t i = 0; i < kSize; i++) b[i] = (uint8_t)(i * 31 + 7);
+    [d writeToFile:path atomically:NO];
+    return path;
+}
+static BOOL Exists(NSString *p) { struct stat st; return lstat(p.fileSystemRepresentation, &st) == 0; }
+static BOOL IsCancel(NSError *e) { return e && [e.domain isEqualToString:NSCocoaErrorDomain] && e.code == NSUserCancelledError; }
+
+int main(int argc, const char **argv) {
+    @autoreleasepool {
+        if (argc < 2) { fprintf(stderr, "usage: %s <empty work dir>\n", argv[0]); return 2; }
+        InstallCoordinatorSwizzles();
+        gMSBDTestClonefileFn = FCNoClone;
+        gMSBDTestCoordinatedFn = FCCoordinated;
+        MSBDTestSetFinderDLHooks(FCWatched, FCBegin, FCUpdate, FCEnd);
+
+        NSString *root = [NSString stringWithUTF8String:argv[1]];
+        NSFileManager *fm = [NSFileManager defaultManager];
+        [fm createDirectoryAtPath:root withIntermediateDirectories:YES attributes:nil error:nil];
+        const char *modeName[3] = { "no coordination (a drive)", "Foundation's NSFileCoordinator", "a coordinator that copies the accessor block" };
+        int run = 0;
+        for (int mode = 0; mode < 3; mode++) {
+            for (int move = 0; move < 2; move++) {
+                for (int folder = 0; folder < 2; folder++) {
+                    for (int cancel = 0; cancel < 2; cancel++) {
+                        run++;
+                        NSString *dir = [root stringByAppendingPathComponent:[NSString stringWithFormat:@"r%d", run]];
+                        NSString *srcDir = [dir stringByAppendingPathComponent:@"src"], *dstDir = [dir stringByAppendingPathComponent:@"Downloads"];
+                        [fm createDirectoryAtPath:srcDir withIntermediateDirectories:YES attributes:nil error:nil];
+                        [fm createDirectoryAtPath:dstDir withIntermediateDirectories:YES attributes:nil error:nil];
+                        NSString *src = [srcDir stringByAppendingPathComponent:folder ? @"Folder" : @"big.bin"];
+                        if (folder) {
+                            [fm createDirectoryAtPath:src withIntermediateDirectories:YES attributes:nil error:nil];
+                            MakeFile([src stringByAppendingPathComponent:@"a.bin"]);
+                            MakeFile([src stringByAppendingPathComponent:@"b.bin"]);
+                        } else MakeFile(src);
+                        NSString *dst = [dstDir stringByAppendingPathComponent:src.lastPathComponent];
+                        gCoordinated = mode > 0; gCopyBlocks = mode == 2;
+                        gUpdates = 0; gEnds = 0; gEndStatus = -1; gCancelAtUpdate = cancel ? 2 : 0; gBlockCopies = 0;
+                        NSError *e = MSBDTestFinderTransferTracked(src, dst, !move, YES);
+                        NSString *what = [NSString stringWithFormat:@"%s, %s of a %s", modeName[mode], move ? "move" : "copy", folder ? "folder (2 x 8 MB)" : "file (8 MB)"];
+                        if (mode == 2) Check(gBlockCopies == 1, [NSString stringWithFormat:@"%@: the accessor block was copied before it ran", what]);
+                        if (cancel) {
+                            Check(IsCancel(e), [NSString stringWithFormat:@"%@, x after 2 chunks: reported as cancelled (%@)", what, e ? @(e.code) : @"no error"]);
+                            Check(gUpdates <= 3, [NSString stringWithFormat:@"%@, x after 2 chunks: stopped at once (%d chunk updates of %d)", what, gUpdates, folder ? 64 : 32]);
+                            Check(!Exists(dst), [NSString stringWithFormat:@"%@, x: no partial copy left in Downloads", what]);
+                            Check(Exists(src), [NSString stringWithFormat:@"%@, x: the source is kept", what]);
+                            Check(gEnds == 1 && gEndStatus == 1, [NSString stringWithFormat:@"%@, x: the row ends as cancelled (status %d)", what, gEndStatus]);
+                        } else {
+                            BOOL same = folder ? ([[NSData dataWithContentsOfFile:[dst stringByAppendingPathComponent:@"a.bin"]] length] == (NSUInteger)kSize
+                                                  && [[NSData dataWithContentsOfFile:[dst stringByAppendingPathComponent:@"b.bin"]] length] == (NSUInteger)kSize)
+                                               : [[NSData dataWithContentsOfFile:dst] length] == (NSUInteger)kSize;
+                            Check(e == nil && same, [NSString stringWithFormat:@"%@, no x: complete (%@)", what, e ? e.localizedDescription : @"ok"]);
+                            Check(move ? !Exists(src) : Exists(src), [NSString stringWithFormat:@"%@, no x: the source %s", what, move ? "is gone" : "is kept"]);
+                            Check(gEnds == 1 && gEndStatus == 0 && gUpdates >= (folder ? 64 : 32), [NSString stringWithFormat:@"%@, no x: progress per chunk (%d) and the row ends as done", what, gUpdates]);
+                        }
+                        [fm removeItemAtPath:dir error:nil];
+                    }
+                }
+            }
+        }
+        printf("test-findercancel: %d passed, %d failed\n", gPass, gFail);
+        return gFail ? 1 : 0;
+    }
+}

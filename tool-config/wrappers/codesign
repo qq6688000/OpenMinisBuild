@@ -1,0 +1,22 @@
+#!/bin/bash
+# Linux build adapter for the project's explicit ad-hoc signing invocations.
+# Actual signing is pinned ldid, with its verified entitlement DER encoding.
+set -euo pipefail
+D="$(cd "$(dirname "$0")/.." && pwd)"
+ent= ident= sig= target= der=0
+while (($#)); do
+ case "$1" in
+  -f|--force) shift;;
+  -s|--sign) sig="$2"; shift 2;;
+  -i|--identifier) ident="$2"; shift 2;;
+  --entitlements) ent="$2"; shift 2;;
+  --generate-entitlement-der) der=1;shift;;
+  --*) echo "Unsupported codesign option $1" >&2;exit 2;;
+  -*) echo "Unsupported codesign option $1" >&2;exit 2;;
+  *) if [[ -n "$target" ]];then echo "Multiple signing targets" >&2;exit 2;fi;target="$1";shift;;
+ esac
+done
+[[ "$sig" == "-" && -n "$target" && -f "$target" && -n "$ent" && -f "$ent" && "$der" == 1 ]]
+flags=("-S$ent")
+[[ -z "$ident" ]] || flags+=("-I$ident")
+exec "$D/old/linux/iphone/bin/ldid" "${flags[@]}" "$target"

@@ -1,0 +1,23 @@
+{
+  "package": "1.9.4plusx-Rootful-R2.deb",
+  "sha256": "3a5946ce1437b2f42f3d7af8fc6bbf2c04519c18e216844a9f1c6398548e775a",
+  "bytes": 12290920,
+  "base_sha256": "71c7c140c2bd6ee0aba078136a57919c20a4c89da35d68996ec5796b5e704104",
+  "changed": [
+    "usr/lib/MacStatusBarAndDock/BuildInfo.txt",
+    "usr/lib/MacStatusBarAndDock/CrashMap.txt",
+    "usr/lib/MacStatusBarAndDock/DockMagnification.dylib"
+  ],
+  "slices": {
+    "arm64": {
+      "uuid": "6ff11d51-d2e7-3b85-845d-fa33532d0b83",
+      "signature_pages": 212
+    },
+    "arm64e": {
+      "uuid": "43962f61-6f1f-383e-83ac-fbf0ebe96e9b",
+      "signature_pages": 223
+    }
+  },
+  "Dock_sha256": "8a171d9552b818aa9f4983c2971def0f416611e995ef07f853ff8e4be49a4916",
+  "MacPageDots_sha256": "5d01e0467559214abbd8c0d78c19a57ff14b91ef019b5f90943a6eec2cd00507"
+}

@@ -1,0 +1,59 @@
+{
+  "var/jb/usr/lib/MacStatusBarAndDock/DockMagnification.dylib": {
+    "sha256": "42e86e259c035355b193865700ca524f5adbcb8f21b8f8c5b2b8b098b4be3f67",
+    "slices": {
+      "arm64": {
+        "uuid": "8ef45a52-86d9-3e57-893e-f06207cfa58f",
+        "signed_pages": 208
+      },
+      "arm64e": {
+        "uuid": "ab0b0721-e4c6-31a7-9b3a-1d36b474980a",
+        "signed_pages": 219
+      }
+    }
+  },
+  "var/jb/usr/lib/MacStatusBarAndDock/MacPageDots.dylib": {
+    "sha256": "3bac7f63ec9909fd0a81d6070922578cb6761efa3401c9cd2ecb3d703c0aba88",
+    "slices": {
+      "arm64": {
+        "uuid": "506fea95-80e0-3864-9c1f-358aa5bb97a2",
+        "signed_pages": 18
+      },
+      "arm64e": {
+        "uuid": "910967a2-ce14-35ee-afc6-88c89770ec1f",
+        "signed_pages": 18
+      }
+    }
+  },
+  "var/jb/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib": {
+    "sha256": "d12d71743709ecc9e4635eda74050265f2c97d24fd59983515ee6163ccc3877f",
+    "slices": {
+      "arm64": {
+        "uuid": "fa8b1071-089b-322e-b9c8-177c2f4120e4",
+        "signed_pages": 30
+      },
+      "arm64e": {
+        "uuid": "e7255519-f5b1-3050-b158-bac2906df4fa",
+        "signed_pages": 29
+      }
+    }
+  },
+  "var/jb/Library/MobileSubstrate/DynamicLibraries/MacDock.dylib": {
+    "sha256": "29fcaf11a2ef13bbbe70ed687aee9d7a1f81127bb8b9a6f0fca2c5df946aad40",
+    "slices": {
+      "arm64": {
+        "uuid": "567431c4-92ca-305a-a19f-0a7e9cfe29dc",
+        "signed_pages": 25
+      },
+      "arm64e": {
+        "uuid": "a86a7ce3-c80c-33a1-aca3-c0055e7f2763",
+        "signed_pages": 25
+      }
+    }
+  },
+  "package": {
+    "file": "1.9.4plusx-Rootless.deb",
+    "sha256": "be8116705b07de4575fd2820d1f30be4adf4084c94ad786e0ad7ab0aa6eb431b",
+    "bytes": 12068388
+  }
+}

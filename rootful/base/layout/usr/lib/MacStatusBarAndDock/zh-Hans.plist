@@ -1,0 +1,2480 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key> %@ is hiding the app names.</key>
+	<string> %@ 当前正隐藏 App 名称。</string>
+	<key> %@ is hiding the page dots.</key>
+	<string> %@ 当前正隐藏页面指示点。</string>
+	<key> BigSurCenter loads after a respring.</key>
+	<string>重启主屏幕后加载 BigSurCenter。</string>
+	<key> BigSurCenter stays loaded until you respring.</key>
+	<string>重启主屏幕前，BigSurCenter 会继续运行。</string>
+	<key> Last cleared %@.</key>
+	<string> 上次清理：%@。</string>
+	<key> Show password</key>
+	<string> 显示密码</string>
+	<key> The slider doesn't resize Control Center on iPadOS 18 yet.</key>
+	<string>目前此滑块在 iPadOS 18 上不能调整控制中心大小。</string>
+	<key> The slider sets how large BigSurCenter appears when you open it from the status bar.</key>
+	<string>此滑块调整从状态栏打开 BigSurCenter 时的面板大小。</string>
+	<key> The slider sets how large Control Center appears.</key>
+	<string>使用滑块调整控制中心的显示大小。</string>
+	<key> ms late</key>
+	<string> 毫秒延迟</string>
+	<key>%.0f × %.0f pixels</key>
+	<string>%.0f × %.0f 像素</string>
+	<key>%@  (last %@)</key>
+	<string>%@（上次 %@）</string>
+	<key>%@  ·  %@  ·  Downloading…</key>
+	<string>%@  ·  %@  ·  正在下载…</string>
+	<key>%@  ·  %@ of %@</key>
+	<string>%@  ·  已下载 %@，共 %@</string>
+	<key>%@  ·  Downloading…</key>
+	<string>%@  ·  正在下载…</string>
+	<key>%@ (%.0f GB available)</key>
+	<string>%@（可用 %.0f GB）</string>
+	<key>%@ (%d-core CPU)</key>
+	<string>%@（%d 核 CPU）</string>
+	<key>%@ Available of %@</key>
+	<string>可用 %@，总计 %@</string>
+	<key>%@ Downloads</key>
+	<string>%@ 的下载</string>
+	<key>%@ High-Speed iPad Memory</key>
+	<string>%@ iPad 高速内存</string>
+	<key>%@ Unified Memory</key>
+	<string>%@ 统一内存</string>
+	<key>%@ Volume</key>
+	<string>%@ 音量</string>
+	<key>%@ app</key>
+	<string>App %@</string>
+	<key>%@ app, %@ data</key>
+	<string>App %@，数据 %@</string>
+	<key>%@ ended</key>
+	<string>%@ 已结束</string>
+	<key>%@ in use now</key>
+	<string>当前占用 %@</string>
+	<key>%@ is showing the mute icon.</key>
+	<string>静音图标目前由 %@ 显示。</string>
+	<key>%@ leaked since the last restart</key>
+	<string>自上次重启以来已泄漏 %@ 个</string>
+	<key>%@ per second</key>
+	<string>每秒 %@ 次</string>
+	<key>%@-inch (%.0f × %.0f)</key>
+	<string>%@ 英寸（%.0f × %.0f）</string>
+	<key>%d downloads in progress</key>
+	<string>%d 项下载正在进行</string>
+	<key>%d other parts</key>
+	<string>其他 %d 个组件</string>
+	<key>%d percent downloaded</key>
+	<string>已下载百分之 %d</string>
+	<key>%dh ago</key>
+	<string>%d 小时前</string>
+	<key>%dm ago</key>
+	<string>%d 分钟前</string>
+	<key>%ld Hz Refresh Rate</key>
+	<string>刷新率 %ld Hz</string>
+	<key>%ld hour(s) %ld minute(s) until %d%%</key>
+	<string>约 %ld 小时 %ld 分钟后充至 %d%%</string>
+	<key>%ld hour(s) until %d%%</key>
+	<string>约 %ld 小时后充至 %d%%</string>
+	<key>%ld minute(s) until %d%%</key>
+	<string>约 %ld 分钟后充至 %d%%</string>
+	<key>%lu Items</key>
+	<string>%lu 个项目</string>
+	<key>%lu More in Finder</key>
+	<string>在访达中查看更多（%lu 项）</string>
+	<key>%lu installed</key>
+	<string>已安装 %lu 个</string>
+	<key>%lu items</key>
+	<string>%lu 个项目</string>
+	<key>%lu of %lu selected</key>
+	<string>已选择 %lu 项，共 %lu 项</string>
+	<key>%lu processes</key>
+	<string>%lu 个进程</string>
+	<key>%s available of %s</key>
+	<string>可用 %s，共 %s</string>
+	<key>(this version)</key>
+	<string>（当前版本）</string>
+	<key>(unknown)</key>
+	<string>（未知）</string>
+	<key>1 download in progress</key>
+	<string>1 项下载正在进行</string>
+	<key>A Mac lock screen: the Mac clock, your picture and name, and Mac-style cards, on a blurred wallpaper. Each part can go back to iPadOS's own, and your widgets and notifications always stay where iPadOS puts them.</key>
+	<string>在模糊墙纸上使用 Mac 风格时钟、头像、姓名和卡片。每个部分都可恢复为 iPadOS 原生样式，小组件和通知的位置由系统决定。</string>
+	<key>A TV or monitor shows the iPad's screen. With Extend to External Display on, it is a second desktop with its own menu bar, Dock and app windows. This is experimental. You need a mouse or trackpad for it, and a hardware keyboard to type there.
+
+To move the pointer to the display, hold it at the top edge of the iPad's screen. To bring it back, keep pushing it against the bottom edge of the display.
+
+Full-Screen Apps Fill the Display is for apps that can't be windows, such as games. </key>
+	<string>电视或显示器默认镜像 iPad 屏幕。启用扩展到外接显示器后，它会成为第二个桌面，拥有独立菜单栏、程序坞和应用窗口。此功能仍在实验阶段，需要鼠标或触控板，并使用实体键盘输入。
+
+将指针停留在 iPad 屏幕上缘即可移到显示器；持续向显示器下缘移动即可返回。
+
+全屏应用填满显示器适用于游戏等不支持窗口化的应用。 </string>
+	<key>A light color turns the status bar text and icons dark, as on a Mac, unless its opacity is too low to make the bar light. A dark color is used while the text is light, and a light background goes behind dark text.</key>
+	<string>在背景透明度足够低时，浅色背景会像 Mac 一样搭配深色文字和图标；背景较深时则使用浅色文字与图标。</string>
+	<key>A name can't contain “/”. Please choose another name.</key>
+	<string>名称不能包含「/」，请选择其他名称。</string>
+	<key>A picture behind the first page of the Home Screen, where the desktop is. The other pages keep your iPadOS wallpaper.</key>
+	<string>只为作为桌面的主屏幕首页设置图片，其他页面继续使用 iPadOS 墙纸。</string>
+	<key>A suggested or Handoff app may also appear after your recent apps. Takes effect after a respring.</key>
+	<string>最近使用的应用之后也可能显示建议应用或接力应用。重启主屏幕后生效。</string>
+	<key>A web app opens one website in its own window, with its own icon on the Home Screen and in the Dock, as on a Mac. Its website data stays apart from your web browser's.</key>
+	<string>Web 应用可在独立窗口中打开网站，并在主屏幕和程序坞中显示专属图标，就像在 Mac 上一样。其网站数据与浏览器的数据分开保存。</string>
+	<key>APFS Encrypted Flash Storage</key>
+	<string>APFS 加密闪存</string>
+	<key>About</key>
+	<string>关于</string>
+	<key>About %@</key>
+	<string>关于 %@</string>
+	<key>About This iPad</key>
+	<string>关于本机</string>
+	<key>About This iPad Style</key>
+	<string>「关于本机」样式</string>
+	<key>Accent Color</key>
+	<string>强调色</string>
+	<key>Accessibility</key>
+	<string>辅助功能</string>
+	<key>Accessibility Shortcuts</key>
+	<string>辅助功能快捷键</string>
+	<key>Acknowledgements</key>
+	<string>致谢</string>
+	<key>Actions</key>
+	<string>操作</string>
+	<key>Active</key>
+	<string>活跃</string>
+	<key>Activities</key>
+	<string>活动</string>
+	<key>Activity Monitor</key>
+	<string>活动监视器</string>
+	<key>Adapt to Trackpad &amp; Mouse</key>
+	<string>适配触控板与鼠标</string>
+	<key>Adapt to Trackpad &amp; Mouse: while a trackpad or mouse is connected, such as the Magic Keyboard for iPad, going Home leaves the windows where they are, as on a Mac. Without one, Home minimizes them. A keyboard alone doesn't count.</key>
+	<string>适配触控板与鼠标：连接触控板或鼠标时，返回主屏幕会像 Mac 一样保留窗口；没有连接时则最小化。只有键盘不算，带触控板的 iPad 妙控键盘算。</string>
+	<key>Adaptive</key>
+	<string>自适应</string>
+	<key>Add</key>
+	<string>添加</string>
+	<key>Add App to Folder</key>
+	<string>添加 App 到文件夹</string>
+	<key>Add App to Folder in App Menus</key>
+	<string>在应用菜单中显示「添加到文件夹」</string>
+	<key>Add App…</key>
+	<string>添加应用…</string>
+	<key>Add Desktop</key>
+	<string>添加桌面</string>
+	<key>Add Web App</key>
+	<string>添加 Web 应用</string>
+	<key>Add Web App…</key>
+	<string>添加 Web 应用…</string>
+	<key>Add to Dock</key>
+	<string>添加到程序坞</string>
+	<key>Add to Dock…</key>
+	<string>添加到程序坞…</string>
+	<key>Add to Favorites</key>
+	<string>添加到个人收藏</string>
+	<key>Address (example.com)</key>
+	<string>网址（example.com）</string>
+	<key>Address Spaces</key>
+	<string>地址空间</string>
+	<key>Adds these to Spotlight, after Apple's own results. Tweak Settings Pages: your tweaks' settings pages and their settings, MacStatusBar&amp;Dock's too, open from Spotlight. Typing an action's name brings it to the top. Desktop and Downloads needs Files allowed in Settings &gt; Siri &amp; Search.</key>
+	<string>将这些项目添加到聚焦搜索，排在 Apple 的结果之后。可直接打开插件的设置页面和设置项，包括本插件。输入操作名称会将其置顶。搜索桌面与下载时，请在「设置 → Siri 与搜索」中允许「文件」参与搜索。</string>
+	<key>Adds these to Spotlight, after Apple's own results. Typing an action's name brings it to the top. Desktop and Downloads needs Files allowed in Settings &gt; Siri &amp; Search.</key>
+	<string>将这些项目添加到聚焦搜索，排在 Apple 的结果之后。输入操作名称会将其置顶。搜索桌面与下载时，请在「设置 → Siri 与搜索」中允许「文件」参与搜索。</string>
+	<key>Advanced</key>
+	<string>高级</string>
+	<key>Advanced Diagnostics</key>
+	<string>高级诊断</string>
+	<key>AirPods Menu</key>
+	<string>AirPods 菜单</string>
+	<key>Airplane Mode</key>
+	<string>飞行模式</string>
+	<key>All Apps</key>
+	<string>所有应用</string>
+	<key>Allowed Apps</key>
+	<string>允许退出的应用</string>
+	<key>Always</key>
+	<string>始终</string>
+	<key>Always Ask</key>
+	<string>始终询问</string>
+	<key>Always On</key>
+	<string>始终开启</string>
+	<key>Always Show</key>
+	<string>始终显示</string>
+	<key>An app's icon bounces in the Dock while the app opens, like on a Mac.</key>
+	<string>打开应用时，程序坞中的图标会像 Mac 上一样弹跳。</string>
+	<key>Animate Opening Applications</key>
+	<string>打开应用时播放动画</string>
+	<key>App</key>
+	<string>应用</string>
+	<key>App Documents</key>
+	<string>App 文稿</string>
+	<key>App Icon Corner Radius</key>
+	<string>应用图标圆角</string>
+	<key>App Library</key>
+	<string>App 资源库</string>
+	<key>App Memory</key>
+	<string>应用内存</string>
+	<key>App Menus</key>
+	<string>应用菜单</string>
+	<key>App Size in App Menus</key>
+	<string>在应用菜单中显示应用大小</string>
+	<key>App Size: </key>
+	<string>App 大小：</string>
+	<key>App Store ID</key>
+	<string>App Store 编号</string>
+	<key>App Store…</key>
+	<string>App Store…</string>
+	<key>App Window Sizes</key>
+	<string>应用窗口大小</string>
+	<key>Apple Apps</key>
+	<string>Apple 应用</string>
+	<key>Apple Diagnostics</key>
+	<string>Apple 诊断</string>
+	<key>Apple's Stage Manager does the windowing, with the Mac look on top. Other engines are not loaded.</key>
+	<string>窗口由 Apple 的台前调度管理，插件只提供 Mac 风格界面。其他引擎不加载。</string>
+	<key>Application</key>
+	<string>应用</string>
+	<key>Application Support</key>
+	<string>应用支持</string>
+	<key>Applications</key>
+	<string>应用程序</string>
+	<key>Apply</key>
+	<string>应用</string>
+	<key>Apps</key>
+	<string>应用</string>
+	<key>Apps show their own Live Activities on iPadOS 17 and later.</key>
+	<string>iPadOS 17 及更新版本支持应用显示自己的实时活动。</string>
+	<key>Asks before quitting it</key>
+	<string>退出前先确认</string>
+	<key>Audio</key>
+	<string>音频</string>
+	<key>Audio Menu</key>
+	<string>音频菜单</string>
+	<key>Audio Mixing</key>
+	<string>音频混合</string>
+	<key>Audio Settings</key>
+	<string>音频设置</string>
+	<key>Auto</key>
+	<string>自动</string>
+	<key>Auto-Join</key>
+	<string>自动加入</string>
+	<key>Auto-Quit Background Apps on Critical Pressure</key>
+	<string>内存严重不足时自动退出后台应用</string>
+	<key>Auto-Quit only closes background apps you explicitly select in Allowed Apps when memory pressure reaches Critical. Visible apps and apps playing or recording audio, in a call, or attached to a debugger are never closed.</key>
+	<string>内存严重不足时，只自动退出你在「允许退出的应用」中选定的后台应用。可见、播放或录制音频、正在通话或由调试器连接的应用不会被退出。</string>
+	<key>Automatic</key>
+	<string>自动</string>
+	<key>Automatically Hide and Show the Dock</key>
+	<string>自动隐藏和显示程序坞</string>
+	<key>Automatically Hide and Show the Status Bar</key>
+	<string>自动隐藏和显示状态栏</string>
+	<key>Available</key>
+	<string>可用</string>
+	<key>Back</key>
+	<string>返回</string>
+	<key>Back from %@</key>
+	<string>从%@返回</string>
+	<key>Background</key>
+	<string>背景</string>
+	<key>Background App Refresh…</key>
+	<string>后台 App 刷新…</string>
+	<key>Banner Style</key>
+	<string>横幅样式</string>
+	<key>Battery</key>
+	<string>电池</string>
+	<key>Battery Health</key>
+	<string>电池健康</string>
+	<key>Battery Level</key>
+	<string>电池电量</string>
+	<key>Battery Menu</key>
+	<string>电池菜单</string>
+	<key>Battery Percentage</key>
+	<string>电池百分比</string>
+	<key>Battery Percentage in Icon</key>
+	<string>在电池图标内显示百分比</string>
+	<key>Battery Settings…</key>
+	<string>电池设置…</string>
+	<key>Battery Usage</key>
+	<string>电池用量</string>
+	<key>Battery Use</key>
+	<string>电池使用情况</string>
+	<key>Block Trackers</key>
+	<string>阻止跟踪器</string>
+	<key>Bluetooth</key>
+	<string>蓝牙</string>
+	<key>Bluetooth Settings…</key>
+	<string>蓝牙设置…</string>
+	<key>Bluetooth: On</key>
+	<string>蓝牙：开启</string>
+	<key>Blurred Wallpaper</key>
+	<string>模糊墙纸</string>
+	<key>Bottom</key>
+	<string>底部</string>
+	<key>Bottom Edge</key>
+	<string>底部边缘</string>
+	<key>Bottom Half</key>
+	<string>下半边</string>
+	<key>Bottom Left</key>
+	<string>左下角</string>
+	<key>Bottom Right</key>
+	<string>右下角</string>
+	<key>Brightness</key>
+	<string>亮度</string>
+	<key>Bring All to Front</key>
+	<string>将所有窗口前置</string>
+	<key>Bring Back</key>
+	<string>恢复窗口</string>
+	<key>Bring Back All</key>
+	<string>恢复所有窗口</string>
+	<key>Built-in Display</key>
+	<string>内建显示器</string>
+	<key>Built-in Liquid Retina Display</key>
+	<string>内建 Liquid Retina 显示屏</string>
+	<key>Built-in Retina Display</key>
+	<string>内建 Retina 显示屏</string>
+	<key>Bundle ID</key>
+	<string>包标识符</string>
+	<key>CPU</key>
+	<string>CPU</string>
+	<key>CPU Load</key>
+	<string>CPU 负载</string>
+	<key>CPU Load %.0f%%</key>
+	<string>CPU 负载 %.0f%%</string>
+	<key>Cached Files</key>
+	<string>已缓存文件</string>
+	<key>Calculating storage…</key>
+	<string>正在计算储存空间…</string>
+	<key>Calls</key>
+	<string>通话</string>
+	<key>Calls, timers, music and other Live Activities show next to the status icons, like on a Mac. Tap one to control it.</key>
+	<string>通话、计时器、音乐等实时活动显示在状态图标旁。点按即可操作。</string>
+	<key>Cancel</key>
+	<string>取消</string>
+	<key>Cancel (%d %%)</key>
+	<string>取消（%d%%）</string>
+	<key>Case</key>
+	<string>充电盒</string>
+	<key>Center</key>
+	<string>居中</string>
+	<key>Change Desktop Picture</key>
+	<string>更改桌面图片</string>
+	<key>Change Desktop Picture…</key>
+	<string>更改桌面图片…</string>
+	<key>Change Icon…</key>
+	<string>更改图标…</string>
+	<key>Change Picture…</key>
+	<string>更换图片…</string>
+	<key>Change View</key>
+	<string>更改视图</string>
+	<key>Changed for this display. %@.</key>
+	<string>已为此显示器单独更改。%@。</string>
+	<key>Changes here apply to this display only.</key>
+	<string>此处的更改只应用于这台显示器。</string>
+	<key>Changes the corners of app icons on the desktop only. Folders, files and Home Screen icons are not affected. Until you move the slider, desktop app icons match your Home Screen app icons, icon theme included. Match Home Screen Icons brings that back.</key>
+	<string>仅调整桌面上应用图标的圆角，不影响文件、文件夹或主屏幕图标。未调整时，桌面应用图标与主屏幕一致，包括图标主题。选择「与主屏幕图标一致」即可还原。</string>
+	<key>Changes the size of desktop icons only. App icons on the Home Screen are not affected.</key>
+	<string>仅调整桌面图标大小，不影响主屏幕上的应用图标。</string>
+	<key>Charge Limit</key>
+	<string>充电上限</string>
+	<key>Charge Limit is not running right now.</key>
+	<string>充电上限当前未运行。</string>
+	<key>Charge Limit is paused while MacStatusBar&amp;Dock is off.</key>
+	<string>MacStatusBar&amp;Dock 关闭时，充电上限会暂停。</string>
+	<key>Charge to Full Now</key>
+	<string>立即充满电</string>
+	<key>Charging</key>
+	<string>正在充电</string>
+	<key>Charging Can't Be Paused</key>
+	<string>无法暂停充电</string>
+	<key>Charging On Hold</key>
+	<string>充电已暂停</string>
+	<key>Charging On Hold at %d%%</key>
+	<string>充电已暂停（%d%%）</string>
+	<key>Charging On Hold by iPadOS</key>
+	<string>iPadOS 已暂停充电</string>
+	<key>Charging is on hold by iPadOS.</key>
+	<string>iPadOS 已暂停充电。</string>
+	<key>Charging is on hold.</key>
+	<string>充电已暂停。</string>
+	<key>Charging on hold. iPad is using the power adapter.</key>
+	<string>充电已暂停，iPad 正由电源适配器供电。</string>
+	<key>Charging to #% until iPad is unplugged.</key>
+	<string>正在充电至 #%，拔掉电源后恢复原设定。</string>
+	<key>Charging to #%.</key>
+	<string>正在充电至 #%。</string>
+	<key>Charging to %d%%</key>
+	<string>正在充电至 %d%%</string>
+	<key>Check for Updates…</key>
+	<string>检查更新…</string>
+	<key>Checking the web engine…</key>
+	<string>正在检查 Web 引擎…</string>
+	<key>Chip</key>
+	<string>芯片</string>
+	<key>Choicy is needed</key>
+	<string>需要安装 Choicy</string>
+	<key>Choose an app to force quit</key>
+	<string>选择要强制退出的应用</string>
+	<key>Choose from Photos...</key>
+	<string>从照片中选取…</string>
+	<key>Choose from Photos…</key>
+	<string>从照片中选取…</string>
+	<key>Classic (Rocket)</key>
+	<string>经典（火箭）</string>
+	<key>Classic (macOS Monterey and earlier)</key>
+	<string>经典（macOS Monterey 及更早版本）</string>
+	<key>Classic (macOS Sequoia and earlier)</key>
+	<string>经典（macOS Sequoia 及更早版本）</string>
+	<key>Clean Up</key>
+	<string>整理</string>
+	<key>Clean Up By</key>
+	<string>整理方式</string>
+	<key>Clear</key>
+	<string>清除</string>
+	<key>Clear Clipboard</key>
+	<string>清空剪贴板</string>
+	<key>Clear Downloads</key>
+	<string>清除下载</string>
+	<key>Clear Reload History</key>
+	<string>清除重新加载记录</string>
+	<key>Click or tap the AirPods icon in the status bar to see the battery of your AirPods and their case, and to change noise control, like on a Mac.</key>
+	<string>点按状态栏中的 AirPods 图标，查看耳机与充电盒的电量，或切换噪声控制模式。</string>
+	<key>Clipboard is empty</key>
+	<string>剪贴板为空</string>
+	<key>Clock</key>
+	<string>时钟</string>
+	<key>Clock Opens Today View</key>
+	<string>点按时钟打开今天视图</string>
+	<key>Clock Style</key>
+	<string>时钟样式</string>
+	<key>Close</key>
+	<string>关闭</string>
+	<key>Close All</key>
+	<string>关闭全部</string>
+	<key>Close All Windows</key>
+	<string>关闭所有窗口</string>
+	<key>Close Tab</key>
+	<string>关闭标签页</string>
+	<key>Close Window</key>
+	<string>关闭窗口</string>
+	<key>Close Windows</key>
+	<string>关闭窗口</string>
+	<key>Closed for low memory</key>
+	<string>因内存不足而关闭</string>
+	<key>Collapse</key>
+	<string>收起</string>
+	<key>Color</key>
+	<string>颜色</string>
+	<key>Color puts your color on the Dock, from see-through to solid. It starts as your Status Bar Background color. The dots under open apps and the dividers turn dark or light to stay readable. Glass Shelf keeps its own glass.</key>
+	<string>可以为程序坞自定颜色与透明度，初始颜色与状态栏背景相同。应用指示点及分隔线会自动切换深浅。「立体玻璃」保留原有的玻璃效果。</string>
+	<key>Compress</key>
+	<string>压缩</string>
+	<key>Compressed</key>
+	<string>已压缩</string>
+	<key>Compressed Memory</key>
+	<string>已压缩内存</string>
+	<key>Connect</key>
+	<string>连接</string>
+	<key>Connect a Display</key>
+	<string>连接显示器</string>
+	<key>Connected</key>
+	<string>已连接</string>
+	<key>Connected Devices</key>
+	<string>已连接的设备</string>
+	<key>Connectivity</key>
+	<string>网络连接</string>
+	<key>Continue</key>
+	<string>继续</string>
+	<key>Continue Anyway</key>
+	<string>仍然继续</string>
+	<key>Control Center</key>
+	<string>控制中心</string>
+	<key>Control Center Size</key>
+	<string>控制中心大小</string>
+	<key>Control Center Style</key>
+	<string>控制中心样式</string>
+	<key>Control Center layout</key>
+	<string>控制中心布局</string>
+	<key>Conversation Awareness</key>
+	<string>对话感知</string>
+	<key>Copied from Reynard</key>
+	<string>已从 Reynard 复制</string>
+	<key>Copied from the Reynard app on this iPad</key>
+	<string>已从本机的 Reynard 复制</string>
+	<key>Copy</key>
+	<string>拷贝</string>
+	<key>Copy Address</key>
+	<string>拷贝地址</string>
+	<key>Copy Link</key>
+	<string>拷贝链接</string>
+	<key>Copy Name</key>
+	<string>拷贝名称</string>
+	<key>Copy Path</key>
+	<string>拷贝路径</string>
+	<key>Copy URL</key>
+	<string>拷贝网址</string>
+	<key>Copy to</key>
+	<string>拷贝到</string>
+	<key>Copy to Folder…</key>
+	<string>拷贝到文件夹…</string>
+	<key>Copy “%@”</key>
+	<string>拷贝「%@」</string>
+	<key>Copying…</key>
+	<string>正在拷贝…</string>
+	<key>Could Not Open</key>
+	<string>无法打开</string>
+	<key>Crash Reporter</key>
+	<string>崩溃报告</string>
+	<key>Create</key>
+	<string>创建</string>
+	<key>Create Folder</key>
+	<string>创建文件夹</string>
+	<key>Current</key>
+	<string>当前</string>
+	<key>Custom</key>
+	<string>自定</string>
+	<key>Custom (%.0f pt)</key>
+	<string>自定（%.0f 点）</string>
+	<key>Custom Wallpapers</key>
+	<string>自定墙纸</string>
+	<key>Cut</key>
+	<string>剪切</string>
+	<key>Cut Here</key>
+	<string>剪切到这里</string>
+	<key>Cycle Count</key>
+	<string>循环次数</string>
+	<key>Dark Mode</key>
+	<string>深色模式</string>
+	<key>Date</key>
+	<string>日期</string>
+	<key>Date Added</key>
+	<string>添加日期</string>
+	<key>Date Created</key>
+	<string>创建日期</string>
+	<key>Date Last Opened</key>
+	<string>上次打开日期</string>
+	<key>Date Modified</key>
+	<string>修改日期</string>
+	<key>Default</key>
+	<string>默认</string>
+	<key>Default: On</key>
+	<string>默认：开启</string>
+	<key>Delete</key>
+	<string>删除</string>
+	<key>Delete %@ Immediately…</key>
+	<string>立即删除 %@…</string>
+	<key>Delete %lu Items</key>
+	<string>删除 %lu 个项目</string>
+	<key>Delete %lu Items?</key>
+	<string>要删除 %lu 个项目吗？</string>
+	<key>Delete Immediately</key>
+	<string>立即删除</string>
+	<key>Delete Immediately…</key>
+	<string>立即删除…</string>
+	<key>Delete Web App</key>
+	<string>删除 Web 应用</string>
+	<key>Delete “%@”?</key>
+	<string>要删除「%@」吗？</string>
+	<key>Desktop</key>
+	<string>桌面</string>
+	<key>Desktop %d</key>
+	<string>桌面 %d</string>
+	<key>Desktop %lu</key>
+	<string>桌面 %lu</string>
+	<key>Desktop Icons</key>
+	<string>桌面图标</string>
+	<key>Desktop Picture</key>
+	<string>桌面图片</string>
+	<key>Desktop Pictures</key>
+	<string>桌面图片</string>
+	<key>Desktop Settings…</key>
+	<string>桌面设置…</string>
+	<key>Desktop and Downloads</key>
+	<string>桌面与下载</string>
+	<key>Desktop icons show the files and folders in On My iPad &gt; Desktop on the first page of the Home Screen. They are separate from your app icons, which stay as they are. Drag files and folders from Finder or the Downloads stack in the Dock straight onto the desktop to add them there. Hold the desktop and choose New Sticky Note to add a note.</key>
+	<string>主屏幕首页显示「我的 iPad → 桌面」中的文件和文件夹，不影响原有应用图标。可从访达或程序坞的下载叠放将项目直接拖到桌面。长按桌面并选择「新建便笺」即可添加便笺。</string>
+	<key>Details</key>
+	<string>详细信息</string>
+	<key>Developer</key>
+	<string>开发者</string>
+	<key>Device</key>
+	<string>设备</string>
+	<key>Device Name</key>
+	<string>设备名称</string>
+	<key>Devices</key>
+	<string>设备</string>
+	<key>Diagnostics</key>
+	<string>诊断</string>
+	<key>Disable</key>
+	<string>停用</string>
+	<key>Disabled</key>
+	<string>已停用</string>
+	<key>Disconnect</key>
+	<string>断开连接</string>
+	<key>Disconnect Display</key>
+	<string>断开显示器</string>
+	<key>Disk</key>
+	<string>磁盘</string>
+	<key>Disk Icon Style</key>
+	<string>磁盘图标样式</string>
+	<key>Dismiss</key>
+	<string>关闭</string>
+	<key>Display</key>
+	<string>显示</string>
+	<key>Display &amp; Brightness</key>
+	<string>显示与亮度</string>
+	<key>Display &amp; Sound</key>
+	<string>显示与声音</string>
+	<key>Display Menu</key>
+	<string>显示菜单</string>
+	<key>Display Name</key>
+	<string>显示名称</string>
+	<key>Display Settings</key>
+	<string>显示器设置</string>
+	<key>Display Settings is off. Every display uses your iPad's settings.</key>
+	<string>显示器设置已关闭，所有显示器均使用 iPad 的设置。</string>
+	<key>Display Settings…</key>
+	<string>显示设置…</string>
+	<key>Display Zoom</key>
+	<string>显示缩放</string>
+	<key>Displays</key>
+	<string>显示器</string>
+	<key>Displays up to two lines at the bottom of the Lock Screen. System prompts such as Passcode, Face ID, Touch ID and accessory alerts always take priority.</key>
+	<string>在锁定屏幕底部最多显示两行。密码、面容 ID、触控 ID 和配件提醒等系统提示优先显示。</string>
+	<key>Do Nothing</key>
+	<string>不执行操作</string>
+	<key>Dock</key>
+	<string>程序坞</string>
+	<key>Dock Background</key>
+	<string>程序坞背景</string>
+	<key>Dock Style</key>
+	<string>程序坞样式</string>
+	<key>Documents</key>
+	<string>文稿</string>
+	<key>Done</key>
+	<string>完成</string>
+	<key>Dot + Available RAM</key>
+	<string>状态点及可用内存</string>
+	<key>Dot + Used RAM</key>
+	<string>状态点及已用内存</string>
+	<key>Double-Tap a Title Bar to</key>
+	<string>双击标题栏时</string>
+	<key>Download</key>
+	<string>下载</string>
+	<key>Download Again</key>
+	<string>重新下载</string>
+	<key>Download Failed</key>
+	<string>下载失败</string>
+	<key>Download File</key>
+	<string>下载文件</string>
+	<key>Download Location</key>
+	<string>下载位置</string>
+	<key>Download paused</key>
+	<string>下载已暂停</string>
+	<key>Downloaded</key>
+	<string>已下载</string>
+	<key>Downloading</key>
+	<string>正在下载</string>
+	<key>Downloading the web engine… %@</key>
+	<string>正在下载 Web 引擎… %@</string>
+	<key>Downloading “%@” from iCloud…</key>
+	<string>正在从 iCloud 下载「%@」…</string>
+	<key>Downloading…</key>
+	<string>正在下载…</string>
+	<key>Downloads</key>
+	<string>下载</string>
+	<key>Downloads From</key>
+	<string>显示下载来源</string>
+	<key>Downloads From…</key>
+	<string>下载来源…</string>
+	<key>Downloads Stack</key>
+	<string>下载叠放</string>
+	<key>Downloads once with the first web app (about 114 MB)</key>
+	<string>首次添加时下载（约 114 MB）</string>
+	<key>Drag a Corner into a Window</key>
+	<string>拖动底角切换为窗口</string>
+	<key>Drag a Corner into a Window: drag a full-screen app's bottom corner inward to turn it into a window. While on, swipes that start in those corners do this instead of Screenshot, Quick Note or going Home.</key>
+	<string>拖动底角切换为窗口：将全屏应用的底角向内拖动即可转成窗口。开启后，这些底角手势不再执行截图、快速备忘录或返回主屏幕。</string>
+	<key>Drop into Nested Folders</key>
+	<string>允许拖放到子文件夹</string>
+	<key>Duplicate</key>
+	<string>复制</string>
+	<key>Duplicate Window</key>
+	<string>复制窗口</string>
+	<key>Edit</key>
+	<string>编辑</string>
+	<key>Edit Go Menu…</key>
+	<string>编辑「前往」菜单…</string>
+	<key>Edit Home Screen</key>
+	<string>编辑主屏幕</string>
+	<key>Eject</key>
+	<string>推出</string>
+	<key>Eject All %d Volumes?</key>
+	<string>要推出全部 %d 个宗卷吗？</string>
+	<key>Eject “%@”</key>
+	<string>推出「%@」</string>
+	<key>Empty</key>
+	<string>空</string>
+	<key>Empty Folder</key>
+	<string>空文件夹</string>
+	<key>Empty Trash</key>
+	<string>清倒废纸篓</string>
+	<key>Empty Trash?</key>
+	<string>要清倒废纸篓吗？</string>
+	<key>Empty Trash…</key>
+	<string>清倒废纸篓…</string>
+	<key>Empty the Trash?</key>
+	<string>要清倒废纸篓吗？</string>
+	<key>Enable</key>
+	<string>启用</string>
+	<key>Enable Windowing</key>
+	<string>启用窗口化</string>
+	<key>Enabled</key>
+	<string>已启用</string>
+	<key>Enabled Apps</key>
+	<string>已启用的应用</string>
+	<key>Enclosing Folder</key>
+	<string>上一级文件夹</string>
+	<key>Ended</key>
+	<string>已结束</string>
+	<key>Enter Full Screen</key>
+	<string>进入全屏</string>
+	<key>Enter Value</key>
+	<string>输入数值</string>
+	<key>Enter the password for this Wi-Fi network.</key>
+	<string>输入此无线局域网的密码。</string>
+	<key>Error</key>
+	<string>错误</string>
+	<key>Esc Ends Typing in Windows</key>
+	<string>按 Esc 结束窗口内的输入</string>
+	<key>Esc Ends Typing in Windows: Esc puts away the text cursor in a windowed app, like clicking the desktop. Terminal apps keep their Esc.</key>
+	<string>按 Esc 结束窗口内的输入：在小窗中按 Esc 可退出文本输入，就像点按桌面。终端类应用仍保留原有的 Esc 功能。</string>
+	<key>Esc puts away the text cursor in a windowed app, like clicking the desktop. Terminal apps keep their Esc.</key>
+	<string>在小窗中按 Esc 可退出文本输入，就像点按桌面。终端类应用仍保留原有的 Esc 功能。</string>
+	<key>Escape Closes App Library</key>
+	<string>按 Esc 关闭 App 资源库</string>
+	<key>Every setting of this display goes back to your iPad's.</key>
+	<string>此显示器的所有选项都将恢复为 iPad 的设置。</string>
+	<key>Exceeded app memory limit</key>
+	<string>超出 App 内存上限</string>
+	<key>Exceeded background memory budget</key>
+	<string>超出后台内存配额</string>
+	<key>Exit Full Screen</key>
+	<string>退出全屏</string>
+	<key>Expand</key>
+	<string>展开</string>
+	<key>Explore</key>
+	<string>浏览</string>
+	<key>Export</key>
+	<string>导出</string>
+	<key>Extend to External Display (Experimental)</key>
+	<string>扩展到外接显示器（实验功能）</string>
+	<key>Extend to External Display needs the Aerial window engine.
+
+</key>
+	<string>扩展到外接显示器需要 Aerial 窗口引擎。
+
+</string>
+	<key>External Disks</key>
+	<string>外置磁盘</string>
+	<key>External Display</key>
+	<string>外接显示器</string>
+	<key>Extra Large</key>
+	<string>特大</string>
+	<key>Extract</key>
+	<string>解压</string>
+	<key>Extract Here</key>
+	<string>解压到此处</string>
+	<key>Failed</key>
+	<string>失败</string>
+	<key>Favorites</key>
+	<string>个人收藏</string>
+	<key>File</key>
+	<string>文件</string>
+	<key>Fill</key>
+	<string>填充</string>
+	<key>Fill Desktop</key>
+	<string>填充桌面</string>
+	<key>Fill Screen</key>
+	<string>填满屏幕</string>
+	<key>Finder</key>
+	<string>访达</string>
+	<key>Finder and TextEdit windows still use this setting.</key>
+	<string>访达和文本编辑窗口仍采用此设置。</string>
+	<key>Finder is off, so the desktop is off too. Turn on Finder in Status Bar.</key>
+	<string>访达已关闭，桌面功能也随之停用。请到「状态栏」中开启访达。</string>
+	<key>Find…</key>
+	<string>查找…</string>
+	<key>Fit</key>
+	<string>适合大小</string>
+	<key>Fit to Screen</key>
+	<string>适合屏幕大小</string>
+	<key>Fit to Window</key>
+	<string>适合窗口大小</string>
+	<key>Fix View to First Page</key>
+	<string>将视图固定在首页</string>
+	<key>Fixed</key>
+	<string>固定</string>
+	<key>Focus</key>
+	<string>专注模式</string>
+	<key>Folder</key>
+	<string>文件夹</string>
+	<key>Folder Apps in Folder Menus</key>
+	<string>在文件夹菜单中显示其中的应用</string>
+	<key>Force Quit</key>
+	<string>强制退出</string>
+	<key>Force Quit %@</key>
+	<string>强制退出 %@</string>
+	<key>Force Quit %@…</key>
+	<string>强制退出 %@…</string>
+	<key>Force Quit All</key>
+	<string>强制退出全部</string>
+	<key>Force Quit All Apps…</key>
+	<string>强制退出所有应用…</string>
+	<key>Force Quit Applications</key>
+	<string>强制退出应用</string>
+	<key>Force Quit Applications…</key>
+	<string>强制退出应用…</string>
+	<key>Force Quit Apps…</key>
+	<string>强制退出应用…</string>
+	<key>Force Quit in App Menus</key>
+	<string>在应用菜单中显示「强制退出」</string>
+	<key>Forget %@?</key>
+	<string>要忽略 %@ 吗？</string>
+	<key>Forget Display</key>
+	<string>忽略此显示器</string>
+	<key>Forget This Display</key>
+	<string>忽略此显示器</string>
+	<key>Forward</key>
+	<string>前进</string>
+	<key>Freeze</key>
+	<string>冻结</string>
+	<key>Front Window Only</key>
+	<string>仅前台窗口</string>
+	<key>Frosted</key>
+	<string>磨砂玻璃</string>
+	<key>Full</key>
+	<string>已满</string>
+	<key>Full Keyboard Access</key>
+	<string>全键盘控制</string>
+	<key>Full Screen</key>
+	<string>全屏</string>
+	<key>Full Window</key>
+	<string>完整窗口</string>
+	<key>Full-Screen Apps Fill the Display</key>
+	<string>全屏应用填满显示器</string>
+	<key>Full-screen extended display is coming soon.</key>
+	<string>全屏扩展显示功能暂未推出。</string>
+	<key>Fully Charged</key>
+	<string>已充满</string>
+	<key>Fully charged.</key>
+	<string>电池已充满。</string>
+	<key>GET</key>
+	<string>获取</string>
+	<key>Gap to Screen Edge</key>
+	<string>距屏幕边缘</string>
+	<key>General</key>
+	<string>通用</string>
+	<key>General Preferences</key>
+	<string>通用偏好设置</string>
+	<key>General Settings</key>
+	<string>通用设置</string>
+	<key>Get</key>
+	<string>获取</string>
+	<key>Get Info</key>
+	<string>显示简介</string>
+	<key>Get Info…</key>
+	<string>显示简介…</string>
+	<key>Glass Shelf</key>
+	<string>立体玻璃</string>
+	<key>Glass Shelf is the Dock of Mac OS X 10.5 to 10.9, a dark panel at the sides as it was then. Frosted is the Dock of 10.10 to 10.15.</key>
+	<string>「立体玻璃」仿照 Mac OS X 10.5 至 10.9 的程序坞，位于屏幕两侧时使用深色面板。「磨砂玻璃」仿照 10.10 至 10.15 的样式。</string>
+	<key>Go</key>
+	<string>前往</string>
+	<key>Go Menu</key>
+	<string>「前往」菜单</string>
+	<key>Go to Folder…</key>
+	<string>前往文件夹…</string>
+	<key>Go to the App's Desktop</key>
+	<string>切换到应用所在的桌面</string>
+	<key>Go to the App's Desktop: opening an app whose window is on another desktop takes you there. When it's off, the window comes to the desktop you're on.</key>
+	<string>切换到应用所在的桌面：打开在其他桌面已有窗口的应用时，前往该桌面。关闭此选项后，窗口会移到当前桌面。</string>
+	<key>Go to the App's Desktop: opening an app whose window is on another desktop takes you there. When it's off, the window comes to the desktop you're on.
+
+Swipe Up to Quit: flicking a window up in the Mac Switcher, or swiping it up with two fingers on a trackpad, quits the app, as in the App Switcher. Drag a window to move it to another desktop.
+
+Recent Apps with Left-Edge Swipe: swiping in from the left edge shows Stage Manager's recent apps. With the Dock at Left, that swipe stays the Dock's.
+
+Recent Windows Strip: minimized windows wait at the side of the desktop as small pictures, as with Stage Manager on a Mac. Tap or click one to swap it with the window in front, or drag it out to where you want it. Drag a window to the strip to put it there. The Home Screen keeps room for it. When a window covers the strip, move the pointer to the edge, tap its handle, or choose Window &gt; Show Recent Windows.</key>
+	<string>切换到应用所在的桌面：打开在其他桌面已有窗口的应用时，前往该桌面。关闭此选项后，窗口会移到当前桌面。
+
+上划退出应用：在 Mac 风格窗口切换器中上划窗口，或在触控板上用双指上划，效果与系统的应用切换器相同。可拖动窗口将其移到其他桌面。
+
+从左边缘滑动显示最近应用：从左侧向内滑动会显示台前调度的最近应用。程序坞位于左侧时，此手势仍用于显示程序坞。
+
+最近窗口侧栏：像 Mac 的台前调度一样，最小化窗口以缩略图停靠在桌面一侧。可点按缩略图与前台窗口交换，也可直接拖到所需位置。将窗口拖到侧栏即可放入。侧栏被遮挡时，可将指针移到屏幕边缘、点按控制柄，或选择「窗口 → 显示最近窗口」。</string>
+	<key>Go to the folder:</key>
+	<string>前往文件夹：</string>
+	<key>Good</key>
+	<string>良好</string>
+	<key>Graphics</key>
+	<string>图形</string>
+	<key>Grid</key>
+	<string>网格</string>
+	<key>Group Notifications by App</key>
+	<string>按应用将通知分组</string>
+	<key>Handle Style</key>
+	<string>控制柄样式</string>
+	<key>Haptic Touch Menus</key>
+	<string>触感触控菜单</string>
+	<key>Hardware &amp; Diagnostics</key>
+	<string>硬件与诊断</string>
+	<key>Head Tracked</key>
+	<string>头部跟踪</string>
+	<key>Headphones</key>
+	<string>耳机</string>
+	<key>Help</key>
+	<string>帮助</string>
+	<key>Help &amp; Support</key>
+	<string>帮助与支持</string>
+	<key>Hide</key>
+	<string>隐藏</string>
+	<key>Hide All Windows</key>
+	<string>隐藏所有窗口</string>
+	<key>Hide Desktop Icon Names</key>
+	<string>隐藏桌面图标名称</string>
+	<key>Hide Desktop Icons</key>
+	<string>隐藏桌面图标</string>
+	<key>Hide Details</key>
+	<string>隐藏详情</string>
+	<key>Hide Grabber</key>
+	<string>隐藏控制中心拉条</string>
+	<key>Hide Hidden Files</key>
+	<string>隐藏隐藏文件</string>
+	<key>Hide Icon Names</key>
+	<string>隐藏图标名称</string>
+	<key>Hide Large Titles</key>
+	<string>隐藏大标题</string>
+	<key>Hide Menu Bar</key>
+	<string>隐藏菜单栏</string>
+	<key>Hide Multitasking Dots</key>
+	<string>隐藏多任务处理圆点</string>
+	<key>Hide Sidebar</key>
+	<string>隐藏边栏</string>
+	<key>Hide Status Bar on Lock Screen</key>
+	<string>在锁定屏幕上隐藏状态栏</string>
+	<key>Hide Sticky Notes</key>
+	<string>隐藏便笺</string>
+	<key>Hold a dragged item over a folder on the desktop or the Downloads stack in the Dock to open a menu of the folders inside, then drop it into any of them.</key>
+	<string>将项目拖到桌面文件夹或程序坞的下载叠放上方并停留，即可展开子文件夹菜单，再拖放到目标文件夹中。</string>
+	<key>Home</key>
+	<string>主目录</string>
+	<key>Home Minimizes Windows</key>
+	<string>返回主屏幕时最小化窗口</string>
+	<key>Home Minimizes Windows is off while a trackpad or mouse is connected, because Adapt to Trackpad &amp; Mouse is on.</key>
+	<string>已开启「适配触控板与鼠标」，因此连接触控板或鼠标时，返回主屏幕不会最小化窗口。</string>
+	<key>Home Minimizes Windows: swiping up from the bottom or pressing the Home button minimizes the windows, so the Home Screen shows. Opening an app brings its window back.</key>
+	<string>返回主屏幕时最小化窗口：从底部上划或按主屏幕按钮会最小化窗口。再次打开应用可恢复其窗口。</string>
+	<key>Home Screen</key>
+	<string>主屏幕</string>
+	<key>Hypervisor framework</key>
+	<string>虚拟机管理程序框架</string>
+	<key>Icon Size</key>
+	<string>图标大小</string>
+	<key>Icon View</key>
+	<string>图标显示</string>
+	<key>Icons</key>
+	<string>图标</string>
+	<key>Idle</key>
+	<string>空闲</string>
+	<key>If something doesn’t work as it should (the menu bar, the Dock, a window or an app), tap Report a Problem. It opens a GitHub issue in your browser with your iPad model, iPadOS and tweak version filled in. The report is part of the link, so GitHub receives it when the page opens; it is only posted if you submit it. Some apps, like many games, can’t run in a window: use those full screen.</key>
+	<string>如果菜单栏、程序坞、窗口或应用出现异常，可点按「报告问题」。浏览器会打开 GitHub 问题页面，并预填 iPad 型号、iPadOS 和插件版本。报告内容包含在链接中，打开页面时 GitHub 即可收到，但只有提交后才会公开。许多游戏等应用不支持窗口模式，请全屏使用。</string>
+	<key>If the edges are cut off, set the TV's picture size to Just Scan or Screen Fit.</key>
+	<string>如果边缘被裁剪，请将电视的画面大小设为「点对点」或「适应屏幕」。</string>
+	<key>Import</key>
+	<string>导入</string>
+	<key>In Settings (this page's parts)</key>
+	<string>设置中的组件（此页面）</string>
+	<key>In This Folder</key>
+	<string>在此文件夹中</string>
+	<key>In portrait, the Dock uses all its room. Icon Size applies in landscape, or with this switch off.</key>
+	<string>开启后，竖屏的程序坞尽量利用可用空间。「图标大小」仅在横屏或关闭此选项后生效。</string>
+	<key>Inactive</key>
+	<string>未活动</string>
+	<key>Include Background Daemon Crashes</key>
+	<string>包括后台守护进程崩溃</string>
+	<key>Include Tweak Settings</key>
+	<string>包含插件设置</string>
+	<key>Includes each app's helper and WebKit processes. Relaunch closes the app cleanly and reopens it in your active windowing mode.</key>
+	<string>统计包括各应用的辅助进程和 WebKit 进程。「重新打开」会正常退出应用，再按当前窗口模式打开。</string>
+	<key>Information</key>
+	<string>信息</string>
+	<key>Initials</key>
+	<string>姓名首字母</string>
+	<key>Injection</key>
+	<string>注入框架</string>
+	<key>Input Volume</key>
+	<string>输入音量</string>
+	<key>Install</key>
+	<string>安装</string>
+	<key>Installed</key>
+	<string>已安装</string>
+	<key>Its settings are deleted. It starts with your iPad's settings the next time it connects.</key>
+	<string>此显示器的设置会被删除。下次连接时将沿用 iPad 的设置。</string>
+	<key>Jailbreak</key>
+	<string>越狱</string>
+	<key>Join</key>
+	<string>加入</string>
+	<key>Joining…</key>
+	<string>正在加入…</string>
+	<key>Just now</key>
+	<string>刚刚</string>
+	<key>Keep Both</key>
+	<string>保留两者</string>
+	<key>Keep Covered Windows in Front</key>
+	<string>将被完全遮挡的小窗保留在前</string>
+	<key>Keep Covered Windows in Front: when a window comes to the front, any smaller window it would cover completely stays in front of it, so it's never lost behind a bigger window.</key>
+	<string>将被完全遮挡的小窗保留在前：当较大窗口来到前台时，本会被完全盖住的小窗口仍显示在它前面。</string>
+	<key>Keep Folders on Top</key>
+	<string>文件夹置顶</string>
+	<key>Keep Folders on Top:</key>
+	<string>文件夹置顶：</string>
+	<key>Keep Folders on Top: in Finder windows sorted by name, folders come before files, as on a Mac.</key>
+	<string>在访达中按名称排序时，将文件夹排在文件前面，和 Mac 上一样。</string>
+	<key>Keep Open</key>
+	<string>保持打开</string>
+	<key>Keep Running in Background</key>
+	<string>在后台保持运行</string>
+	<key>Keep Tailspin Off</key>
+	<string>保持 Tailspin 关闭</string>
+	<key>Keep Tailspin Off: iPadOS turns on tailspin, a performance trace for Apple's diagnostics, for a few days at a time. It holds tens of MB of memory and samples the whole system many times a second.</key>
+	<string>保持 Tailspin 关闭：iPadOS 有时会开启 Tailspin 为 Apple 收集性能诊断数据。这项功能可能持续几天，占用数十 MB 内存，并频繁采样系统状态。</string>
+	<key>Keep Windows Visible</key>
+	<string>保持窗口可见</string>
+	<key>Keep in Dock</key>
+	<string>在程序坞中保留</string>
+	<key>Keeps the Home Screen on its first page so horizontal swipes do not leave the desktop. Today View, Edit Home Screen, Spotlight, the Dock and the App Library icon in the Dock stay available.</key>
+	<string>将主屏幕固定在首页，横向轻扫不会离开桌面。仍可使用今天视图、编辑主屏幕、聚焦搜索、程序坞和其中的 App 资源库图标。</string>
+	<key>Kernel</key>
+	<string>内核</string>
+	<key>Keyboard</key>
+	<string>键盘</string>
+	<key>Keyboard Brightness</key>
+	<string>键盘亮度</string>
+	<key>Keyboard Button in Status Bar</key>
+	<string>状态栏键盘按钮</string>
+	<key>Keyboard Button in Status Bar (Experimental)</key>
+	<string>状态栏键盘按钮（实验功能）</string>
+	<key>Keyboard Shortcuts</key>
+	<string>键盘快捷键</string>
+	<key>Kind</key>
+	<string>种类</string>
+	<key>Known Networks</key>
+	<string>已知网络</string>
+	<key>Large</key>
+	<string>大</string>
+	<key>Larger Dock in Portrait</key>
+	<string>竖屏时放大程序坞</string>
+	<key>Larger Text</key>
+	<string>较大文字</string>
+	<key>Last Modified</key>
+	<string>修改日期</string>
+	<key>Later</key>
+	<string>稍后</string>
+	<key>Launchpad Icon</key>
+	<string>启动台图标</string>
+	<key>Learn More</key>
+	<string>进一步了解</string>
+	<key>Left</key>
+	<string>左侧</string>
+	<key>Left AirPod</key>
+	<string>左侧 AirPod</string>
+	<key>Left Edge</key>
+	<string>左边缘</string>
+	<key>Left Half</key>
+	<string>左半边</string>
+	<key>Left and Right apply in landscape. In portrait the Dock stays at the bottom.</key>
+	<string>「左侧」和「右侧」仅在横屏时生效。竖屏时程序坞仍位于底部。</string>
+	<key>Less than a minute until %d%%</key>
+	<string>不到 1 分钟即可充至 %d%%</string>
+	<key>Link</key>
+	<string>链接</string>
+	<key>List</key>
+	<string>列表</string>
+	<key>List View</key>
+	<string>列表显示</string>
+	<key>Lists apps iPadOS closed for low memory in the last 24 hours. Normal background idle exits and apps you quit yourself are excluded.</key>
+	<string>列出过去 24 小时内因内存不足而被 iPadOS 关闭的应用。不包括正常的后台闲置退出和手动退出。</string>
+	<key>Live Activities</key>
+	<string>实时活动</string>
+	<key>Live Activities in Menu Bar</key>
+	<string>在菜单栏中显示实时活动</string>
+	<key>Live Activity</key>
+	<string>实时活动</string>
+	<key>Locations</key>
+	<string>位置</string>
+	<key>Lock Message</key>
+	<string>锁屏留言</string>
+	<key>Lock Screen</key>
+	<string>锁定屏幕</string>
+	<key>Lock iPad</key>
+	<string>锁定 iPad</string>
+	<key>Locks this iPad</key>
+	<string>锁定此 iPad</string>
+	<key>Low Memory</key>
+	<string>内存不足</string>
+	<key>Low Power Mode</key>
+	<string>低电量模式</string>
+	<key>Low memory</key>
+	<string>内存不足</string>
+	<key>Low storage memory pressure</key>
+	<string>储存空间不足导致内存压力</string>
+	<key>Low-Memory Banner</key>
+	<string>内存不足横幅提醒</string>
+	<key>Mac (Fan and Grid)</key>
+	<string>Mac 样式（扇形与网格）</string>
+	<key>Mac Lock Screen</key>
+	<string>Mac 风格锁定屏幕</string>
+	<key>Mac Switcher</key>
+	<string>Mac 风格窗口切换器</string>
+	<key>Mac Wallpapers</key>
+	<string>Mac 墙纸</string>
+	<key>Mac shows the date above a large time, like on a Mac.</key>
+	<string>选择「Mac」后，日期会像在 Mac 上一样显示在大号时钟上方。</string>
+	<key>Mac-Style Cards</key>
+	<string>Mac 风格卡片</string>
+	<key>Mac-Style Dock</key>
+	<string>Mac 风格程序坞</string>
+	<key>Mac-style Wi-Fi and battery at the top right, in place of the Lock Screen's own status icons.</key>
+	<string>以右上角的 Mac 风格无线局域网与电池图标替换原生锁屏状态图标。</string>
+	<key>MacStatusBar is off, and with it the desktop. Turn it on in Status Bar to change these settings. Takes effect after a respring.</key>
+	<string>MacStatusBar 已关闭，桌面功能也已停用。请在「状态栏」中开启此功能，重启主屏幕后生效。</string>
+	<key>MacStatusBar is off, and with it the window features. Turn it on in Status Bar to change these settings. Takes effect after a respring.</key>
+	<string>MacStatusBar 已关闭，窗口功能也已停用。请在「状态栏」中开启此功能，重启主屏幕后生效。</string>
+	<key>MacStatusBar&amp;Dock is not running right now, so these settings can't be changed. See Status Bar.</key>
+	<string>MacStatusBar&amp;Dock 当前未运行，无法调整这些设置。请查看「状态栏」页面。</string>
+	<key>Magnification</key>
+	<string>放大效果</string>
+	<key>Magnification shows with a trackpad or mouse.</key>
+	<string>使用触控板或鼠标时，指针经过图标会触发放大效果。</string>
+	<key>Magnify Icons</key>
+	<string>放大图标</string>
+	<key>Magnify Traffic Lights</key>
+	<string>放大红黄绿窗口按钮</string>
+	<key>Magnify Traffic Lights: touching a window's buttons with a finger makes them bigger, so you can pick one. Slide to another, lift to use it, or lift away to cancel. With a trackpad or mouse, the button under the pointer grows a little.</key>
+	<string>放大红黄绿窗口按钮：手指碰到按钮时会放大，方便选择。滑到另一个按钮再松手即可使用，滑出按钮区域松手可取消。使用触控板或鼠标时，指针下的按钮会略微放大。</string>
+	<key>Main Display</key>
+	<string>主显示器</string>
+	<key>Manage</key>
+	<string>管理</string>
+	<key>Manage Displays…</key>
+	<string>管理显示器…</string>
+	<key>Manage…</key>
+	<string>管理…</string>
+	<key>Match Home Screen</key>
+	<string>与主屏幕一致</string>
+	<key>Match Home Screen Icons</key>
+	<string>与主屏幕图标一致</string>
+	<key>Measured while this page is open. Each part row is that part's own code and data; memory it uses while running counts in SpringBoard's total. CPU and wakeups are for all of SpringBoard.</key>
+	<string>数据在此页面打开时采集。每个组件仅列出自身的代码和数据；其运行时使用的内存计入 SpringBoard 总内存。CPU 和唤醒次数是整个 SpringBoard 的数据。</string>
+	<key>Measuring…</key>
+	<string>正在测量…</string>
+	<key>Medium</key>
+	<string>中</string>
+	<key>Memory</key>
+	<string>内存</string>
+	<key>Memory Copy</key>
+	<string>内存复制</string>
+	<key>Memory Monitor</key>
+	<string>内存监控</string>
+	<key>Memory Pressure</key>
+	<string>内存压力</string>
+	<key>Memory Used</key>
+	<string>已用内存</string>
+	<key>Menu Bar &amp; Alerts</key>
+	<string>菜单栏与提醒</string>
+	<key>Menu Bar Size</key>
+	<string>菜单栏大小</string>
+	<key>Menu Bar Style</key>
+	<string>菜单栏样式</string>
+	<key>Message</key>
+	<string>留言</string>
+	<key>Minimize</key>
+	<string>最小化</string>
+	<key>Minimize All Windows</key>
+	<string>最小化所有窗口</string>
+	<key>Minimize Window</key>
+	<string>最小化窗口</string>
+	<key>Minimized</key>
+	<string>已最小化</string>
+	<key>Mirror Display</key>
+	<string>镜像显示</string>
+	<key>Mission Control</key>
+	<string>调度中心</string>
+	<key>Mix Audio Between Apps</key>
+	<string>混合多个应用的音频</string>
+	<key>Model Name</key>
+	<string>机型名称</string>
+	<key>Model Number</key>
+	<string>型号号码</string>
+	<key>Modern (macOS Tahoe)</key>
+	<string>现代（macOS Tahoe）</string>
+	<key>Modern (macOS Ventura and later)</key>
+	<string>现代（macOS Ventura 及更新版本）</string>
+	<key>Monthly Charge to 100%</key>
+	<string>每月充电至 100%</string>
+	<key>Monthly full charge: charging to #%, then back to #%.</key>
+	<string>每月满充：先充至 #%，然后恢复到 #% 的上限。</string>
+	<key>More</key>
+	<string>更多</string>
+	<key>More Info...</key>
+	<string>更多信息…</string>
+	<key>More Info…</key>
+	<string>更多信息…</string>
+	<key>More Live Activities</key>
+	<string>更多实时活动</string>
+	<key>More Space</key>
+	<string>更多空间</string>
+	<key>More Windows</key>
+	<string>更多窗口</string>
+	<key>More in Optimize Performance</key>
+	<string>在「性能优化」中查看更多</string>
+	<key>Move %@ to Trash</key>
+	<string>将 %@ 移到废纸篓</string>
+	<key>Move &amp; Resize</key>
+	<string>移动与调整大小</string>
+	<key>Move the pointer to the top edge to show it.</key>
+	<string>将指针移到屏幕顶部边缘即可显示。</string>
+	<key>Move to</key>
+	<string>移到</string>
+	<key>Move to Desktop</key>
+	<string>移到桌面</string>
+	<key>Move to Folder…</key>
+	<string>移到文件夹…</string>
+	<key>Move to Other Display</key>
+	<string>移到另一台显示器</string>
+	<key>Move to Strip</key>
+	<string>移入最近窗口侧栏</string>
+	<key>Move to Trash</key>
+	<string>移到废纸篓</string>
+	<key>Moving…</key>
+	<string>正在移动…</string>
+	<key>Multi-Core</key>
+	<string>多核</string>
+	<key>Multitasking</key>
+	<string>多任务处理</string>
+	<key>Mute</key>
+	<string>静音</string>
+	<key>Name</key>
+	<string>名称</string>
+	<key>Native</key>
+	<string>原生</string>
+	<key>Nearby Networks</key>
+	<string>附近的网络</string>
+	<key>Network</key>
+	<string>网络</string>
+	<key>Network Settings</key>
+	<string>网络设置</string>
+	<key>Never</key>
+	<string>从不</string>
+	<key>Never Ask</key>
+	<string>不再询问</string>
+	<key>New</key>
+	<string>新建</string>
+	<key>New Connection</key>
+	<string>新建连接</string>
+	<key>New Desktop</key>
+	<string>新建桌面</string>
+	<key>New File</key>
+	<string>新建文件</string>
+	<key>New Finder Window</key>
+	<string>新建访达窗口</string>
+	<key>New Folder</key>
+	<string>新建文件夹</string>
+	<key>New Folder with Selection</key>
+	<string>用所选项目新建文件夹</string>
+	<key>New Space</key>
+	<string>新建空间</string>
+	<key>New Sticky Note</key>
+	<string>新建便笺</string>
+	<key>New Tab</key>
+	<string>新建标签页</string>
+	<key>New Text File</key>
+	<string>新建文本文件</string>
+	<key>New Window</key>
+	<string>新建窗口</string>
+	<key>New Windows Open at Fill</key>
+	<string>新窗口默认填充桌面</string>
+	<key>New Windows Open at Fill: new windows fill the desktop, and Fit to Window doesn't tile them. Apps with their own size open at that size.</key>
+	<string>新窗口默认填充桌面：新窗口占满桌面，「适合窗口大小」不会平铺这些窗口。设置了单独尺寸的应用仍按指定尺寸打开。</string>
+	<key>New Windows Open at Fill: new windows fill the desktop, and Fit to Window doesn't tile them. Apps with their own size open at that size.
+
+Snap Windows to Edges: a window you move or resize lines up with the screen's edges, the menu bar, the Dock and the windows next to it. When it's off, a window stays where you let go.
+
+Keep Covered Windows in Front: when a window comes to the front, any smaller window it would cover completely stays in front of it, so it's never lost behind a bigger window.
+
+Drag a Corner into a Window: drag a full-screen app's bottom corner inward to turn it into a window. While on, swipes that start in those corners do this instead of Screenshot, Quick Note or going Home.
+
+Home Minimizes Windows: swiping up from the bottom or pressing the Home button minimizes the windows, so the Home Screen shows. Opening an app brings its window back.
+
+Adapt to Trackpad &amp; Mouse: while a trackpad or mouse is connected, such as the Magic Keyboard for iPad, going Home leaves the windows where they are, as on a Mac. Without one, Home minimizes them. A keyboard alone doesn't count.
+
+Resize Apps to Fit Windows: apps lay themselves out to fit their window, like on a Mac. When it's off, an app keeps its full-screen layout and is scaled down to fit.</key>
+	<string>新窗口默认填充桌面：新窗口占满桌面，「适合窗口大小」不会平铺这些窗口。设置了单独尺寸的应用仍按指定尺寸打开。
+
+窗口吸附到边缘：移动或调整窗口时，可自动与屏幕边缘、菜单栏、程序坞和相邻窗口对齐。关闭后，窗口停在松手的位置。
+
+将被完全遮挡的小窗保留在前：当较大窗口来到前台时，本会被完全盖住的小窗口仍显示在它前面。
+
+拖动底角切换为窗口：将全屏应用的底角向内拖动即可转成窗口。开启后，这些底角手势不再执行截图、快速备忘录或返回主屏幕。
+
+返回主屏幕时最小化窗口：从底部上划或按主屏幕按钮会最小化窗口。再次打开应用可恢复其窗口。
+
+适配触控板与鼠标：连接触控板或鼠标时，返回主屏幕会像 Mac 一样保留窗口；没有连接时则最小化。只有键盘不算，带触控板的 iPad 妙控键盘算。
+
+调整应用布局以适合窗口：开启后，应用像在 Mac 上一样随窗口调整布局。关闭后则保留全屏布局，并整体缩小以适合窗口。</string>
+	<key>Next</key>
+	<string>下一步</string>
+	<key>Next Track</key>
+	<string>下一首</string>
+	<key>Next to Finder</key>
+	<string>放在访达旁</string>
+	<key>Night Shift</key>
+	<string>夜览</string>
+	<key>Night Shift…</key>
+	<string>夜览…</string>
+	<key>No</key>
+	<string>否</string>
+	<key>No - Chip not capable</key>
+	<string>不支持：芯片不具备所需能力</string>
+	<key>No Apps Playing Audio</key>
+	<string>没有应用正在播放音频</string>
+	<key>No Downloads</key>
+	<string>无下载</string>
+	<key>No Results</key>
+	<string>无结果</string>
+	<key>No Web Apps</key>
+	<string>没有 Web 应用</string>
+	<key>No Wi-Fi Networks</key>
+	<string>没有无线局域网</string>
+	<key>No apps closed for low memory in the last 24 hours</key>
+	<string>过去 24 小时内没有应用因内存不足而关闭</string>
+	<key>No devices</key>
+	<string>没有设备</string>
+	<key>No display is connected.</key>
+	<string>没有连接显示器。</string>
+	<key>No downloads</key>
+	<string>没有下载</string>
+	<key>No items</key>
+	<string>没有项目</string>
+	<key>No matching downloads</key>
+	<string>找不到匹配的下载</string>
+	<key>No recent crash reports</key>
+	<string>没有近期崩溃报告</string>
+	<key>No recent downloads</key>
+	<string>暂无最近下载</string>
+	<key>No results</key>
+	<string>无结果</string>
+	<key>No running apps</key>
+	<string>没有正在运行的应用</string>
+	<key>No tested window engine is installed, so the window features are off.</key>
+	<string>没有安装经过验证的窗口引擎，窗口功能已停用。</string>
+	<key>No timers</key>
+	<string>没有计时器</string>
+	<key>No windows</key>
+	<string>没有窗口</string>
+	<key>Nobody is connected</key>
+	<string>无连接</string>
+	<key>Noise Cancellation</key>
+	<string>降噪</string>
+	<key>Noise Control</key>
+	<string>噪声控制</string>
+	<key>None</key>
+	<string>无</string>
+	<key>Not Available</key>
+	<string>不可用</string>
+	<key>Not Charging</key>
+	<string>未在充电</string>
+	<key>Not Charging: Battery Too Cold</key>
+	<string>未在充电：电池温度过低</string>
+	<key>Not Charging: Battery Too Warm</key>
+	<string>未在充电：电池温度过高</string>
+	<key>Not Charging: Power Adapter Too Weak</key>
+	<string>未在充电：电源适配器功率不足</string>
+	<key>Not Charging: Power Adapter Too Weak (%d W)</key>
+	<string>未在充电：电源适配器功率不足（%d W）</string>
+	<key>Not Connected</key>
+	<string>未连接</string>
+	<key>Not Installed</key>
+	<string>未安装</string>
+	<key>Not Now</key>
+	<string>稍后</string>
+	<key>Not Playing</key>
+	<string>未在播放</string>
+	<key>Not Running</key>
+	<string>未运行</string>
+	<key>Not charging.</key>
+	<string>未在充电。</string>
+	<key>Not charging: the battery is too cold.</key>
+	<string>未在充电：电池温度过低。</string>
+	<key>Not charging: the battery is too warm.</key>
+	<string>未在充电：电池温度过高。</string>
+	<key>Not charging: the power adapter (# W) gives less power than iPad is using.</key>
+	<string>未在充电：适配器（# W）的供电功率低于 iPad 当前用电功率。</string>
+	<key>Not charging: the power adapter gives less power than iPad is using.</key>
+	<string>未在充电：适配器的供电功率低于 iPad 当前用电功率。</string>
+	<key>Not connected</key>
+	<string>未连接</string>
+	<key>Not measured</key>
+	<string>未测量</string>
+	<key>Not run yet</key>
+	<string>尚未运行</string>
+	<key>Nothing Playing</key>
+	<string>暂无播放内容</string>
+	<key>Nothing here right now</key>
+	<string>这里暂时没有内容</string>
+	<key>Nothing to open</key>
+	<string>没有可打开的项目</string>
+	<key>Notification Center</key>
+	<string>通知中心</string>
+	<key>Notifications</key>
+	<string>通知</string>
+	<key>Notifications and Widgets</key>
+	<string>通知与小组件</string>
+	<key>Notifications and widgets</key>
+	<string>通知与小组件</string>
+	<key>Notifications in Today View</key>
+	<string>在今天视图中显示通知</string>
+	<key>Notifications, Now Playing and Live Activities get the Mac's card look, in iPadOS's own places. Group Notifications by App shows each app's icon with its count; tap an icon to view that app's notifications, tap again to hide them, or touch and hold to clear.</key>
+	<string>通知、播放中和实时活动采用 Mac 卡片样式，位置不变。按应用分组时会显示应用图标和通知数量，点按展开，再点按收起，长按则可清除。</string>
+	<key>Now Playing</key>
+	<string>播放中</string>
+	<key>Number of Recent Apps</key>
+	<string>最近使用的应用数量</string>
+	<key>OK</key>
+	<string>好</string>
+	<key>Off</key>
+	<string>关闭</string>
+	<key>Off turns off everything except the Dock. Takes effect after a respring.</key>
+	<string>选择「关闭」将停用除程序坞外的功能。重启主屏幕后生效。</string>
+	<key>Off turns off the Dock features. Takes effect after a respring.</key>
+	<string>选择「关闭」将停用程序坞相关功能。重启主屏幕后生效。</string>
+	<key>On</key>
+	<string>开启</string>
+	<key>On My iPad</key>
+	<string>我的 iPad</string>
+	<key>Only the chosen Control Center is loaded.</key>
+	<string>只加载选中的控制中心。</string>
+	<key>Only the chosen banner style is loaded.</key>
+	<string>只加载选中的横幅样式。</string>
+	<key>Only the chosen engine is loaded.</key>
+	<string>只加载选中的窗口引擎。</string>
+	<key>Only the chosen engine is loaded. Stage Manager stays off while %@ runs, and comes back as you had it when you turn off windowing.</key>
+	<string>只加载选中的引擎。%@ 运行时会关闭台前调度；关闭窗口化后会还原原来的台前调度设置。</string>
+	<key>Open</key>
+	<string>打开</string>
+	<key>Open %@</key>
+	<string>打开 %@</string>
+	<key>Open Activity Monitor</key>
+	<string>打开活动监视器</string>
+	<key>Open Activity Monitor…</key>
+	<string>打开活动监视器…</string>
+	<key>Open All</key>
+	<string>全部打开</string>
+	<key>Open Apps as Windows</key>
+	<string>以窗口方式打开应用</string>
+	<key>Open Data in Filza</key>
+	<string>在 Filza 中打开数据</string>
+	<key>Open Folder</key>
+	<string>打开文件夹</string>
+	<key>Open Full Screen</key>
+	<string>全屏打开</string>
+	<key>Open Link</key>
+	<string>打开链接</string>
+	<key>Open Settings</key>
+	<string>打开设置</string>
+	<key>Open Settings…</key>
+	<string>打开设置…</string>
+	<key>Open Website</key>
+	<string>打开网站</string>
+	<key>Open With</key>
+	<string>打开方式</string>
+	<key>Open as Window</key>
+	<string>以窗口方式打开</string>
+	<key>Open iCleaner Pro</key>
+	<string>打开 iCleaner Pro</string>
+	<key>Open in Finder</key>
+	<string>在访达中打开</string>
+	<key>Open in Full Screen</key>
+	<string>全屏打开</string>
+	<key>Open in New Window</key>
+	<string>在新窗口中打开</string>
+	<key>Open in Terminal</key>
+	<string>在终端中打开</string>
+	<key>Open in Window</key>
+	<string>在窗口中打开</string>
+	<key>Open with Finder</key>
+	<string>用访达打开</string>
+	<key>Opening this page changes nothing on its own. System settings you toggle here remember their previous state so Restore System Settings Changed Here puts back only what you changed on this page.</key>
+	<string>仅打开此页面不会更改设置。在此更改的系统选项会记住原值，「还原在此更改的系统设置」只会还原本页面改过的项目。</string>
+	<key>Opens Activity Monitor</key>
+	<string>打开活动监视器</string>
+	<key>Opens the Downloads folder in Finder</key>
+	<string>在访达中打开下载文件夹</string>
+	<key>Opens the app.</key>
+	<string>打开应用。</string>
+	<key>Optimize Performance</key>
+	<string>性能优化</string>
+	<key>Optimize Performance…</key>
+	<string>性能优化…</string>
+	<key>Options</key>
+	<string>选项</string>
+	<key>Other</key>
+	<string>其他</string>
+	<key>Other Apps</key>
+	<string>其他应用</string>
+	<key>Other Desktops</key>
+	<string>其他桌面</string>
+	<key>Other Networks…</key>
+	<string>其他网络…</string>
+	<key>Output Volume</key>
+	<string>输出音量</string>
+	<key>Overview</key>
+	<string>概览</string>
+	<key>PID</key>
+	<string>进程 ID</string>
+	<key>Package manager</key>
+	<string>包管理器</string>
+	<key>Page %@</key>
+	<string>第 %@ 页</string>
+	<key>Page %lu</key>
+	<string>第 %lu 页</string>
+	<key>Page Size</key>
+	<string>页面大小</string>
+	<key>Page dots and app names change after a respring.</key>
+	<string>页面指示点和 App 名称的设置会在重新启动主屏幕后生效。</string>
+	<key>Password</key>
+	<string>密码</string>
+	<key>Paste</key>
+	<string>粘贴</string>
+	<key>Paste Here</key>
+	<string>粘贴到这里</string>
+	<key>Paste Item</key>
+	<string>粘贴项目</string>
+	<key>Paste and Match Style</key>
+	<string>粘贴并匹配样式</string>
+	<key>Pause</key>
+	<string>暂停</string>
+	<key>Performance &amp; Memory Savings</key>
+	<string>性能与内存优化</string>
+	<key>Performance Check</key>
+	<string>性能检查</string>
+	<key>Permissions</key>
+	<string>权限</string>
+	<key>Photo</key>
+	<string>照片</string>
+	<key>Photos</key>
+	<string>照片</string>
+	<key>Physical Memory</key>
+	<string>物理内存</string>
+	<key>Picture</key>
+	<string>头像</string>
+	<key>Picture and Name</key>
+	<string>头像与姓名</string>
+	<key>Pin Window</key>
+	<string>置顶窗口</string>
+	<key>Play</key>
+	<string>播放</string>
+	<key>Please choose a different name.</key>
+	<string>请选择其他名称。</string>
+	<key>Portrait</key>
+	<string>竖屏</string>
+	<key>Position</key>
+	<string>位置</string>
+	<key>Position on Screen</key>
+	<string>屏幕位置</string>
+	<key>Power Adapter</key>
+	<string>电源适配器</string>
+	<key>Power Source</key>
+	<string>电源</string>
+	<key>Power Source: Battery</key>
+	<string>电源来源：电池</string>
+	<key>Power Source: Power Adapter</key>
+	<string>电源来源：电源适配器</string>
+	<key>Preferences</key>
+	<string>偏好设置</string>
+	<key>Pressure Dot Only</key>
+	<string>仅内存压力状态点</string>
+	<key>Preview</key>
+	<string>预览</string>
+	<key>Previous</key>
+	<string>上一步</string>
+	<key>Previous Track</key>
+	<string>上一首</string>
+	<key>Prewarm Apps</key>
+	<string>预启动应用</string>
+	<key>Prewarm Apps: iPadOS starts some apps in the background before you open them, so they open faster. Turn this off to keep that memory free on an iPad with little RAM.</key>
+	<string>预启动应用：iPadOS 会在后台提前启动部分应用，让它们打开得更快。内存较少的 iPad 可关闭此选项以节省内存。</string>
+	<key>Prewarm Apps: iPadOS starts some apps in the background before you open them, so they open faster. Turn this off to keep that memory free on an iPad with little RAM.
+
+Keep Tailspin Off: iPadOS turns on tailspin, a performance trace for Apple's diagnostics, for a few days at a time. It holds tens of MB of memory and samples the whole system many times a second.</key>
+	<string>预启动应用：iPadOS 会在后台提前启动部分应用，让它们打开得更快。内存较少的 iPad 可关闭此选项以节省内存。
+
+保持 Tailspin 关闭：iPadOS 有时会开启 Tailspin 为 Apple 收集性能诊断数据。这项功能可能持续几天，占用数十 MB 内存，并频繁采样系统状态。</string>
+	<key>Print…</key>
+	<string>打印…</string>
+	<key>ProMotion up to 120 Hz</key>
+	<string>ProMotion 自适应刷新率，最高 120 Hz</string>
+	<key>Process</key>
+	<string>进程</string>
+	<key>Process ID</key>
+	<string>进程 ID</string>
+	<key>Process Name</key>
+	<string>进程名称</string>
+	<key>Processes</key>
+	<string>进程</string>
+	<key>Put Back</key>
+	<string>放回原处</string>
+	<key>Puts every window aside</key>
+	<string>将所有窗口暂时移开</string>
+	<key>Quick Actions</key>
+	<string>快速操作</string>
+	<key>Quick Look</key>
+	<string>快速查看</string>
+	<key>Quit</key>
+	<string>退出</string>
+	<key>Quit %@</key>
+	<string>退出 %@</string>
+	<key>Quit %@?</key>
+	<string>要退出 %@ 吗？</string>
+	<key>Quit All</key>
+	<string>退出全部</string>
+	<key>Quit App</key>
+	<string>退出应用</string>
+	<key>Quitting %@</key>
+	<string>正在退出 %@</string>
+	<key>Quitting…</key>
+	<string>正在退出…</string>
+	<key>RAM</key>
+	<string>内存</string>
+	<key>RAM &amp; CPU</key>
+	<string>内存与 CPU</string>
+	<key>RAM and CPU</key>
+	<string>内存与 CPU</string>
+	<key>Read Only</key>
+	<string>只读</string>
+	<key>Reading…</key>
+	<string>正在读取…</string>
+	<key>Recent Apps</key>
+	<string>最近使用的应用</string>
+	<key>Recent Apps with Left-Edge Swipe</key>
+	<string>从左边缘滑动显示最近应用</string>
+	<key>Recent Apps with Left-Edge Swipe: swiping in from the left edge shows Stage Manager's recent apps. With the Dock at Left, that swipe stays the Dock's.</key>
+	<string>从左边缘滑动显示最近应用：从左侧向内滑动会显示台前调度的最近应用。程序坞位于左侧时，此手势仍用于显示程序坞。</string>
+	<key>Recent Crash Reports</key>
+	<string>最近的崩溃报告</string>
+	<key>Recent Downloads</key>
+	<string>最近下载</string>
+	<key>Recent Windows</key>
+	<string>最近窗口</string>
+	<key>Recent Windows Strip</key>
+	<string>最近窗口侧栏</string>
+	<key>Recent Windows Strip: minimized windows wait at the side of the desktop as small pictures, as with Stage Manager on a Mac. Tap or click one to swap it with the window in front, or drag it out to where you want it. Drag a window to the strip to put it there. The Home Screen keeps room for it. When a window covers the strip, move the pointer to the edge, tap its handle, or choose Window &gt; Show Recent Windows.</key>
+	<string>最近窗口侧栏：像 Mac 的台前调度一样，最小化窗口以缩略图停靠在桌面一侧。可点按缩略图与前台窗口交换，也可直接拖到所需位置。将窗口拖到侧栏即可放入。侧栏被遮挡时，可将指针移到屏幕边缘、点按控制柄，或选择「窗口 → 显示最近窗口」。</string>
+	<key>Recents</key>
+	<string>最近使用</string>
+	<key>Redo</key>
+	<string>重做</string>
+	<key>Reduce Motion</key>
+	<string>减弱动态效果</string>
+	<key>Reduce Transparency</key>
+	<string>降低透明度</string>
+	<key>Refresh</key>
+	<string>刷新</string>
+	<key>Relaunch</key>
+	<string>重新打开</string>
+	<key>Relaunch App</key>
+	<string>重新打开应用</string>
+	<key>Remove</key>
+	<string>移除</string>
+	<key>Remove All</key>
+	<string>全部移除</string>
+	<key>Remove App</key>
+	<string>移除应用</string>
+	<key>Remove Desktop</key>
+	<string>移除桌面</string>
+	<key>Remove Download</key>
+	<string>移除下载</string>
+	<key>Remove Space</key>
+	<string>移除空间</string>
+	<key>Remove from Dock</key>
+	<string>从程序坞中移除</string>
+	<key>Remove from Favorites</key>
+	<string>从个人收藏中移除</string>
+	<key>Remove from List</key>
+	<string>从列表中移除</string>
+	<key>Rename</key>
+	<string>重新命名</string>
+	<key>Rename Desktop</key>
+	<string>重新命名桌面</string>
+	<key>Rename…</key>
+	<string>重新命名…</string>
+	<key>Reopen</key>
+	<string>重新打开</string>
+	<key>Replace</key>
+	<string>替换</string>
+	<key>Report a Problem</key>
+	<string>报告问题</string>
+	<key>Report a Problem…</key>
+	<string>报告问题…</string>
+	<key>Requires</key>
+	<string>系统要求</string>
+	<key>Reset</key>
+	<string>还原</string>
+	<key>Reset Settings</key>
+	<string>还原设置</string>
+	<key>Reset Window Size</key>
+	<string>还原窗口大小</string>
+	<key>Reset to Default</key>
+	<string>还原默认值</string>
+	<key>Resize Apps to Fit Windows</key>
+	<string>调整应用布局以适合窗口</string>
+	<key>Resize Apps to Fit Windows: apps lay themselves out to fit their window, like on a Mac. When it's off, an app keeps its full-screen layout and is scaled down to fit.</key>
+	<string>调整应用布局以适合窗口：开启后，应用像在 Mac 上一样随窗口调整布局。关闭后则保留全屏布局，并整体缩小以适合窗口。</string>
+	<key>Resize Apps to Fit Windows: apps lay themselves out to fit their window, like on a Mac. When it's off, an app keeps its full-screen layout and is scaled down to fit.
+
+Esc Ends Typing in Windows: Esc puts away the text cursor in a windowed app, like clicking the desktop. Terminal apps keep their Esc.</key>
+	<string>调整应用布局以适合窗口：开启后，应用像在 Mac 上一样随窗口调整布局；关闭后保留全屏布局并整体缩小。
+
+按 Esc 结束窗口内的输入：在小窗中按 Esc 可退出文本输入，就像点按桌面。终端类应用仍保留原有的 Esc 功能。</string>
+	<key>Resize Handles</key>
+	<string>调整大小的控制柄</string>
+	<key>Resize to Fit</key>
+	<string>调整到合适大小</string>
+	<key>Respring</key>
+	<string>重启主屏幕</string>
+	<key>Respring Now</key>
+	<string>立即重启主屏幕</string>
+	<key>Respring to Finish</key>
+	<string>需重启主屏幕</string>
+	<key>Respring to Switch Banners</key>
+	<string>重启主屏幕以切换横幅样式</string>
+	<key>Respring to Switch Control Center</key>
+	<string>重启主屏幕以切换控制中心</string>
+	<key>Respring to Switch Engines</key>
+	<string>重启主屏幕以切换窗口引擎</string>
+	<key>Respring…</key>
+	<string>重启主屏幕…</string>
+	<key>Restart</key>
+	<string>重新启动</string>
+	<key>Restart Now</key>
+	<string>建议立即重启</string>
+	<key>Restart Soon</key>
+	<string>建议尽快重启</string>
+	<key>Restore</key>
+	<string>恢复</string>
+	<key>Restore Defaults</key>
+	<string>恢复默认</string>
+	<key>Restore System Settings Changed Here</key>
+	<string>还原在此更改的系统设置</string>
+	<key>Resume</key>
+	<string>继续</string>
+	<key>Reveal in Finder</key>
+	<string>在访达中显示</string>
+	<key>Right</key>
+	<string>右侧</string>
+	<key>Right AirPod</key>
+	<string>右侧 AirPod</string>
+	<key>Right Edge</key>
+	<string>右边缘</string>
+	<key>Right Half</key>
+	<string>右半边</string>
+	<key>Rootless</key>
+	<string>无根</string>
+	<key>Run Performance Check</key>
+	<string>运行性能检查</string>
+	<key>Run on Power Adapter</key>
+	<string>使用电源适配器供电</string>
+	<key>Runs only when you tap it.</key>
+	<string>仅在点按后运行。</string>
+	<key>SSH: On</key>
+	<string>SSH：开启</string>
+	<key>Safe Mode</key>
+	<string>安全模式</string>
+	<key>Safe Mode…</key>
+	<string>安全模式…</string>
+	<key>Sampling running apps…</key>
+	<string>正在检查运行中的应用…</string>
+	<key>Save</key>
+	<string>存储</string>
+	<key>Save As…</key>
+	<string>另存为…</string>
+	<key>Scanning…</key>
+	<string>正在扫描…</string>
+	<key>Screen Mirroring</key>
+	<string>屏幕镜像</string>
+	<key>Search</key>
+	<string>搜索</string>
+	<key>Search Apps</key>
+	<string>搜索应用</string>
+	<key>Search Downloads</key>
+	<string>搜索下载</string>
+	<key>Search Field in Settings</key>
+	<string>显示「设置」搜索栏</string>
+	<key>Search Files</key>
+	<string>搜索文件</string>
+	<key>Search Processes</key>
+	<string>搜索进程</string>
+	<key>Search apps</key>
+	<string>搜索应用</string>
+	<key>Search files</key>
+	<string>搜索文件</string>
+	<key>Search this folder</key>
+	<string>搜索此文件夹</string>
+	<key>Select</key>
+	<string>选择</string>
+	<key>Select All</key>
+	<string>全选</string>
+	<key>Select Audio Output</key>
+	<string>选择音频输出</string>
+	<key>Send All to Back</key>
+	<string>将所有窗口置后</string>
+	<key>Separator</key>
+	<string>分隔线</string>
+	<key>Serial Number</key>
+	<string>序列号</string>
+	<key>Serial number</key>
+	<string>序列号</string>
+	<key>Service &amp; Coverage…</key>
+	<string>服务与保障…</string>
+	<key>Setting up the web engine…</key>
+	<string>正在安装 Web 引擎…</string>
+	<key>Settings</key>
+	<string>设置</string>
+	<key>Settings for This Display</key>
+	<string>此显示器的设置</string>
+	<key>Settings for a TV or monitor connected to this iPad. A display starts with your iPad's settings and keeps following them until you change one for that display. Connect a display or start AirPlay to change its settings.</key>
+	<string>用于设置连接到这台 iPad 的电视或显示器。外接显示器默认沿用 iPad 的设置，单独调整后不再跟随。请先连接显示器或启动隔空播放。</string>
+	<key>Settings…</key>
+	<string>设置…</string>
+	<key>Share</key>
+	<string>共享</string>
+	<key>Share…</key>
+	<string>共享…</string>
+	<key>Shortcuts</key>
+	<string>快捷键</string>
+	<key>Show</key>
+	<string>显示</string>
+	<key>Show %lu more</key>
+	<string>再显示 %lu 项</string>
+	<key>Show All</key>
+	<string>全部显示</string>
+	<key>Show All Apps</key>
+	<string>显示所有应用</string>
+	<key>Show All Desktops</key>
+	<string>显示所有桌面</string>
+	<key>Show All Windows</key>
+	<string>显示所有窗口</string>
+	<key>Show App Names</key>
+	<string>显示 App 名称</string>
+	<key>Show App Switcher</key>
+	<string>显示应用切换器</string>
+	<key>Show Apps' Own Menus</key>
+	<string>显示应用自己的菜单</string>
+	<key>Show Bluetooth in Menu Bar</key>
+	<string>在菜单栏中显示蓝牙</string>
+	<key>Show Desktop</key>
+	<string>显示桌面</string>
+	<key>Show Desktop Icons</key>
+	<string>显示桌面图标</string>
+	<key>Show Desktop Settings</key>
+	<string>显示桌面设置</string>
+	<key>Show Details</key>
+	<string>显示详情</string>
+	<key>Show Downloads</key>
+	<string>显示下载</string>
+	<key>Show Downloads Stack</key>
+	<string>显示下载叠放</string>
+	<key>Show Downloads in Dock</key>
+	<string>在程序坞中显示下载</string>
+	<key>Show Finder</key>
+	<string>显示访达</string>
+	<key>Show Finder in Dock</key>
+	<string>在程序坞中显示访达</string>
+	<key>Show Hidden Files</key>
+	<string>显示隐藏文件</string>
+	<key>Show Icon Names</key>
+	<string>显示图标名称</string>
+	<key>Show Indicators for Open Apps</key>
+	<string>显示已打开应用的指示点</string>
+	<key>Show Less</key>
+	<string>收起</string>
+	<key>Show Memory Monitor in Menu Bar</key>
+	<string>在菜单栏中显示内存监控</string>
+	<key>Show Menu Bar</key>
+	<string>显示菜单栏</string>
+	<key>Show Message When Locked</key>
+	<string>锁定时显示留言</string>
+	<key>Show Mute Icon</key>
+	<string>显示静音图标</string>
+	<key>Show Originals</key>
+	<string>显示原始项目</string>
+	<key>Show Package Contents</key>
+	<string>显示包内容</string>
+	<key>Show Page Dots</key>
+	<string>显示页面指示点</string>
+	<key>Show Password</key>
+	<string>显示密码</string>
+	<key>Show Recent Windows</key>
+	<string>显示最近窗口</string>
+	<key>Show Resize Handles</key>
+	<string>显示调整大小的控制柄</string>
+	<key>Show Seconds</key>
+	<string>显示秒数</string>
+	<key>Show Sidebar</key>
+	<string>显示边栏</string>
+	<key>Show Spotlight Search</key>
+	<string>显示聚焦搜索</string>
+	<key>Show Sticky Notes</key>
+	<string>显示便笺</string>
+	<key>Show Time Until Full</key>
+	<string>显示充满电所需时间</string>
+	<key>Show Trash</key>
+	<string>显示废纸篓</string>
+	<key>Show Trash in Dock</key>
+	<string>在程序坞中显示废纸篓</string>
+	<key>Show View Options</key>
+	<string>显示查看选项</string>
+	<key>Show in App Library</key>
+	<string>在 App 资源库中显示</string>
+	<key>Show in Dock</key>
+	<string>在程序坞中显示</string>
+	<key>Show in Enclosing Folder</key>
+	<string>在所在文件夹中显示</string>
+	<key>Show in Files</key>
+	<string>在「文件」中显示</string>
+	<key>Show in Finder</key>
+	<string>在访达中显示</string>
+	<key>Show in Menu Bar</key>
+	<string>在菜单栏中显示</string>
+	<key>Show less</key>
+	<string>收起</string>
+	<key>Show these items on the desktop</key>
+	<string>在桌面上显示以下项目</string>
+	<key>Showing desktop</key>
+	<string>正在显示桌面</string>
+	<key>Shows a Mac-style problem report when an app crashes, fails to open, or closes in the foreground for low memory, with symbolicated stack traces and sanitized export. Background daemon crashes stay silent unless enabled.</key>
+	<string>应用崩溃、无法打开或因内存不足在前台被关闭时，显示 Mac 风格的问题报告，并提供符号化堆栈与脱敏导出。除非开启相应选项，否则不提示后台守护进程崩溃。</string>
+	<key>Shows the battery level as a number inside the battery icon. It replaces the number beside the icon, whatever Battery Percentage in Settings &gt; Battery is set to.</key>
+	<string>在电池图标内显示百分比，并替换图标旁的数字，不受「设置 → 电池 → 电池百分比」开关影响。</string>
+	<key>Shut Down</key>
+	<string>关机</string>
+	<key>Shut Down…</key>
+	<string>关机…</string>
+	<key>Sideloaded</key>
+	<string>侧载安装</string>
+	<key>Silent Mode</key>
+	<string>静音模式</string>
+	<key>Since %@</key>
+	<string>自 %@ 起</string>
+	<key>Single-Core</key>
+	<string>单核</string>
+	<key>Siri &amp; Search…</key>
+	<string>Siri 与搜索…</string>
+	<key>Size</key>
+	<string>大小</string>
+	<key>Skip</key>
+	<string>跳过</string>
+	<key>Skip Lock Screen After Respring</key>
+	<string>重启主屏幕后跳过锁定屏幕</string>
+	<key>Skipping the Lock Screen only works when no passcode is set.</key>
+	<string>仅在未设置设备密码时才可跳过锁定屏幕。</string>
+	<key>Sleep</key>
+	<string>睡眠</string>
+	<key>Sleep Guard</key>
+	<string>防止睡眠</string>
+	<key>Sleep Guard Off</key>
+	<string>防止睡眠已关闭</string>
+	<key>Sleep Inhibited</key>
+	<string>无法睡眠</string>
+	<key>Small</key>
+	<string>小</string>
+	<key>Snap Windows to Edges</key>
+	<string>窗口吸附到边缘</string>
+	<key>Snap Windows to Edges: a window you move or resize lines up with the screen's edges, the menu bar, the Dock and the windows next to it. When it's off, a window stays where you let go.</key>
+	<string>窗口吸附到边缘：移动或调整窗口时，可自动与屏幕边缘、菜单栏、程序坞和相邻窗口对齐。关闭后，窗口停在松手的位置。</string>
+	<key>Snap to Edges</key>
+	<string>吸附到边缘</string>
+	<key>Software Update…</key>
+	<string>软件更新…</string>
+	<key>Some jailbreaks slowly use up the system's address spaces until apps stop opening. A restart resets it.</key>
+	<string>某些越狱环境会逐渐耗尽系统地址空间，导致 App 无法打开。重新启动设备可重置地址空间。</string>
+	<key>Someone is connected</key>
+	<string>有连接</string>
+	<key>Sometimes a process that has already quit, such as SpringBoard before a respring, leaves behind a request that keeps iPad awake. iPad then can't go into deep sleep with the screen off: the processor keeps running and the battery drains much faster than it does asleep, on some iPads by over 10% a day. Sleep Guard clears that leftover request when the screen goes off, so iPad sleeps and keeps its charge. It never acts while the screen is on or while something real keeps iPad awake, such as music, a download or a backup. MacStatusBar&amp;Dock also pauses its own timers while the screen is off.</key>
+	<string>有些已退出的进程（例如重启主屏幕前的 SpringBoard）可能留下阻止 iPad 睡眠的请求。即使屏幕已关闭，iPad 也无法进入深度睡眠，处理器继续运行，电量消耗比正常睡眠时快得多，部分 iPad 每天可能多耗电超过 10%。「防止睡眠」会在熄屏后清理残留请求，让 iPad 正常休眠。亮屏时不会清理，播放音乐、下载或备份等确实需要保持唤醒的任务也不受影响。MacStatusBar&amp;Dock 也会在熄屏时暂停自身的计时器。</string>
+	<key>Sort</key>
+	<string>排序</string>
+	<key>Sort By</key>
+	<string>排序方式</string>
+	<key>Sort by Date</key>
+	<string>按日期排序</string>
+	<key>Sort by Name</key>
+	<string>按名称排序</string>
+	<key>Sound</key>
+	<string>声音</string>
+	<key>Sound Output</key>
+	<string>声音输出</string>
+	<key>Sound Settings</key>
+	<string>声音设置</string>
+	<key>Sound Settings…</key>
+	<string>声音设置…</string>
+	<key>Source</key>
+	<string>来源</string>
+	<key>Space</key>
+	<string>空间</string>
+	<key>Spatial Audio</key>
+	<string>空间音频</string>
+	<key>Specifications…</key>
+	<string>技术规格…</string>
+	<key>Spotlight</key>
+	<string>聚焦搜索</string>
+	<key>SpringBoard CPU</key>
+	<string>SpringBoard CPU 占用率</string>
+	<key>SpringBoard Memory (all of it)</key>
+	<string>SpringBoard 总内存</string>
+	<key>SpringBoard Wakeups</key>
+	<string>SpringBoard 唤醒次数</string>
+	<key>Stack Style</key>
+	<string>叠放样式</string>
+	<key>Stage Manager</key>
+	<string>台前调度</string>
+	<key>Stage Manager isn't supported as a window engine on iPadOS %@ yet, so the default engine is used.</key>
+	<string>暂不支持在 iPadOS %@ 上使用台前调度作为窗口引擎，已改用默认引擎。</string>
+	<key>Start</key>
+	<string>开始</string>
+	<key>Status Bar</key>
+	<string>状态栏</string>
+	<key>Status Bar Background</key>
+	<string>状态栏背景</string>
+	<key>Status Bar Color</key>
+	<string>状态栏颜色</string>
+	<key>Status Bar Style</key>
+	<string>状态栏样式</string>
+	<key>Stay on Current Desktop</key>
+	<string>留在当前桌面</string>
+	<key>Sticky Note</key>
+	<string>便笺</string>
+	<key>Sticky Notes</key>
+	<string>便笺</string>
+	<key>Stock</key>
+	<string>系统原生</string>
+	<key>Stop</key>
+	<string>停止</string>
+	<key>Stop Mirroring</key>
+	<string>停止镜像</string>
+	<key>Stops charging at the level you choose while iPad stays plugged in, to reduce battery wear.</key>
+	<string>iPad 接着电源时，充到所选电量便会停止充电，以减少电池损耗。</string>
+	<key>Storage</key>
+	<string>储存空间</string>
+	<key>Style</key>
+	<string>样式</string>
+	<key>Support</key>
+	<string>支持</string>
+	<key>Support…</key>
+	<string>支持…</string>
+	<key>Swap Half and Quarter</key>
+	<string>交换半屏与四分之一屏窗口</string>
+	<key>Swap Left and Right</key>
+	<string>交换左右窗口</string>
+	<key>Swap Top and Bottom</key>
+	<string>交换上方与下方窗口</string>
+	<key>Swipe Down Opens App Library</key>
+	<string>下滑打开 App 资源库</string>
+	<key>Swipe Past Last Page Opens App Library</key>
+	<string>滑过末页打开 App 资源库</string>
+	<key>Swipe Up Does Not Open App Library</key>
+	<string>上滑时不打开 App 资源库</string>
+	<key>Swipe Up to Quit</key>
+	<string>上划退出应用</string>
+	<key>Swipe Up to Quit: flicking a window up in the Mac Switcher, or swiping it up with two fingers on a trackpad, quits the app, as in the App Switcher. Drag a window to move it to another desktop.</key>
+	<string>上划退出应用：在 Mac 风格窗口切换器中上划窗口，或在触控板上用双指上划，效果与系统的应用切换器相同。可拖动窗口将其移到其他桌面。</string>
+	<key>Swipe down opens the App Library while the status bar shows its Spotlight button, and Spotlight otherwise. Without Swipe Past Last Page, the Home Screen's pages end at the last one; the App Library opens from its icon in the Dock.</key>
+	<string>开启「下滑打开 App 资源库」后，菜单栏显示聚焦按钮时，下滑打开 App 资源库；未显示该按钮时，下滑打开聚焦搜索。关闭「滑过末页打开 App 资源库」后，滑动会停在主屏幕最后一页，仍可点按程序坞里的图标打开 App 资源库。</string>
+	<key>Switch BigSurCenter in iCleaner Pro</key>
+	<string>在 iCleaner Pro 中切换 BigSurCenter</string>
+	<key>Switch Destra in iCleaner Pro</key>
+	<string>在 iCleaner Pro 中切换 Destra</string>
+	<key>Switch engines in iCleaner Pro</key>
+	<string>在 iCleaner Pro 中切换窗口引擎</string>
+	<key>System</key>
+	<string>系统</string>
+	<key>System Address-Space Health</key>
+	<string>系统地址空间状态</string>
+	<key>System App</key>
+	<string>系统 App</string>
+	<key>System Report…</key>
+	<string>系统报告…</string>
+	<key>System Settings</key>
+	<string>系统设置</string>
+	<key>System file cache limit reached</key>
+	<string>系统文件缓存达到上限</string>
+	<key>System kernel memory full</key>
+	<string>系统内核内存不足</string>
+	<key>System low on memory</key>
+	<string>系统内存不足</string>
+	<key>System memory pressure</key>
+	<string>系统内存压力过高</string>
+	<key>Tags</key>
+	<string>标签</string>
+	<key>Terminal</key>
+	<string>终端</string>
+	<key>Text and Window Size</key>
+	<string>文字和窗口大小</string>
+	<key>Text and Window Size sets how much fits on the display. </key>
+	<string>文字和窗口大小可调整显示器的可用空间。 </string>
+	<key>TextEdit</key>
+	<string>文本编辑</string>
+	<key>The App Library's own options are in Settings &gt; Home Screen &amp; App Library.</key>
+	<string>App 资源库的系统选项位于「设置 → 主屏幕与 App 资源库」。</string>
+	<key>The Dock hides until you swipe up from the bottom of the screen or move the pointer to the edge where it sits, like on a Mac. Windows can use the room it leaves.</key>
+	<string>程序坞可自动隐藏。像在 Mac 上一样，从底部向上轻扫，或将指针移到程序坞所在的边缘即可显示。窗口可以利用空出来的区域。</string>
+	<key>The Dock stops growing once it fills the screen. Fewer apps or recent apps leave room for larger icons.</key>
+	<string>程序坞占满屏幕后不再增大。减少固定的应用或最近应用，可以为更大的图标留出空间。</string>
+	<key>The Mac status bar comes back after a respring.</key>
+	<string>重启主屏幕后将恢复 Mac 风格状态栏。</string>
+	<key>The Updates tab replaces the Arcade tab.</key>
+	<string>「更新」标签页会替换「Arcade」标签页。</string>
+	<key>The Wi-Fi icon in the status bar opens a Wi-Fi menu, like on a Mac.</key>
+	<string>点按状态栏中的无线局域网图标，即可像在 Mac 上一样打开无线局域网菜单。</string>
+	<key>The battery in the status bar opens a battery menu, and the Control Center icon next to the clock opens Control Center, like on a Mac. With Control Center Style set to Mac, the icon shows when this is off too.</key>
+	<string>点按状态栏电池图标打开电池菜单，点按时钟旁的控制中心图标打开控制中心。若控制中心采用 Mac 样式，即使关闭此选项也会显示其图标。</string>
+	<key>The current desktop</key>
+	<string>当前桌面</string>
+	<key>The desktop isn't available on this iPadOS version.</key>
+	<string>当前 iPadOS 版本不支持桌面功能。</string>
+	<key>The display's resolution is in the menu bar's Display menu. When you unplug the display, its windows open on the iPad.</key>
+	<string>显示器分辨率位于菜单栏的显示器菜单中。拔掉显示器后，其窗口将在 iPad 上打开。</string>
+	<key>The dots stay visible while windowing is off or no window engine runs.</key>
+	<string>关闭窗口化或没有运行窗口引擎时，仍会显示多任务处理圆点。</string>
+	<key>The dots stay visible while windowing is off or no window engine runs.
+
+Mix Audio Between Apps: an app that starts playing while another app plays mixes with it, so a video and a song play together, as on a Mac. Calls, alarms and Siri still interrupt as always.</key>
+	<string>关闭窗口化或没有运行窗口引擎时，仍会显示多任务处理圆点。
+
+混合多个应用的音频：像 Mac 一样允许视频和音乐同时播放。来电、闹钟和 Siri 仍会正常打断播放。</string>
+	<key>The folder can’t be found.</key>
+	<string>找不到此文件夹。</string>
+	<key>The menu bar changes to %@ after a respring.</key>
+	<string>重启主屏幕后，菜单栏将切换为%@。</string>
+	<key>The name “%@” can't be used</key>
+	<string>无法使用名称「%@」</string>
+	<key>The name “%@” is already taken</key>
+	<string>名称「%@」已被使用</string>
+	<key>The picture shows behind the first page of the Home Screen, where the desktop is. The other pages keep your iPadOS wallpaper.</key>
+	<string>图片显示在主屏幕首页的桌面后方，其他页面继续使用 iPadOS 墙纸。</string>
+	<key>The power source keeps dropping out while iPad uses it, so iPad uses its battery until it is down to #%, then charges as usual.</key>
+	<string>供电反复中断，iPad 将使用电池直到电量降至 #%，然后照常充电。</string>
+	<key>The stock status bar turns on after a respring.</key>
+	<string>重启主屏幕后将启用原生状态栏。</string>
+	<key>The web engine could not be set up.</key>
+	<string>无法安装 Web 引擎。</string>
+	<key>These names are reserved for the system. Please choose another name.</key>
+	<string>这些名称为系统保留，请选择其他名称。</string>
+	<key>Third-Party</key>
+	<string>第三方</string>
+	<key>This display shows the iPad's screen. Its own settings apply when it is a separate desktop.</key>
+	<string>此显示器正在镜像 iPad 画面。用作独立桌面时才会采用它自己的设置。</string>
+	<key>This folder is empty.</key>
+	<string>此文件夹为空。</string>
+	<key>This iPad can run virtual machines with UTM, and macOS itself with VirtualMac.</key>
+	<string>这台 iPad 可以通过 UTM 运行虚拟机，也可以通过 VirtualMac 运行 macOS。</string>
+	<key>This page updates itself every 2 seconds while it is open, like Activity Monitor on a Mac. iPadOS does not swap app memory to storage. When available memory runs low, iPadOS closes suspended apps in the background first.</key>
+	<string>页面打开时每 2 秒刷新一次，类似 Mac 的活动监视器。iPadOS 不会在此处将应用内存交换到存储；可用内存不足时，系统优先关闭已挂起的后台应用。</string>
+	<key>This will permanently delete the items in the Trash.</key>
+	<string>这会永久删除废纸篓中的项目。</string>
+	<key>Tile Windows</key>
+	<string>平铺窗口</string>
+	<key>Timer</key>
+	<string>计时器</string>
+	<key>Timer Accuracy</key>
+	<string>计时器精度</string>
+	<key>Timers</key>
+	<string>计时器</string>
+	<key>Tint Resize Handles</key>
+	<string>为控制柄着色</string>
+	<key>Today View</key>
+	<string>今天视图</string>
+	<key>Toggle Full Screen</key>
+	<string>切换全屏</string>
+	<key>Top Edge</key>
+	<string>顶部边缘</string>
+	<key>Top Half</key>
+	<string>上半边</string>
+	<key>Top Left</key>
+	<string>左上角</string>
+	<key>Top Memory Apps</key>
+	<string>内存占用最高的应用</string>
+	<key>Top Right</key>
+	<string>右上角</string>
+	<key>Total</key>
+	<string>总计</string>
+	<key>Touch and Hold</key>
+	<string>触碰并按住</string>
+	<key>Track Position</key>
+	<string>播放进度</string>
+	<key>Traffic Lights</key>
+	<string>红黄绿窗口按钮</string>
+	<key>Transparency</key>
+	<string>通透模式</string>
+	<key>Trash</key>
+	<string>废纸篓</string>
+	<key>True Tone</key>
+	<string>原彩显示</string>
+	<key>Try Again</key>
+	<string>重试</string>
+	<key>Turn Off Traffic Lights</key>
+	<string>隐藏红黄绿窗口按钮</string>
+	<key>Turn Off Traffic Lights: hides the window buttons in the status bar for full-screen apps.</key>
+	<string>隐藏红黄绿窗口按钮：全屏应用的状态栏不再显示这些按钮。</string>
+	<key>Turn Off Traffic Lights: hides the window buttons in the status bar for full-screen apps.
+
+Magnify Traffic Lights: touching a window's buttons with a finger makes them bigger, so you can pick one. Slide to another, lift to use it, or lift away to cancel. With a trackpad or mouse, the button under the pointer grows a little.</key>
+	<string>隐藏红黄绿窗口按钮：全屏应用的状态栏不再显示这些按钮。
+
+放大红黄绿窗口按钮：手指碰到按钮时会放大，方便选择。滑到另一个按钮再松手即可使用，滑出按钮区域松手可取消。使用触控板或鼠标时，指针下的按钮会略微放大。</string>
+	<key>Turn On Stage Manager</key>
+	<string>打开台前调度</string>
+	<key>Turn SSH Off</key>
+	<string>关闭 SSH</string>
+	<key>Tweak (List and Search)</key>
+	<string>插件样式（列表与搜索）</string>
+	<key>Tweak Resource Breakdown</key>
+	<string>插件资源明细</string>
+	<key>Tweak Resource Breakdown, System Address-Space Health and a Performance Check. Nothing runs until you open it.</key>
+	<string>查看插件资源明细、系统地址空间状态和性能检查。只有打开相应项目时才会运行。</string>
+	<key>Tweak Settings</key>
+	<string>插件设置</string>
+	<key>Tweaks</key>
+	<string>插件</string>
+	<key>Type</key>
+	<string>类型</string>
+	<key>UPTIME</key>
+	<string>运行时间</string>
+	<key>Unable to Open</key>
+	<string>无法打开</string>
+	<key>Unavailable</key>
+	<string>不可用</string>
+	<key>Uncompress</key>
+	<string>解压缩</string>
+	<key>Undo</key>
+	<string>撤销</string>
+	<key>Unknown</key>
+	<string>未知</string>
+	<key>Unmount</key>
+	<string>推出</string>
+	<key>Unmute</key>
+	<string>取消静音</string>
+	<key>Unpin Window</key>
+	<string>取消窗口置顶</string>
+	<key>Update</key>
+	<string>更新</string>
+	<key>Update Available (%@)…</key>
+	<string>有可用更新（%@）…</string>
+	<key>Updates</key>
+	<string>更新</string>
+	<key>Updates Tab in App Store</key>
+	<string>App Store 的「更新」标签页</string>
+	<key>Uptime</key>
+	<string>运行时间</string>
+	<key>Use RAM &amp; CPU</key>
+	<string>使用「内存与 CPU」</string>
+	<key>Use RAM &amp; CPU Here?</key>
+	<string>在这里使用「内存与 CPU」？</string>
+	<key>Use This iPad’s Settings</key>
+	<string>使用这台 iPad 的设置</string>
+	<key>Use as Desktop Picture</key>
+	<string>设为桌面图片</string>
+	<key>Use as Separate Display</key>
+	<string>用作独立显示器</string>
+	<key>Use iPad Settings</key>
+	<string>使用 iPad 设置</string>
+	<key>Use the Website’s Icon</key>
+	<string>使用网站图标</string>
+	<key>Use the iPad's Setting</key>
+	<string>使用 iPad 的设置</string>
+	<key>Used</key>
+	<string>已用</string>
+	<key>Used %@   Available %@   Total %@</key>
+	<string>已用 %@　可用 %@　总计 %@</string>
+	<key>User</key>
+	<string>用户</string>
+	<key>User %.0f%%   System %.0f%%   Idle %.0f%%   %u cores   %lu processes</key>
+	<string>用户 %.0f%%　系统 %.0f%%　空闲 %.0f%%　%u 核　%lu 个进程</string>
+	<key>Using Battery Until %d%%</key>
+	<string>使用电池供电至 %d%%</string>
+	<key>Using Battery: Power Source Unstable</key>
+	<string>电源不稳定，正在使用电池供电</string>
+	<key>Using Significant Memory</key>
+	<string>内存占用较高</string>
+	<key>Using the battery until it is down to #%, then charging on hold.</key>
+	<string>正在使用电池，电量降到 #% 后将暂停充电。</string>
+	<key>VPN &amp; Device Management…</key>
+	<string>VPN 与设备管理…</string>
+	<key>VPN: Connected</key>
+	<string>VPN：已连接</string>
+	<key>Version</key>
+	<string>版本</string>
+	<key>Version %@</key>
+	<string>版本 %@</string>
+	<key>Version %@ (%@)</key>
+	<string>版本 %@（%@）</string>
+	<key>View</key>
+	<string>显示</string>
+	<key>View as Icons</key>
+	<string>以图标显示</string>
+	<key>View as List</key>
+	<string>以列表显示</string>
+	<key>Virtualization capability</key>
+	<string>虚拟化支持</string>
+	<key>Volume</key>
+	<string>音量</string>
+	<key>Volume Down</key>
+	<string>降低音量</string>
+	<key>Volume Up</key>
+	<string>提高音量</string>
+	<key>Waiting for SpringBoard</key>
+	<string>正在等待 SpringBoard</string>
+	<key>Waiting for SpringBoard memory snapshot...</key>
+	<string>正在等待主屏幕的内存快照…</string>
+	<key>Waiting for SpringBoard…</key>
+	<string>正在等待主屏幕…</string>
+	<key>Wallpaper</key>
+	<string>墙纸</string>
+	<key>Web App</key>
+	<string>网页应用</string>
+	<key>Web Apps</key>
+	<string>Web 应用</string>
+	<key>Web Apps Source Code on GitHub</key>
+	<string>在 GitHub 上查看 Web 应用源代码</string>
+	<key>Web Engine</key>
+	<string>Web 引擎</string>
+	<key>Web apps run on the engine of the Reynard browser (version %@). It is set up once with the first web app: copied from the Reynard app when that exact version is installed, else downloaded (about 114 MB). It takes about 305 MB on this iPad. Deleting the last web app deletes it.</key>
+	<string>Web 应用使用 Reynard 浏览器的引擎（版本 %@）。添加第一个 Web 应用时只需准备一次：已安装相同版本的 Reynard 就从中复制，否则下载约 114 MB。引擎会在这台 iPad 上占用约 305 MB；删除最后一个 Web 应用时也会一并删除引擎。</string>
+	<key>When off, no window engine is loaded and every app opens full screen. Takes effect after a respring.</key>
+	<string>关闭后不加载窗口引擎，应用均以全屏打开。重启主屏幕后生效。</string>
+	<key>While iPad charges, the top of the battery menu shows about how long until it is full, or until your Charge Limit, such as "1 hour 20 minutes until 100%", like on a Mac. It learns how long each percent takes on your iPad, so it gets more accurate after a few charges.</key>
+	<string>充电时，电池菜单顶部会显示距离满电或达到充电上限的大致时间，例如「距 100% 还需 1 小时 20 分钟」。经过几次充电后，估算会更准确。</string>
+	<key>While iPad is plugged in, charging stops at #% to reduce battery wear and starts again at #%. About once a month iPad charges to #% to keep its battery reading accurate.</key>
+	<string>接电时充至 #% 停止，以减少电池损耗；电量降至 #% 时恢复充电。iPad 大约每月充到 #% 一次，以保持电量读数准确。</string>
+	<key>While iPad is plugged in, charging stops at #% to reduce battery wear and starts again at #%. Plugged in above #%, iPad keeps its charge where it is.</key>
+	<string>接电时充至 #% 停止，以减少电池损耗；电量降至 #% 时恢复充电。接电时若电量高于 #%，会保持当前电量。</string>
+	<key>While iPad is plugged in, it runs on the power adapter and its battery keeps the charge it had, up to #%. Below #%, iPad charges to #% first.</key>
+	<string>接电时由电源适配器供电，电池保持原有电量，最高为 #%。低于 #% 时，iPad 会先充到 #%。</string>
+	<key>While iPad is plugged in, it runs on the power adapter and its battery keeps the charge it had. Below #%, iPad charges to #% first.</key>
+	<string>接电时由电源适配器供电，电池保持原有电量。低于 #% 时，iPad 会先充到 #%。</string>
+	<key>Why Did My App Reload?</key>
+	<string>应用为何重新加载？</string>
+	<key>Wi-Fi</key>
+	<string>无线局域网</string>
+	<key>Wi-Fi Menu</key>
+	<string>无线局域网菜单</string>
+	<key>Wi-Fi Settings</key>
+	<string>无线局域网设置</string>
+	<key>Wi-Fi Settings…</key>
+	<string>无线局域网设置…</string>
+	<key>Wi-Fi and Battery</key>
+	<string>无线局域网与电池</string>
+	<key>Widget</key>
+	<string>小组件</string>
+	<key>Widgets</key>
+	<string>小组件</string>
+	<key>Window</key>
+	<string>窗口</string>
+	<key>Window Behavior</key>
+	<string>窗口行为</string>
+	<key>Window Engine</key>
+	<string>窗口引擎</string>
+	<key>Window Mode</key>
+	<string>窗口模式</string>
+	<key>Window Settings</key>
+	<string>窗口设置</string>
+	<key>Window Size</key>
+	<string>窗口大小</string>
+	<key>Windowing</key>
+	<string>窗口化</string>
+	<key>Windowing Mode</key>
+	<string>窗口模式</string>
+	<key>Windowing turns off after a respring.</key>
+	<string>重启主屏幕后将停用窗口化。</string>
+	<key>Windowing turns on after a respring.</key>
+	<string>重启主屏幕后将启用窗口化。</string>
+	<key>Windows</key>
+	<string>窗口</string>
+	<key>Windows &amp; Multitasking</key>
+	<string>窗口与多任务处理</string>
+	<key>Windows Behind Full-Screen Apps</key>
+	<string>在全屏应用后保留窗口</string>
+	<key>Windows can still be resized from their corners when the handles are hidden.</key>
+	<string>控制柄隐藏后，仍可拖动窗口角落调整大小。</string>
+	<key>Windows on this Desktop</key>
+	<string>此桌面上的窗口</string>
+	<key>Wired</key>
+	<string>联动</string>
+	<key>Wired Memory</key>
+	<string>联动内存</string>
+	<key>Wireless</key>
+	<string>无线</string>
+	<key>With a hardware keyboard or a minimized keyboard, the keyboard and dictation buttons iPadOS shows at the bottom of the screen move into the status bar.</key>
+	<string>连接外接键盘或最小化键盘时，将 iPadOS 在屏幕底部显示的键盘及听写按钮移到状态栏。</string>
+	<key>With an app in front, the menu bar also shows the app’s own menus, like File, View and History, as on a Mac. A command you choose runs in the app, as its keyboard shortcut would.</key>
+	<string>应用位于前台时，菜单栏也会像 Mac 一样显示其「文件」「显示」「历史记录」等菜单。点按命令相当于在应用中按下对应快捷键。</string>
+	<key>With the stock status bar, your window engine works on its own, with its own settings.</key>
+	<string>使用原生状态栏时，窗口引擎独立运行，并使用它自己的设置。</string>
+	<key>Yes</key>
+	<string>是</string>
+	<key>Yes - </key>
+	<string>支持：</string>
+	<key>You can't use a name that begins with a dot “.”</key>
+	<string>名称不能以英文句点「.」开头。</string>
+	<key>Your Photos</key>
+	<string>你的照片</string>
+	<key>Your iPad contains integrated on-package memory.</key>
+	<string>此 iPad 使用封装内集成内存。</string>
+	<key>Your icon theme gives app icons a shape of its own. Moving the slider gives desktop app icons rounded corners instead.</key>
+	<string>当前图标主题有自己的图标形状。移动滑块后，桌面的应用图标会改用设定的圆角。</string>
+	<key>Your picture and name show at the bottom like a Mac's login, with iPadOS's unlock hint under them when the Lock Screen shows one. They show to anyone who wakes the iPad.</key>
+	<string>头像和姓名会像 Mac 登录界面一样显示在底部，系统有解锁提示时会显示在下方。任何唤醒 iPad 的人都能看到这些信息。</string>
+	<key>Zoom</key>
+	<string>缩放</string>
+	<key>available</key>
+	<string>可用</string>
+	<key>iCloud Drive</key>
+	<string>iCloud 云盘</string>
+	<key>iPad Can't Sleep</key>
+	<string>iPad 无法进入睡眠</string>
+	<key>iPad Storage</key>
+	<string>iPad 储存空间</string>
+	<key>iPad User Guide…</key>
+	<string>iPad 使用手册…</string>
+	<key>iPad can't pause charging with this power adapter, so it charges as usual until it is unplugged.</key>
+	<string>当前电源适配器无法暂停充电，拔电前 iPad 将照常充电。</string>
+	<key>iPad opens On My iPad in Finder. Connected USB drives and SD cards appear on the desktop when plugged in and can be ejected from their menu or by dragging them to the Trash.</key>
+	<string>点按「iPad」会在访达中打开「我的 iPad」。连接 U 盘或 SD 卡后，它们会出现在桌面上，可从菜单推出，也可拖到废纸篓推出。</string>
+	<key>iPadOS %@ or later</key>
+	<string>iPadOS %@ 或更高版本</string>
+	<key>iPadOS Resources</key>
+	<string>iPadOS 资源</string>
+	<key>iPadOS Support…</key>
+	<string>iPadOS 支持…</string>
+	<key>used</key>
+	<string>已用</string>
+	<key>“%@” couldn't be opened in %@</key>
+	<string>无法在 %@ 中打开「%@」</string>
+	<key>“%@” couldn't be saved</key>
+	<string>无法存储「%@」</string>
+	<key>“%@” is in iCloud</key>
+	<string>「%@」储存在 iCloud</string>
+</dict>
+</plist>

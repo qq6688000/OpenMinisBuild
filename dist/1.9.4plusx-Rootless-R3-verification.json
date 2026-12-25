@@ -1,0 +1,23 @@
+{
+  "package": "1.9.4plusx-Rootless-R3.deb",
+  "sha256": "7f69d7100f28c9c0c9f0e5e957be4726ef63f278021c64add49099cbef3ffad1",
+  "bytes": 12077616,
+  "base_sha256": "6cce24f5be419ad3688fd806a21bdd21fcc21e889a9dc2d71464b01b11de6ead",
+  "changed": [
+    "var/jb/usr/lib/MacStatusBarAndDock/BuildInfo.txt",
+    "var/jb/usr/lib/MacStatusBarAndDock/CrashMap.txt",
+    "var/jb/usr/lib/MacStatusBarAndDock/DockMagnification.dylib"
+  ],
+  "slices": {
+    "arm64": {
+      "uuid": "4b64db79-c406-3681-9606-29624dd582b1",
+      "signature_pages": 212
+    },
+    "arm64e": {
+      "uuid": "c6ec046b-ba24-345b-afae-d68381b0b66f",
+      "signature_pages": 223
+    }
+  },
+  "Dock_sha256": "c7084dd9c7a311938e2ce0cdada99ecf70cd1daf420cd3c0b30451f729d754d2",
+  "MacPageDots_sha256": "3bac7f63ec9909fd0a81d6070922578cb6761efa3401c9cd2ecb3d703c0aba88"
+}

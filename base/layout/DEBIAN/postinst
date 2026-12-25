@@ -1,0 +1,121 @@
+#!/bin/sh
+# MacStatusBar&Dock postinst: move the settings over from the old separate packages (once), keep a line switched off in iCleaner Pro off after an
+# update, then (re)start the root helper. First of all, it decides whether this is a first install (the one-time welcome alert).
+L=/var/jb/usr/bin/launchctl
+H=/var/jb/usr/libexec/sshtoggled
+if [ "$1" = "configure" ]; then
+    # iPad only: on an iPhone (even one made to look like an iPad) nothing is changed and the helper is not started. The helper answers 0 on an
+    # iPad and 2 on anything else; any other answer means it could not run (a crash, a failed start): that is no reason to skip the setup, so it
+    # is said and the normal path goes on.
+    if [ -x "$H" ]; then
+        "$H" --is-ipad; rc=$?
+        if [ "$rc" = 2 ]; then
+            echo "MacStatusBar&Dock is made for iPad. It does nothing on this device; you can remove it."
+            exit 0
+        elif [ "$rc" != 0 ]; then
+            echo "MacStatusBar&Dock: the iPad check could not run (code $rc); setting up as on an iPad." >&2
+        fi
+    fi
+    [ -x "$H" ] && "$H" --welcome-check "$2"   # (first: before anything of ours is written; $2 = the version upgraded from, empty on a first install)
+    [ -x "$H" ] && "$H" --defaults-check "$2"   # (new defaults for new installs only: decided now, before anything of ours is written ...)
+    [ -x "$H" ] && "$H" --migrate
+    [ -x "$H" ] && "$H" --freeze-defaults   # (... and an update keeps the old defaults of untouched settings, after the move from the old packages)
+    [ -x "$H" ] && "$H" --after-install
+    # iPadOS 17 and newer (untested): our own Settings rows may not find their place in Settings' main list there, so the Status Bar and Dock
+    # pages are also listed the ordinary way, with the other tweaks (PreferenceLoader); the rows hide these entries when they do show. On 15/16
+    # nothing is added (and any left from an earlier install on a newer iPadOS goes).
+    PL=/var/jb/Library/PreferenceLoader/Preferences
+    OSMAJ=$([ -x "$H" ] && "$H" --os-major 2>/dev/null)
+    if [ -n "$OSMAJ" ] && [ "$OSMAJ" -ge 17 ] 2>/dev/null && [ -d "$PL" ]; then
+        for e in "MacStatusBarPrefs MSBRootListController Status_Bar" "DockMagnificationPrefs DMRootListController Dock"; do
+            bundle=${e%% *}; rest=${e#* }; detail=${rest%% *}; label=$(echo "${rest#* }" | tr '_' ' ')   # (named variables: the script's own $1 and $2 stay intact)
+            cat > "$PL/MacStatusBarAndDock-$bundle.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>entry</key><dict>
+<key>bundle</key><string>$bundle</string><key>cell</key><string>PSLinkCell</string><key>detail</key><string>$detail</string>
+<key>icon</key><string>icon.png</string><key>id</key><string>MSBD_PL_$bundle</string><key>isController</key><true/><key>label</key><string>$label</string>
+</dict></dict></plist>
+PLIST
+            chmod 644 "$PL/MacStatusBarAndDock-$bundle.plist"
+        done
+    else
+        rm -f "$PL/MacStatusBarAndDock-MacStatusBarPrefs.plist" "$PL/MacStatusBarAndDock-DockMagnificationPrefs.plist"
+    fi
+    # >>> calculator (1.8.9.9, F43; tools/test-calculatorpkg.sh runs this block): our Calculator on iPadOS 15, 16 and 17 (18 has Apple's). The
+    # package stages it next to the parts, never under /Applications; a copy is registered here with uicache, on that one path only (-p, never
+    # -a), and replaced on every update as a new copy (never written over a binary that ran: same bundle id, so its state stays). On 18, or with
+    # the app no longer in the package, a copy left from before is unregistered and removed. An iPadOS the helper cannot tell: left as it is.
+    CS=/var/jb/usr/lib/MacStatusBarAndDock/Calculator.app; CA=/var/jb/Applications/MacStatusBarCalculator.app; UC=/var/jb/usr/bin/uicache
+    if [ -d "$CS" ] && [ -n "$OSMAJ" ] && [ "$OSMAJ" -ge 15 ] 2>/dev/null && [ "$OSMAJ" -le 17 ] 2>/dev/null; then
+        if rm -rf "$CA.new" && cp -R "$CS" "$CA.new" && rm -rf "$CA" && mv "$CA.new" "$CA" && [ -x "$UC" ] && "$UC" -p "$CA" >/dev/null 2>&1; then :
+        else echo "MacStatusBar&Dock: Calculator could not be added to the Home Screen (uicache)." >&2; fi
+    elif [ -d "$CA" ] && { [ ! -d "$CS" ] || { [ -n "$OSMAJ" ] && [ "$OSMAJ" -ge 18 ] 2>/dev/null; }; }; then
+        [ -x "$UC" ] && "$UC" -u "$CA" >/dev/null 2>&1; rm -rf "$CA"
+        IS=/var/mobile/Library/SpringBoard/IconState.plist; n=0   # (as the prerm: SpringBoard's layout saved without it before any respring)
+        while [ $n -lt 15 ] && grep -q com.besiktasliseba.calculator "$IS" 2>/dev/null; do sleep 1; n=$((n+1)); done
+        rm -f /var/mobile/Library/Preferences/com.besiktasliseba.calculator.plist
+    fi
+    # <<< calculator
+    # >>> webapps (1.9.0, F9 WA3; tools/test-webappspkg.sh runs this block): the web apps made in Settings > Web Apps stay across an update. Each
+    # one made from another template is rebuilt from this package's (its id, name, address, icon and data kept) by msbdwebapp refresh; the root
+    # helper's start just below checks the record against the iPad. No record (no web app ever made): nothing runs at all.
+    # A held build (Web Apps pulled back: no app template in this package) cannot open, update or offer to delete them: it deletes them, as a
+    # removal does (uninstall-all), then waits for SpringBoard's saved layout without their icons (review 282 W3).
+    WT=/var/jb/usr/libexec/msbdwebapp; WR=/var/jb/var/lib/macstatusbaranddock/webapps.plist
+    if [ -x "$WT" ] && [ -f "$WR" ]; then
+        if [ -f /var/jb/usr/lib/MacStatusBarAndDock/WebApps/Template.stamp ]; then
+            "$WT" refresh >/dev/null 2>&1 || echo "MacStatusBar&Dock: not every web app could be updated; open Settings > Web Apps." >&2
+        else
+            "$WT" uninstall-all >/dev/null 2>&1 || echo "MacStatusBar&Dock: not every web app could be deleted." >&2
+            echo "MacStatusBar&Dock: Web Apps is not part of this version; its web apps were deleted."
+            IS=/var/mobile/Library/SpringBoard/IconState.plist; n=0
+            while [ $n -lt 15 ] && grep -q 'local\.webapp\.' "$IS" 2>/dev/null; do sleep 1; n=$((n+1)); done
+        fi
+    fi
+    # <<< webapps
+    $L unload /var/jb/Library/LaunchDaemons/com.besiktasliseba.sshtoggled.plist 2>/dev/null
+    $L load /var/jb/Library/LaunchDaemons/com.besiktasliseba.sshtoggled.plist 2>/dev/null
+    # the Charge Limit's job (chargehelper/): (re)started; it holds nothing unless a Charge Limit is set in Settings > Battery. Asked to let go of
+    # its hold and cut first (--stop, as the prerm does): a dpkg --configure run again has no prerm before it, and the unload alone ends the job
+    # without a SIGTERM it sees, its hold left with powerd (the M1, 5-7 Nov: charging off until a reboot)
+    # (218: so it was for an older version's job, whose plist had transactions on; this version's job is sent a SIGTERM first)
+    [ -x /var/jb/usr/libexec/msbdcharge ] && /var/jb/usr/libexec/msbdcharge --stop >/dev/null 2>&1
+    $L unload /var/jb/Library/LaunchDaemons/com.besiktasliseba.chargelimit.plist 2>/dev/null
+    [ -x /var/jb/usr/libexec/msbdcharge ] && /var/jb/usr/libexec/msbdcharge --reset >/dev/null 2>&1
+    $L load /var/jb/Library/LaunchDaemons/com.besiktasliseba.chargelimit.plist 2>/dev/null
+    # the system pointer process keeps the Mac pointer code it loaded at start, and a respring does not restart it on iPadOS 16: it is stopped
+    # here (launchd starts it again at once) so an install or update reaches the pointer without a reboot. A plain kill is ignored: -9.
+    /var/jb/usr/bin/killall -9 pointeruid 2>/dev/null
+    # the prewarm scheduler (dasd) likewise keeps whatever it loaded at start, and a respring does not restart it: it is stopped at the end of this
+    # step when it does not have the prewarm block just installed, so the block loads (or updates) without a reboot. The part's own crash-loop
+    # switch-off is cleared, so a dasd started again starts it fresh. launchd starts dasd again at once.
+    rm -f /var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockOff.txt /var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockStarts.txt
+    # the quit set's file for dasd (common/PrewarmQuitSet.h): SpringBoard writes it only once it starts with this version, which can be long after
+    # this (a respring left for later), so on the first update to a version that has it, it starts as the set SpringBoard keeps -- cfprefsd's file
+    # of it has the same contents (the set under quitSet), which dasd reads as well. Since 1.7.1 the file is also the block's switch, so it is made
+    # only when SpringBoard keeps a set (the helper answers from Mac Status Bar's old on/off, Use Stock Status Bar and the version gate, as SpringBoard
+    # decides at its start), and one there for a SpringBoard that keeps none goes now (1.7.0 left it with the old on/off switched off): the dasd
+    # started below refused those apps until that SpringBoard's start removed it (code review, 30 Oct). A helper that cannot answer: as it is.
+    # The copy is the helper's (--quit-set-copy: as mobile, a plain file only, one there already kept): a cp here ran as root and followed a link
+    # planted at the set's file, copying what it named where mobile reads it (audit L22).
+    QS=/var/jb/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmQuitSet.plist
+    kept=2; [ -x "$H" ] && { "$H" --quit-set-kept; kept=$?; }
+    if [ "$kept" = 0 ]; then "$H" --quit-set-copy
+    elif [ "$kept" = 1 ]; then rm -f "$QS"; fi
+    # Only when it lacks the block just installed (common/PrewarmPartID.h, 1.7.2): the block in dasd writes a start stamp (dasd's pid and start
+    # time, the block's build ID), and the helper answers 0 only when that stamp is the running dasd's and names the build ID of the part installed
+    # now. A dasd started again works 10 to 26 minutes of CPU before it settles (M1, 1.7.1), and most updates do not change the block: a dasd
+    # that has it keeps it, refusing the quit set's apps from its file without a gap. No stamp, another build or no answer: restarted as before.
+    if [ -x "$H" ] && "$H" --dasd-part-current; then :; else /var/jb/usr/bin/killall -9 dasd 2>/dev/null; fi
+elif [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-remove" ] || [ "$1" = "abort-deconfigure" ]; then
+    # an upgrade or removal failed after the prerm stopped the helper (dpkg calls this on the version that stays): it is started again, so SSH
+    # toggling, engine exclusivity and the switch-off watcher do not stay dead until the next reboot. A downgrade to a version before 1.8.0 that failed:
+    # the prerm gave BigSurCenter and Destra back already, so this version's choices are applied again first, as after an install.
+    if [ "$1" = "abort-upgrade" ] && [ -n "$2" ] && [ -x "$H" ] && /var/jb/usr/bin/dpkg --compare-versions "$2" lt 1.8.0~ 2>/dev/null; then "$H" --after-install; fi
+    P=/var/jb/Library/LaunchDaemons/com.besiktasliseba.sshtoggled.plist
+    [ -f "$P" ] && $L load "$P" 2>/dev/null
+    P=/var/jb/Library/LaunchDaemons/com.besiktasliseba.chargelimit.plist   # (and the Charge Limit's job)
+    [ -f "$P" ] && $L load "$P" 2>/dev/null
+fi
+exit 0

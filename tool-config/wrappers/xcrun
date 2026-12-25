@@ -1,0 +1,8 @@
+#!/bin/bash
+set -eu
+D="$(cd "$(dirname "$0")/.." && pwd)"; cmd="$1"; shift
+case "$cmd" in
+  dwarfdump) exec "$D/llvm/usr/lib/llvm-21/bin/llvm-dwarfdump" "$@";;
+  nm|otool) exec "$D/old/linux/iphone/bin/$cmd" "$@";;
+esac
+exit 1

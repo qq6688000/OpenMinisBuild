@@ -1,0 +1,1025 @@
+# crashmap-rules.txt -- what the crash guard's step 1b (common/CrashStep.h) turns off when a SpringBoard crash points at one of our parts.
+# Read by tools/make-crashmap.py at package time; the result (CrashMap.txt) ships next to the parts.
+#
+# target <name> pref <domain> <key> <off> <default> [offtext=<text>[,<text>...]] <row title>|<where>   a switch in Settings: set to <off> (0/1);
+#                                                     <default> = its value when never set; a stored text reads as <default>, or with offtext as
+#                                                     <off> for those texts and on for any other (a list row's choice: Dock Style's "default"), and
+#                                                     the guard then stores the first off text instead of <off>, so Settings shows a choice; the
+#                                                     row's title and where the crash was, for the guard's explanation
+# target <name> part                                  the part that crashed is not loaded in SpringBoard any more (until the guard's note is cleared)
+# target <name> piece <where>|<what>                  code with no Settings row (a piece of a part): on the skip list as <name>, which that code reads
+#                                                     (MSBDCrashSkipped), off until Turn Back On clears the guard's note, as a part
+# image <Image> <target> [map]                        what a crash in that part turns off; "map": a function map is built (the target is then the
+#                                                     fallback for code no rule below names)
+# sym <Image> <regex> <target>                        a function whose symbol name matches (Logos hooks carry their %group: $MacBanners$...)
+# sec <Image> <regex> <target>                        a function whose first line sits under a matching section header (// ==== ... / // ---- ... /
+#                                                     %group) in its source file; an "// ===== end ..." header ends a section
+# file <Image> <regex> <target>                       a function from a matching source file
+# <rule> ext15                                        (a sym, sec or file rule ending in the word ext15) a rule for the external desktop's code
+#                                                     only: left out, as the extendDisplay15 rules are, in a build without it (MSBD_CRASHMAP_EXT15=0)
+# Order: sym rules, then sec, then file, then the image's target; the first match wins. A switch that is already off falls back to "part".
+# Every rule must match at least one function (make-crashmap.py stops the build otherwise): keep the section headers the sec rules name when
+# comments are edited, or change the rule with them.
+#
+# Whenever a crash cannot be pinned on one of these (only Apple code on the stack, an unreadable report, one of the two loaders), the guard goes on
+# to its step 2 (the whole tweak off) as before.
+
+target part part
+# transparent: a pass-through hook (-[UIApplication sendEvent:], -[UIResponder pressesBegan:withEvent:]): on nearly every touch and key stack,
+# so it never decides a crash by itself (common/CrashBlame.h): any other non-Apple code below it is blamed instead, and step 1b passes over it
+target transparent transparent
+target stock pref com.besiktasliseba.macstatusbar stockStatusBar 1 0 Status Bar Style|the status bar
+# our banners (1.8.0: Banner Style, common/BannerStyle.h): the style back to iPadOS's ("stock" stored). "stock" reads as off; "mac" and "destra" as on
+# (Destra stored but uninstalled is ours), and nothing stored too (ours for everyone, KT 3 Nov) -- review 1.8.4 P2-L1's rule for list rows
+target macBanners pref com.besiktasliseba.macstatusbar bannerStyle 0 1 offtext=stock Banner Style|the Mac-style banners
+target autoHideStatusBar pref com.besiktasliseba.macstatusbar autoHideStatusBar 0 0 Automatically Hide and Show the Status Bar|the auto-hiding status bar
+target menuBarSize pref com.besiktasliseba.macstatusbar menuBarSize 0 0 Menu Bar Size|the larger menu bar
+target tidyKeyboardPill pref com.besiktasliseba.macstatusbar tidyKeyboardPill 0 1 Keyboard Button in Status Bar|the keyboard button
+target windowingEnabled pref com.besiktasliseba.macstatusbar windowingEnabled 0 1 Enable Windowing|the window code
+target windowsBehindApps pref com.besiktasliseba.macstatusbar windowsBehindApps 0 1 Windows Behind Full-Screen Apps|the windows behind full-screen apps
+target flexResizeWindows pref com.besiktasliseba.macstatusbar flexResizeWindows 0 1 Resize Apps to Fit Windows|the window resizing
+target hideTrafficLights pref com.besiktasliseba.macstatusbar hideTrafficLights 1 0 Turn Off Traffic Lights|the traffic lights
+target magnifyTrafficLights pref com.besiktasliseba.macstatusbar magnifyTrafficLights 0 1 Magnify Traffic Lights|the traffic lights' magnifier
+target clockOpensToday pref com.besiktasliseba.macstatusbar clockOpensToday 0 1 Clock Opens Today View|the Today View
+target todayNotifications pref com.besiktasliseba.macstatusbar todayNotifications 0 1 Notifications in Today View|the notifications in the Today View
+target showMuteIcon pref com.besiktasliseba.macstatusbar showMuteIcon 0 1 Show Mute Icon|the mute icon
+# Mac Lock Screen (1.8.9, F49; macsettings/MacLockScreen.x): a crash in it turns its master switch off (off = 0, never set = off)
+target macLockScreen pref com.besiktasliseba.maclockscreen enabled 0 0 Mac Lock Screen|the Mac Lock Screen
+# Hide Status Bar on Lock Screen (macsettings/LockStatusBar.x; 1.8.9 B113 asks SpringBoard to hide its own Lock Screen bar): a crash in it turns its
+# switch off, which stops every call it makes (never set = off; already off: the part, as before)
+target hideLockStatusBar pref com.besiktasliseba.maclockstatusbar hideStatusBar 0 0 Hide Status Bar on Lock Screen|the Lock Screen status bar
+target skipLockAfterRespring pref com.besiktasliseba.macstatusbar skipLockAfterRespring 0 0 Skip Lock Screen After Respring|Skip Lock Screen After Respring
+target forceQuitMenu pref com.besiktasliseba.forcequitmenu enabled 0 1 Force Quit in App Menus|the Force Quit menu item
+target appSizeMenu pref com.besiktasliseba.macappsizemenu enabled 0 1 App Size in App Menus|the App Size menu item
+target folderMenu pref com.besiktasliseba.macfoldermenu enabled 0 1 Folder Apps in Folder Menus|the folder menus
+target addToFolder pref com.besiktasliseba.macaddtofolder enabled 0 1 Add to Folder in App Menus|the Add to Folder menu item
+target showDownloads pref com.besiktasliseba.dockmagnification showDownloads 0 1 Show Downloads in Dock|the Dock's Downloads
+target launchpadIcon pref com.besiktasliseba.dockmagnification launchpadIcon 0 1 Launchpad Icon|Launchpad
+target finder pref com.besiktasliseba.macstatusbar finderEnabled 0 1 Finder|Finder
+target showFinder pref com.besiktasliseba.dockmagnification showFinder 0 1 Show Finder in Dock|Finder in the Dock
+target showTrash pref com.besiktasliseba.dockmagnification showTrash 0 1 Show Trash in Dock|the Dock's Trash
+target desktopIPadDrive pref com.besiktasliseba.macstatusbar desktopShowIPadDrive 0 1 iPad|the iPad icon on the desktop
+target desktopExternalDrives pref com.besiktasliseba.macstatusbar desktopShowExternalDrives 0 1 External Disks|the external disk icons on the desktop
+target wifiMenu pref com.besiktasliseba.macstatusbar wifiMenu 0 1 Wi-Fi Menu|the Wi-Fi menu
+target batteryMenu pref com.besiktasliseba.macstatusbar batteryMenu 0 1 Battery Menu|the battery menu
+target airpodsMenu pref com.besiktasliseba.macstatusbar airpodsMenu 0 1 AirPods Menu|the AirPods menu
+# the plug in the battery icon during a charge hold (1.8.6) has no Settings row: a piece, which Turn Back On brings back (review of 1.8.6: a hidden
+# switch stored off had no way back, and the guard's words pointed to a row that does not exist)
+target batteryHoldPlug piece the battery icon|the plug in the battery icon during a charge hold
+# the pointer's place while another display shares it (1.8.7, statusbar/PointerRegion.h: the iPad's own region in backboardd's pointer space and the
+# pointer's last sight on another display, from hovers on each display's system gestures window) has no Settings row: a piece; off, nothing of it runs
+# and the iPad's region is read as before 1.8.7
+target pointerRegion piece the pointer with another display|the pointer's place with another display
+# macOS's resize pointers (1.8.9, F51; statusbar/ResizeFact.h: SpringBoard says which window resize band is under the pointer, pointeruid draws
+# macOS's resize cursor there; 1.8.9 F51b: and which of our window engines' grips, from its hover recognizer on the system gestures windows): a
+# piece, not its Settings switch (Mac Resize Pointers' default is per iPadOS -- on on 18, off on 15-17 -- which a pref target cannot say). Off,
+# nothing of it runs (no fact said, its hook of the windows' hovered edge passes straight through, no recognizer) and the pointer shows the Mac
+# arrow at a window's edges and grips (with the switch off: 1.8.8.4's look); pointeruid's part is MacPointer's, which the crash guard does not map
+target resizePointers piece the resize pointers|macOS's resize pointers at window edges and corners
+target shakePointer pref com.besiktasliseba.macstatusbar shakePointerToLocate 0 1 Shake Pointer to Locate|Shake Pointer to Locate
+target memoryMenu piece Optimize Performance|the Memory Monitor
+target crashReporter pref com.besiktasliseba.macstatusbar crashReporterEnabled 0 1 Crash Reporter|the Crash Reporter
+target aboutClassic pref com.besiktasliseba.macstatusbar aboutWindowStyle 0 0 offtext=modern About This iPad Style|the Classic About This iPad window
+# About This iPad as a window of its own (174, 1.8.9.9; common/AboutWindowMove.h): a crash in its window's code puts it on the skip list, and
+# About This iPad opens as 1.8.9.8's panel over the windows until Turn Back On
+target aboutWindow piece About This iPad|About This iPad as a window of its own
+# Show Resize Handles (1.8.9.5; statusbar/ShowResizeHandles.h, common/ShowResizeHandlesRule.h): Always ("always", or never set) reads as off; Front
+# Window Only ("front") and Never ("never") read as on, and a crash pinned here resets the choice to "always"
+target showResizeHandles pref com.besiktasliseba.macstatusbar showResizeHandles 0 0 offtext=always Show Resize Handles|Show Resize Handles
+target pinWindow piece Pin Window|pinned windows
+target pinHome piece pinned windows at Home|keeping pinned windows over the Home Screen
+# App Window Sizes (1.8.8, common/AppWindowSize.h; Settings > Windows & Multitasking > Window Size > App Window Sizes) has no switch: a piece. Off,
+# StatusBar.x DMAppSizeOf answers no app (MSBDCrashSkipped, read once) and DMAppSizesLoad reads and forgets nothing: every window opens as in
+# 1.8.7 (Window Size), nothing else goes off, and Turn Back On brings it back
+target appWindowSizes piece App Window Sizes|App Window Sizes
+# each display's own menu bar (1.8.8.2, B69: StatusBar.x DMBarFront..., common/BarFront.h -- the front, the menus and the lights of every copy of the bar
+# by its own display) has no Settings row: a piece. Off, every copy takes 1.8.8's one answer for all displays (DMBarFrontSkipped, read once), nothing
+# else goes off, and Turn Back On brings it back
+target barPerDisplay piece the menu bar with another display|each display's own menu bar
+# the edit menu's keyboard room in a turned SpringBoard (1.8.8.2, statusbar/EditMenuRoom.h: UIKit's own formula with the keyboard taken into the
+# menu's container) has no Settings row: a piece. Off, it is not hooked at the next start and SpringBoard's edit menus are placed by UIKit's own
+# answer, as in 1.8.8.1; nothing else goes off, and Turn Back On brings it back
+target editMenuRoom piece the edit menu's place|the edit menu's place above the keyboard in landscape
+target batteryPercentInside pref com.besiktasliseba.macstatusbar batteryPercentInside 0 0 Battery Percentage in Icon|the number inside the battery icon
+target batteryTimeUntilFull pref com.besiktasliseba.macstatusbar batteryTimeUntilFull 0 1 Show Time Until Full|the time until full in the battery menu
+target desktopIcons pref com.besiktasliseba.macstatusbar desktopIcons 0 1 Show Desktop Icons|the desktop
+# Fix View to First Page (1.8.9.4; statusbar/LockFirstPage.h, common/LockFirstPageRule.h): off unless switched on; a crash in its Home Screen
+# page-lock code turns its switch off (0), leaving Finder and the desktop running
+target lockFirstPage pref com.besiktasliseba.macstatusbar lockFirstPage 0 0 Fix View to First Page|Fix View to First Page
+# Sticky Notes on the desktop (1.8.8.1, statusbar/DesktopNotes.h): their own switch, so a crash in note code turns off the notes, never the desktop
+target stickyNotes pref com.besiktasliseba.macstatusbar stickyNotes 0 1 Show Sticky Notes|the sticky notes
+# Desktop Picture (1.8.6, statusbar/DesktopWallpaper.h): a path, not a switch -- the guard stores "none", which SpringBoard and Settings read as None
+target desktopWallpaper pref com.besiktasliseba.macstatusbar desktopWallpaperPath 0 0 offtext=none Desktop Picture|the desktop picture
+target runningIndicator pref com.besiktasliseba.dockrunningindicator enabled 0 1 Show Indicators for Open Apps|the open-app indicators
+target macSwitcher pref com.besiktasliseba.macstatusbar macSwitcher 0 0 Mac Switcher|the Mac Switcher
+target mswSwipeUpQuit pref com.besiktasliseba.macstatusbar mswSwipeUpQuit 0 1 Swipe Up to Quit|the Mac Switcher's swipe up to quit
+# the recent windows strip (1.8.8.2 F29, statusbar/RecentStrip.h and its rules common/RecentStripRule.h): its own switch, on unless switched off
+target recentStrip pref com.besiktasliseba.macstatusbar recentStrip 0 0 Recent Windows Strip|the recent windows strip
+# Drag a Corner into a Window (1.8.9.11, 225; statusbar/MSBDWindowState.x section CornerGrab.h, rules common/CornerGrab.h): off unless switched
+# on; a crash in its code (the recognizer on the system gestures window, the picture, the let-go) turns it off
+target cornerDragToWindow pref com.besiktasliseba.macstatusbar cornerDragToWindow 0 0 Drag a Corner into a Window|the corner drag
+# Drop into Nested Folders (1.9.0, 261; statusbar/MSBDNativeWindowFinder.m section DropCascade.h, model common/DropCascade.h): on unless switched
+# off (261b); a crash in its code (the menus of a drag resting on a folder, their listing, a drop into them) turns it off -- the drag works as before
+target nestedFolderDrop pref com.besiktasliseba.macstatusbar nestedFolderDrop 0 1 Drop into Nested Folders|the nested folder menus
+target spotlightFiles pref com.besiktasliseba.macstatusbar spotlightFiles 0 0 Desktop and Downloads|Spotlight's Desktop and Downloads
+target spotlightTweakSettings pref com.besiktasliseba.macstatusbar spotlightTweakSettings 0 0 Tweak Settings|Spotlight's tweak settings
+target spotlightActions pref com.besiktasliseba.macstatusbar spotlightActions 0 0 Actions|our actions in Spotlight
+target spotlightWindows pref com.besiktasliseba.macstatusbar spotlightWindows 0 0 Windows|our windows in Spotlight
+target actmonLibrary pref com.besiktasliseba.macstatusbar activityMonitorInLibrary 0 1 Show in App Library|Activity Monitor in the App Library
+# our own Control Center (1.8.0, statusbar/CCPanel.h; on 18 CC18Shape.h): Control Center Style back to iPadOS's ("stock" stored). Ours runs only with "mac":
+# "stock" and "bigsurcenter" read as off, and nothing stored too (never ours unless picked, KT 3 Nov; common/CCStyle.h) -- review 1.8.4 P2-L1's rule
+target controlcenter pref com.besiktasliseba.macstatusbar controlCenterStyle 0 0 offtext=stock,bigsurcenter Control Center Style|our Control Center
+# Live Activities in the menu bar (1.8.4 item 1, statusbar/LiveActivities.h): its switch; other apps' activities (LiveActivityApps.h, iPadOS 17/18:
+# SpringBoard's activity manager and the hosted views) only their own kind's switch, Apps
+target liveActivities pref com.besiktasliseba.macstatusbar liveActivities 0 1 Live Activities in Menu Bar|the Live Activities in the menu bar
+target liveActivitiesApps pref com.besiktasliseba.macstatusbar liveActivitiesApps 0 1 Apps|other apps' Live Activities in the menu bar
+# the Dock's older styles (1.8.4 item 3, dock/DockStyle.m): Dock Style back to Default -- the guard stores "default", as Settings does for Default.
+# That text, or no value, reads as off -- a crash pinned there with Default is not Dock Style's (the part goes at once) --, and "glass" or
+# "frosted" reads as on (review 1.8.4 P2-L1)
+target dockStyle pref com.besiktasliseba.dockmagnification dockStyle 0 0 offtext=default Dock Style|the older Dock style
+# the Dock's colour (1.8.8.1 DOCKCOLOR, dock/DockColor.m): Dock Background back to Automatic -- the guard stores "auto", as Settings does for
+# Automatic. That text, or no value, reads as off (a crash pinned there with Automatic is not Dock Background's: the part goes at once), "color" as
+# on -- Dock Style's rule
+target dockBackground pref com.besiktasliseba.dockmagnification dockBackground 0 0 offtext=auto Dock Background|the Dock's color
+# the Dock's launch bounce (1.8.4 item 2, dock/Bounce.m): its switch, on unless switched off (KT 7 Nov): a crash in it sets it off (0)
+target animateOpening pref com.besiktasliseba.dockmagnification animateOpening 0 1 Animate Opening Applications|the Dock's launch bounce
+# the Dock hiding itself (1.8.4 item 4, dock/DockAutoHide.m): its switch, off unless switched on (with the Stage Manager engine, Apple's own Dock tick
+# follows it at the next start: StatusBar.x DMDockAutoHideSyncSM)
+target autoHideDock pref com.besiktasliseba.dockmagnification autoHideDock 0 0 Automatically Hide and Show the Dock|the Dock hiding itself
+# windows covered by the window that came forward kept in front of it (1.8.4.1 item 7, statusbar/KeepCovered.h): its switch, off unless switched on: a
+# crash in it sets it off (0)
+target keepCoveredInFront pref com.besiktasliseba.macstatusbar keepCoveredInFront 0 0 Keep Covered Windows in Front|the covered windows kept in front
+# the window tiling keys (1.8.3, statusbar/WindowKeys.h) and your own shortcuts (1.8.5, statusbar/CustomShortcuts.h): on for new installs since 1.8.7
+# (defaults v5: never set reads as on, StatusBar.x DMLoadPrefs and CustomShortcuts.h DMCSLoad, so their default here is 1). A crash in their key code
+# sets their own switch off (review of 1.8.7: no rule named them, so it took Stock status bar mode, the whole Mac status bar)
+target windowTilingKeys pref com.besiktasliseba.macstatusbar windowTilingKeys 0 1 Window Tiling Shortcuts|the window tiling shortcuts
+target customShortcuts pref com.besiktasliseba.customshortcuts enabled 0 1 Custom Shortcuts|your own keyboard shortcuts
+# the apps' own menus in the menu bar (1.8.5 item 3: statusbar/AppMenus.h in SpringBoard; appbridge/AppMenus.h, whose snapshots run in the apps and
+# which in SpringBoard only registers): its switch, off unless switched on (owner's rule for new behaviour): a crash in it sets it off (0)
+target appOwnMenus pref com.besiktasliseba.macstatusbar appOwnMenus 0 1 Show Apps' Own Menus|the apps' own menus in the menu bar
+# Home Minimizes Windows (1.7.9, statusbar/StatusBar.x "Home Minimizes Windows" and HomeAway.h): its switch, on unless switched off: a crash in
+# its code sets it off (0), and off none of it runs (its hooks go in only while it is on; the Home button's, there for the Mac Switcher too,
+# then return at once). Up to 1.8.8 no rule named it, so a crash there took Stock status bar mode, the whole Mac menu bar (B13, found by the
+# F28 skeptic)
+target homeMinimizes pref com.besiktasliseba.macstatusbar homeMinimizesWindows 0 1 Home Minimizes Windows|Home Minimizes Windows
+# Adapt to Trackpad & Mouse (1.8.8.1, F28; StatusBar.x DMHomeAdaptPointer and DMHomeAdaptMinimizes, out of line): its switch under Home Minimizes
+# Windows, on unless switched off. A crash in them sets it off (0): Home Minimizes Windows alone decides, as in 1.8.8, and the pointer is read
+# no more (it is read only with both switches on)
+target homeAdapt pref com.besiktasliseba.macstatusbar homeMinimizesAdapt 0 1 Adapt to Trackpad & Mouse|Adapt to Trackpad & Mouse
+# the per-display settings (1.8.7, plans/design-1.8.7-displays.md section 8): the layer's master switch, in its own domain (absent or true: on;
+# off: every display takes the iPad's settings again, the display defaults stand, the overrides are kept). A switch turned on for one display is
+# in the guard's RecentlyOn list by its flat key (common/DisplayPrefs.h MSBDDispNoteRecent: step 1 sets that override off), and a switch step 1b
+# sets loses every display's override of it (CrashStep.h MSBDGuardDispClear). More Space (Apple's own scale call, commit 13) has its own switch.
+target displaySettings pref com.besiktasliseba.macstatusbar.displays displaySettings 0 1 Display Settings|the per-display settings
+target displayScale pref com.besiktasliseba.macstatusbar.displays displayScale 0 1 More Space|the display's scale choice
+
+# The parts in words, for the guard's explanation: title <Image> <where it crashed>|<what was turned off> ("SpringBoard crashed twice in the
+# Dock, so the Dock was turned off for now."). A part without a title is named by its file name.
+title DockMagnification the Dock|the Dock
+title MacStatusBarCore the status bar|the Mac status bar
+title MixAudio the audio mixing|audio mixing
+title MacIconLabels the Home Screen icon labels|the icon labels
+title MacPageDots the Home Screen page dots|the page dots
+title MacLockScreen the Mac Lock Screen|the Mac Lock Screen
+title MacLockStatusBar the Lock Screen status bar|the Lock Screen status bar
+title MacHomeBar the Home Bar|the Home Bar
+title MacCCGrabber Control Center (grabber, RAM & CPU, SSH)|the Control Center grabber and our controls in Control Center
+title MacRAMCPU RAM & CPU in Control Center|RAM & CPU in Control Center
+title MacSSH the SSH control in Control Center|the SSH control in Control Center
+title MacConnectivity the Mac Connectivity control in Control Center|the Mac Connectivity control in Control Center
+title MacDisplay the Mac Display control in Control Center|the Mac Display control in Control Center
+title MacSound the Mac Sound control in Control Center|the Mac Sound control in Control Center
+title MacNowPlaying the Mac Now Playing control in Control Center|the Mac Now Playing control in Control Center
+title MacCalculator the Calculator control in Control Center|the Calculator control in Control Center
+
+# ---- the parts SpringBoard loads (loader/Loader.c): small ones as a whole ----
+image ForceQuitMenu forceQuitMenu
+image MacAppSizeMenu appSizeMenu
+image MacFolderMenu folderMenu
+image MacAddToFolder addToFolder
+image BrightnessKeyTweak part map
+image GraveEscapeTweak part map
+image MacAppBridge part map
+image MacCCGrabber part
+# RAM & CPU and SSH (ccmodule/): loaded by Control Center itself, not by the loader -- "skip MacRAMCPU" / "skip MacSSH" keeps that one out of
+# Control Center's repository (common/CCModuleRegister.h), so the module is not loaded any more
+image MacRAMCPU part
+image MacSSH part
+image MacConnectivity part
+image MacDisplay part
+image MacSound part
+image MacNowPlaying part
+image MacCalculator part
+image MacHomeBar part
+image MacIconLabels part
+image MacLargeTitles part
+image MacLockScreen macLockScreen
+image MacLockStatusBar hideLockStatusBar map
+# (Hide Status Bar on Lock Screen's B113 hooks go in whatever its switch says: a crash in one of them turns the part off at once; its switch off
+#  would leave them in, and a second crash would be needed before the part went. The rest stays on the switch, which stops every call it makes)
+sym MacLockStatusBar \$LSBReal(Alpha)?\$ part
+image MacPageDots part
+image MacSettingsBadge part
+image MixAudio part
+image TabMuteTweak part map
+image VolumeGlobeTweak part map
+# the pass-through hooks (a map is built for these parts only to find them; everything else in them is still the part)
+sym BrightnessKeyTweak \$UIApplication\$sendEvent\$$ transparent
+sym GraveEscapeTweak \$UIResponder\$pressesBegan\$withEvent\$$ transparent
+sym MacAppBridge \$UIApplication\$sendEvent\$$ transparent
+sym TabMuteTweak (\$UIApplication\$sendEvent\$|^_*hTMHandleKeyUIEvent)$ transparent
+sym VolumeGlobeTweak \$SpringBoard\$pressesBegan\$withEvent\$$ transparent
+sym DockMagnification \$(UIApplication\$sendEvent|UIResponder\$pressesBegan\$withEvent)\$$ transparent
+# MacAppBridge's part of the apps' own menus in the menu bar (appbridge/AppMenus.h, 1.8.5 item 3): Show Apps' Own Menus, not the whole part
+file MacAppBridge ^AppMenus\.h$ appOwnMenus
+# MacAppBridge's Safari/Files download progress bridge (appbridge/DownloadBridge.m, 1.8.9.3): Show Downloads in Dock, not the whole part
+sym MacAppBridge ^_*(MABDL|MABDownloadBridge|MSBDDL) showDownloads
+file MacAppBridge ^(DownloadBridge\.m|DownloadProgressRule\.h)$ showDownloads
+# MacAppBridge's iPadOS 16-18 Keyboard Button in Status Bar bridge (appbridge/AppBridge.x): turns tidyKeyboardPill off, not the whole part
+sym MacAppBridge ^_*(hMABPill16|MABPill16|MABInstallKeyboardPill16) tidyKeyboardPill
+
+# ---- the Dock (MacDock line): by source file; the Dock itself = the part ----
+image DockMagnification part map
+# Stack Style Mac: the Mac style's folder picture is the macOS folder (statusbar/MacFolder.h, drawn by Downloads.m): a crash in its painter is its caller's (Show
+# Downloads in Dock), as in Mac Status Bar's part; the style's plain-C rules (common/DownloadsStackStyle.h) are the stack's
+sym DockMagnification ^_*DMDesktop(DrawFolder|FolderFill)$ transparent
+sym DockMagnification ([-+]\[DMDownload|^_*(DMDL|DMDownload|MSBDDL)) showDownloads
+file DockMagnification ^(Downloads\.m|DownloadProgress\.h|DownloadProgressRule\.h|DownloadsStackStyle\.h)$ showDownloads
+file DockMagnification ^Launchpad\.m$ launchpadIcon
+file DockMagnification ^RunningIndicator\.m$ runningIndicator
+file DockMagnification ^FinderIcon\.m$ showFinder
+file DockMagnification ^TrashIcon\.m$ showTrash
+# 1.8.4: Dock Style (DockStyle.m) and the launch bounce (Bounce.m). Their hooks -- the platter's layout and the icon tap, which every user's Dock
+# runs through -- only pass the call on to Apple and call those files' functions: transparent, so a crash in Apple's code under them is decided
+# by the frame below, as before 1.8.4, never pinned on a style or the bounce (review 1.8.4 P2-L1)
+sym DockMagnification \$SBFloatingDockPlatterView\$layoutSubviews$ transparent
+sym DockMagnification \$SBIconView\$tapGestureDidChange\$$ transparent
+# 1.8.7.5 (TRASH15B): an icon drag's begin (Dock.x %group DMDragEditNote), which every icon drag runs through: it reads Edit Home Screen and passes
+# the call on, so the same
+sym DockMagnification \$SBIconView\$dragInteraction\$sessionWillBegin\$$ transparent
+# (1.8.8.4: the Recent Windows Strip's band on the Home Screen: MacStatusBar's strip sets it through this one export of Dock.x, MSBDHomeStripRoom; a
+#  crash in it is the strip's, whose switch off sets no band; the page frame hook it shares stays the side Dock's, as before)
+sym DockMagnification ^_*MSBDHomeStripRoom$ recentStrip
+file DockMagnification ^DockStyle\.m$ dockStyle
+# (1.8.8.1: Dock Background's code, DockColor.m -- what the platter's layout hook, Dock Style's walk and dot, and the dividers' calls reach of it)
+# The Dock's divider helpers in Dock.x that DockColor.m calls (the two dividers, the second one's one writer and what it copies, out of line in a
+# release build) are passed over: the frame that called them decides -- Dock Background's from DockColor.m, the Dock's own from its layout and
+# Apple's restyle, as before 1.8.8.1
+sym DockMagnification ^_*(DMNativeDivider|DMDockNativeDivider|DMDockSecondDivider|DMDockSecondDividerLook|DMSecondDividerLookOf|DMCopyDividerLook)$ transparent
+file DockMagnification ^DockColor\.m$ dockBackground
+file DockMagnification ^Bounce\.m$ animateOpening
+# (1.8.4 item 4: the Home Screen's Dock assertion's two getters, hooked only once the switch was on)
+file DockMagnification ^DockAutoHide\.m$ autoHideDock
+# (1.8.7 commit 5: the Dock part's own per-display layer -- its cache, the getters, the display key: dock/DisplayPrefs.h and DMDisp... by name, as in
+#  MacStatusBarCore -- sets the layer's master switch, Display Settings, not the Dock)
+#  The display key's derivation (DMDispKeyOfScreen, out of line, and DisplayIdentity.h's private calls, MSBDDisp...) is passed over: the feature that
+#  asked for a key decides -- a getter's frame (DMDispBool / DMDispNum, out of line) is Display Settings', whose switch off makes the getters derive
+#  no key (review of 1.8.7: with it off the same path ran again and the guard's next step took the Dock)
+sym DockMagnification ^_*(DMDispKeyOfScreen$|MSBDDisp[A-Z]) transparent
+sym DockMagnification ^_*DMDisp[A-Z] displaySettings
+file DockMagnification ^(DisplayPrefs|DisplayIdentity)\.h$ displaySettings
+
+# ---- the status bar (MacStatusBarCore): by feature; anything else = Stock status bar mode ----
+image MacStatusBarCore stock map
+# Finder (Finder.h, NativeWindow.h, and its glue in StatusBar.x): Finder's own switch -- not the whole status bar. Its SpringBoard pass-through hooks
+# (sendEvent: / pressesBegan:) are transparent like the others'; its icon-tap hook is Finder's.
+sym MacStatusBarCore \$DMNativeHooks\$SpringBoard\$(sendEvent|pressesBegan) transparent
+# the Mac Switcher module's trampolines (Wave 1 M13: MSBDMSW_<name> in MSBDMacSwitcher.m, MSBDMSWCore_<name> at the end of StatusBar.x):
+# one call each, between the module and the rest of the core; never a crash's cause, so the code on either side decides
+# (each function trampoline whose function had a symbol of its own in 1.8.9.5.1 + M15 takes that function's switch: the compiler may fold
+#  the function into it; the others pass through, as their inlined code did)
+sym MacStatusBarCore ^_MSBDMSWCore_(DMAutoHideSMSlideDrawn|DMMenuBarHeight)$ autoHideStatusBar
+sym MacStatusBarCore ^_MSBDMSWCore_(DMDesktopTypingEnd)$ desktopIcons
+sym MacStatusBarCore ^_MSBDMSWCore_(DMWPDesktopPictureView)$ desktopWallpaper
+sym MacStatusBarCore ^_MSBDMSWCore_(DMDispScreens)$ displaySettings
+sym MacStatusBarCore ^_MSBDMSWCore_(DMNativeActiveApp|DMNativeApplyLevel|DMNativeClamp|DMNativeDesktop|DMNativeHost|DMNativeLayoutOneForDesktop|DMNativeSetActive)$ finder
+sym MacStatusBarCore ^_MSBDMSWCore_(DMLightGroupAttach)$ hideTrafficLights
+sym MacStatusBarCore ^_MSBDMSWCore_(DMHomeAwayLift|DMHomeAwayPress|DMHomeAwayPressCovered)$ homeMinimizes
+sym MacStatusBarCore ^_MSBDMSWCore_(DMKeepCoveredActive)$ keepCoveredInFront
+sym MacStatusBarCore ^_MSBDMSW_(DMMSWAppName|DMMSWAppSwitcherAvailable|DMMSWAppSwitcherAvailableOn|DMMSWApplyPref|DMMSWBareTypes|DMMSWClose|DMMSWCurId|DMMSWDeskName|DMMSWDockMovedRecords|DMMSWElsewhereIndex|DMMSWForMain|DMMSWForgetApp)$ macSwitcher
+sym MacStatusBarCore ^_MSBDMSW_(DMMSWFullScreenView|DMMSWGesturesOn|DMMSWHasMethod|DMMSWHookActivation|DMMSWKeptMadeFullScreen|DMMSWKeysRefresh|DMMSWLaunchSwitches|DMMSWM|DMMSWMulti|DMMSWNewStage|DMMSWOSOK|DMMSWOpenOn)$ macSwitcher
+sym MacStatusBarCore ^_MSBDMSW_(DMMSWOurWallChanged|DMMSWQuietTransition|DMMSWRecordsBeforeRestore|DMMSWSMApply|DMMSWSMAskedDeskWindows|DMMSWSMAskedFull|DMMSWSMAskedOnEmpty|DMMSWSMCardPicture|DMMSWSMComposedDesktop|DMMSWSMDeskWindows|DMMSWSMElsewhere|DMMSWSMJoin)$ macSwitcher
+sym MacStatusBarCore ^_MSBDMSW_(DMMSWSMJoinOn|DMMSWSMLeftOut|DMMSWSMRecordFirst|DMMSWSMRecordOf|DMMSWSMRequestEmpty|DMMSWSMShowDesk|DMMSWSMShownOn|DMMSWSMStateStage|DMMSWSMTVDesktops|DMMSWScreen)$ macSwitcher
+sym MacStatusBarCore ^_MSBDMSWCore_(DMTopLimit)$ menuBarSize
+sym MacStatusBarCore ^_MSBDMSWCore_(DMCoverSheetShown|MSBDGuidedAccessActive)$ part
+sym MacStatusBarCore ^_MSBDMSW_(DMRStripBurstBegin|DMRStripBurstBeginForViews|DMRStripBurstEnd|DMRStripFlightDelay|DMRStripFlightRect|DMRStripHomeAreaBeside|DMRStripHomeBandOn|DMRStripKeys|DMRStripLanded|DMRStripMenuOffered|DMRStripMenuReveal|DMRStripMoveOffered|DMRStripNativeFlight)$ recentStrip
+sym MacStatusBarCore ^_MSBDMSW_(DMRStripNativeLanded|DMRStripOn|DMRStripRestoreEntry|DMRStripSavedEntry|DMRStripSwitchedOff|DMRStripTick|DMRStripWillMinimize|DMRStripWindowDrag)$ recentStrip
+sym MacStatusBarCore ^_MSBDMSWCore_(DMAXMenuPanel|DMAXRunning|DMActiveEngine|DMAllWindows|DMAppForBundle|DMAppIcon|DMAppQuitRecently|DMBehindDockTurnArea|DMCSRecording|DMCall|DMCloseMenusForSwitcher|DMCloseOverlay)$ stock
+sym MacStatusBarCore ^_MSBDMSWCore_(DMCloseThen|DMCreateMenuWindow|DMDockSideNow|DMFocusLock18OK|DMFrontApp|DMInstallOverlayEsc|DMLayoutFrame|DMLiveRunningBundleIDs|DMMakeBarMenuPanel|DMMakeLightDot|DMMakeOverlayFor|DMMenuHost)$ stock
+sym MacStatusBarCore ^_MSBDMSWCore_(DMMenuKeyboardOrder|DMMenusOfOursShown|DMOpenApp|DMProxyForBundle|DMRealInterfaceOrientation|DMSBIsBarWindowName|DMSBManager|DMSBName|DMSceneLayer|DMSceneLayerSceneOf|DMSnapEngineFrameFor|DMSnapEngineWindow)$ stock
+sym MacStatusBarCore ^_MSBDMSWCore_(DMSnapInvalidate|DMSnapWindowOf|DMSnapWindowOfFrame|DMStatusBarWindow|DMSwitcherController|DMSystemInterfaceStyle|DMTitleRecordMovedView|DMTopWindow|DMTouchscreenSenderID|DMUsableArea|DMWindowsInFront|MSBAnimate)$ stock
+sym MacStatusBarCore ^_MSBDMSWCore_(MSBDDockSideKeepOut|MSBDFocusLock|MSBDFocusUnlock|MSBDMainWindowScene)$ stock
+sym MacStatusBarCore ^_MSBDMSWCore_(DMA5StageFromWindow|DMActiveApp|DMAerial5SyncState|DMAerialStages|DMAerialStagesAll|DMAppJustExited|DMApplyGroupSlots|DMAssignDefaultSlots|DMAssignTilesKeepingPlaces|DMBoolIvar|DMBringFullScreenAppForward|DMBundleOfSceneID)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMCardWindowApp|DMDefaultSlotNames|DMFitEnabled|DMFitGroupForget|DMFitInto|DMFitKeepsTile|DMFitLeftAtCloseUp|DMFitOpensBesideMinimized|DMFitShownAgain|DMForceQuitBundle|DMFrontBoardSceneForBundle|DMHasWindowFor)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMInitSwitcherLog|DMIsZetsuWindow|DMKeyboardFocusController|DMLaunchAsWindow|DMLaunchIntoTile|DMMainSwitcherContent|DMMainSwitcherController|DMMainSwitcherVisible|DMMilkyWayLayer|DMMinimizeActiveApp|DMMinimizeStage|DMMinimizeWindow)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMOpenFullScreen|DMOrientKey|DMRaiseStageForBundle|DMRelayoutForOrientation|DMRememberStageFrame|DMResignWindowedKeyboards|DMRestoreAnimate|DMRestoreStage|DMSM17DiagSoon|DMSMAPIFail|DMSMAttrWithLastInteractionTime|DMSMAttrsFullScreen)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMSMBringToFront|DMSMCardFor|DMSMCardHasBar|DMSMCardIsFullSize|DMSMCardKey|DMSMCoordinator|DMSMCtxCanWrite|DMSMDismissOtherFullScreen|DMSMEmptyEntity|DMSMEngine|DMSMEntityForStageItem|DMSMEntityKey)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMSMFirstFreeRole|DMSMFitMinimizedIn|DMSMFitTick|DMSMFrontStage|DMSMGoHomeForReal|DMSMHomeStateOf|DMSMIPadStageShown|DMSMIdentityOfScreen|DMSMIsEntity|DMSMIsMainIdentity|DMSMIsMinimized|DMSMItemBundle)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMSMItemKey|DMSMItemUid|DMSMJoinAttributes|DMSMJoinAttributesOn|DMSMMinimizedSet|DMSMNewEntity|DMSMNewWindowRoles|DMSMNormEncoding|DMSMNoteRemoving|DMSMPerWindow|DMSMPlanFitted|DMSMPlanValid)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMSMRecentStages|DMSMSetMinimized|DMSMShownMainStage|DMSMSigOK|DMSMSigObj|DMSMSigObjObj|DMSMSigOfMethod|DMSMSigRequestOnDisplay|DMSMSigVoidObj|DMSMStageDisplayIdentity|DMSMStageItemsMap|DMSMStageOf)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMSMStageRoleOfItem|DMSMWorkspaceBusy|DMSMWritePlan|DMSaveWindowState|DMScaleFrame|DMSceneAlive|DMSceneForBundle|DMScreenOnAndUnlocked|DMSetStageFrameSafe|DMSetStageIntent|DMSlotNameForFrame|DMStageBundle)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSWCore_(DMStageForBundle|DMStageMinimized|DMStageScene|DMStageTakesPartInFit|DMSurfaceWindowForApp|DMToggleMainSwitcher18|DMTopStage|DMWindowStatePath|DMWindowWorkNeeded|DMWindowedLaunch|DMWindowedLaunchOn|DMZetsuLaunch)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDMSW(?:Core)?_(DMZetsuMove|DMZetsuTap|DMZetsuWindowBundle|MSBDFitPlanKeepingPlaces|MSBDFitWhenOneOpens|DMWinCardBusy)$ windowingEnabled
+# (87: DMSwitcherVisible is the image's own (stock) in the pilot / published map; with the Wave 1 units together its first line came from an inlined
+#  callee in the windows-behind-apps section, so it and its Mac Switcher trampoline are named here: stock, as before)
+sym MacStatusBarCore ^_(MSBDMSWCore_)?DMSwitcherVisible$ stock
+sym MacStatusBarCore ^_MSBDMSWCore_(DMDesiredWindowLevel|DMFullScreenAppInFront|DMLibraryVisible|DMWindowLayer|DMWindowMinimized)$ windowsBehindApps
+# (Wave 2 review: a bridge catch-all never names a compiler-split cold part, "<bridge>.cold.<n>": such a part has no line of its own, so with
+#  no rule naming it make-crashmap.py gives it its bridge's target (a crash there is a crash in the bridge). The catch-alls had no end anchor and
+#  named _MSBDInput_DMSysTouch.cold.1 themselves: passed over while its bridge, and _DMSysTouch.cold.1 before the move, are Stock status bar mode's.
+#  Every module's catch-all below starts with the same lookahead)
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDMSW(Core)?_ transparent
+# the Display Registry module's trampolines (Wave 2 M03: MSBDDisp_<name> in MSBDDisplayRegistry.m, MSBDDispCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_MSBDDisp_(DMBarFrontInUseBarAction|DMBarFrontInUseKeepsKeys|DMBarFrontInUseStage|DMBarFrontInUseUser|DMBarFrontOfTitle|DMBarFrontOn|DMBarFrontTV|DMBarFrontWhenActive)$ barPerDisplay
+sym MacStatusBarCore ^_MSBDDisp_(DMDispBool|DMDispBoolForIdentity|DMDispMenuOpen|DMDispMenuWanted|DMDispNumForKey|DMDispPanelClose|DMDispReload|DMDispScreens|DMDispSettingsOpenIPad|DMDispValueForIdentity)$ displaySettings
+sym MacStatusBarCore ^_MSBDDispCore_(DMNativeActiveApp|DMNativeDesktop)$ finder
+sym MacStatusBarCore ^_MSBDDispCore_(DMSwitcherObjCall)$ hideTrafficLights
+sym MacStatusBarCore ^_MSBDDispCore_(DMBarSizeObjectOf|DMTVBarSizeNow)$ menuBarSize
+sym MacStatusBarCore ^_MSBDDispCore_(DMCoverSheetShown|DMWelcomePref|DMWelcomeSetPref)$ part
+sym MacStatusBarCore ^_MSBDDispCore_(DMActiveEngine|DMAppForBundle|DMCall|DMCloseOverlay|DMCloseThen|DMDockAutoHideLive|DMDockAutoHideSMPass|DMFrontApp|DMLightColor|DMMakeOverlay|DMOpenStatusBarSettings|DMPresentMenu)$ stock
+sym MacStatusBarCore ^_MSBDDisp(?:Core)?_(DMSnapInvalidate|DMSpringBoardFocusLock|DMSwitcherController|DMSwitcherVisible|DMSystemInterfaceStyle|DMTitleTapWithMenuOpen|DMWindowingEnabled|DMWindowsOwnStatusBar|DMExtMenuVisible|DMExternalScreenOf|DMHideExtMenuWindows|DMMenuSizeTakeScreen)$ stock
+sym MacStatusBarCore ^_MSBDDisp_(DMSceneLayer|DMSceneLayerInScene|DMSceneLayerSceneOf|DMSceneLayersOf)$ stock
+sym MacStatusBarCore ^_MSBDDispCore_(DMA5ComingBackTop|DMActiveApp|DMForceQuitBundle|DMKBSceneForApp|DMKBUserFocusRequest|DMKeyboardFocusController|DMProcessAge|DMSMCoordinator|DMSMCtxCanWrite|DMSMEmptyEntity|DMSMEngine|DMSMFrontStageOnDisplay)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDDispCore_(DMSMFullScreenActiveEnd|DMSMFullScreenKeyIn|DMSMHomeStateOf|DMSMIPadStageShown|DMSMIdentityOfScreen|DMSMIsMainIdentity|DMSMItemBundle|DMSMItemFor|DMSMItemInFront|DMSMItemKey|DMSMNewestKeyIn|DMSMRecentStages)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDDispCore_(DMSMRedLight|DMSMRequestStageOrderAs|DMSMRequestWindow|DMSMSigOK|DMSMSigObjObj|DMSMSigRequestOnDisplay|DMSMSigVoidLong|DMSMSigVoidObj|DMSMStageDisplayIdentity|DMSMStageItemsMap|DMSMStageOf|DMSMStageShownOnDisplay)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDDispCore_(DMSMToggleZoom|DMSMUsableAreaForIdentity|DMScreenOnAndUnlocked|DMSnapForgetSMFront)$ windowingEnabled
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDDisp(Core)?_ transparent
+# the Input Router module's trampolines (Wave 2 M10: MSBDInput_<name> in MSBDInputRouter.x, MSBDInputCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_MSBDInputCore_(DMAutoHideActive|DMAutoHideIPadHover|DMAutoHidePref|DMAutoHideTVPointerOnIPad|DMAutoHideTVSystemHover)$ autoHideStatusBar
+sym MacStatusBarCore ^_MSBDInput(?:Core)?_(DMNativeVisibleWindowCount|DMNativeLayout|DMNativeSysGesturesInit)$ finder
+sym MacStatusBarCore ^_MSBDInputCore_(DMCoverSheetShown)$ part
+sym MacStatusBarCore ^_MSBDInput_(DMPtrHoverSeen|DMPtrIPadNative)$ pointerRegion
+sym MacStatusBarCore ^_MSBDInputCore_(DMActiveEngine|DMAllWindows|DMAppForBundle|DMAppNeedsFullScreen|DMBehindDockHas|DMBehindDockPlacedByUs|DMBoolStr|DMButtonPointerEffects|DMCall|DMDockSideNow|DMFindMilkyWayWindow|DMForceQuit)$ stock
+sym MacStatusBarCore ^_MSBDInputCore_(DMFrontApp|DMGateTimer|DMLayoutFrame|DMLayoutFrameInArea|DMOpenApp|DMOpenURL|DMOverlayEscape|DMRealInterfaceOrientation|DMSBIsBarWindowName|DMSBManager|DMSwitcherController|DMSwitcherVisible)$ stock
+sym MacStatusBarCore ^_MSBDInput_(DMCSKeyboardTick|DMCSRecording|DMClipboardSummary|DMDownloadsPanelTakesEsc|DMPointerAnimSync|DMPointerBridgeStart|DMPointerPullInit|DMScrollTurnWindowClass|DMSendShortcut|DMSysTouch|DMTitleRecordBehindView|DMTitleRecordEngineTo)$ stock
+sym MacStatusBarCore ^_MSBDInput_(DMTitleRecordFollowDesktopSM|DMTitleRecordFollowDesktopSMLayouts|DMTitleRecordFollowDesktopView|DMTitleRecordHeldView|DMTitleRecordMovedSM|DMTitleRecordMovedView|DMTitleRecordNativeTo|DMTitleRecordSMAt|DMTitleRecordSMPlan|DMTitleRecordSMTo|DMTitleRecordSnapSettledView|DMTitleRecordView)$ stock
+sym MacStatusBarCore ^_MSBDInput_(DMTouchscreenSenderID|DMWindowAPIBusyWhyPassing|DMWindowKeysPublish)$ stock
+sym MacStatusBarCore ^_MSBDInput_(DMWinPrevNoteSM|DMWinPrevNoteView)$ windowTilingKeys
+sym MacStatusBarCore ^_MSBDInputCore_(DMA5CornerOffsetAt|DMA5HoldStageAt|DMA5ResizeStartAt|DMActiveApp|DMAerialInstalled|DMAerialMoveStage|DMAerialStages|DMAerialToggleOn|DMFitGroupForget|DMIconViewApp|DMLockUp)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDInputCore_(DMSMAttrsFullScreen|DMSMDockOwnsKeyboard|DMSMEngine|DMSMFitLetGo|DMSMGestureLive|DMSMHomeCurrentState|DMSMHomeStateOf|DMSMHomeSwitcherController|DMSMHomeUILocked)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDInputCore_(DMSMItemFor|DMSMItemKey|DMSMLayoutFrameIn|DMSMNormEncoding|DMSMOpenWindowFrames|DMSMRecentStages|DMSMSigOfMethod|DMSMStageItemsMap|DMSMStageOf|DMSMTurnSettling|DMSMUsableAreaForStage)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDInput(?:Core)?_(DMSMWindowKeyOf|DMSMWindowKeys|DMSMWorkingStage|DMStageBundle|DMStageForBundle|DMStageMinimized|DMStageValue|DMWindowLayout|DMWindowWorkNeeded|DMWorkspaceIdle|DMZetsuWindowFor|DMQuitPublishCmdQYours)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDInput_(DMRZGripDrag)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDInputCore_(DMHomeFolderMovedOn|DMWindowMinimized)$ windowsBehindApps
+# (Wave 2 review: Custom Shortcuts' start is now inlined only into its bridge, so the bridge carries its code: it takes the start's target, Stock
+#  status bar mode, as before the move (CustomShortcuts.h; Stock status bar mode stops it: it runs after its return in the constructor). Passed
+#  over, a crash in it took the constructor block's windowingEnabled)
+sym MacStatusBarCore ^_MSBDInput_DMCustomShortcutsStart$ stock
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDInput(Core)?_ transparent
+# the 1.8.9.8 split of the menu bar module (MSBDMenuBar.x into unit files, moves only): a function the one-file build always inlined (no
+# symbol of its own in 1.8.9.7's map) is called across the module's files now, so it has a symbol; a crash in it is its caller's, as when
+# its code ran inside the caller: transparent (as the Mac style's folder painter in the Dock part). Each split pair adds the ones it leaves
+# out of line (before the DMAM and DMAutoHide name rules below, which would take some of them)
+sym MacStatusBarCore ^_(DMMenuSize|DMMenuRowH|DMMenuTextPt|DMLogMenuGeometry|DMOpenSpotlight|DMAMHideSlots|DMVPNGlyph|DMAutoHideLayout|DMBarNoteOrigHidden|DMBarRevealTick|DMTVBarHeight|DMAutoHidePointerOnTV|DMAutoHideTVPointer|DMBarRevealEnd|DMMenuBarKnownHeight|DMEdgeStripAtScreenPoint|DMBarItemScale|DMLogoInkAt100|DMTabularFont|DMShiftLabel|DMIsDateLabel|DMLayoutWithoutClock|DMAttachIfFilled|DMBarShownItems|DMBarFadeBack)$ transparent
+sym MacStatusBarCore ^-\[DMShiftBakeRecognizer\s(start|setStart:)\]$ menuBarSize   # (its synthesized accessors: the split's pair 4 puts its @interface in MSBDMenuBarInternal.h, whose lines gave them stock; 1.8.9.7 had it in the MenuBarSizeProudLock group)
+# the 1.8.9.9 split of the window core module (MSBDWindowCore.x into unit files, moves only): as the menu bar split above, a
+# function the one-file build always inlined (no symbol of its own in 1.8.9.8's map) is called across the module's files now, so it
+# has a symbol; a crash in it is its caller's, as when its code ran inside the caller: transparent. Each split pair adds the ones it
+# leaves out of line (before the name rules below, which would take some of them: DMMinimize, the engines' DM* rule)
+sym MacStatusBarCore ^_(DMMinimize|DMAerialMoveStage|DMCurrentLayoutName|DMHalfQuarterAvailable|DMLaunchWaitsForBack|DMSnapBegin|DMSnapEnd|DMSpotlightShown|DMSwapHalfWithQuarter|DMAppSizesSkipped|DMSnapMoveEndedV|DMSnapOff|DMDockSideThicknessChanged|DMKeepWindowedSettings|DMLayoutNoteHold|DMPassWindowFrameToShownScene|DMShortSceneID|DMStormBrakeDrops|DMWatchSceneStorm|DMWindowSettingsInScreenTerms|DMZetsuHoldBackWhileLocked)$ transparent
+sym MacStatusBarCore ^-\[DMBlockLink\s(block|setBlock:|link|setLink:)\]$ windowingEnabled   # (its synthesized accessors: the split's pair 4 puts its @interface in MSBDWindowCoreInternal.h, whose lines gave them stock; 1.8.9.8 had it in MSBDWindowCore.x under the window engine's section: windowingEnabled, kept)
+# the 1.9.0.0 split of the Stage Manager module (MSBDStageManager.x into unit files, moves only): as the window core split above,
+# a function the one-file build always inlined (no symbol of its own in published 1.8.9.9's map) has external (hidden) linkage now --
+# called across the module's files, a DMSM_SIG getter or a function of SMRoles.h / SMGestureHold.h defined once for the module -- so
+# it has a symbol; a crash in it is its caller's, as when its code ran inside the caller: transparent. Each split pair adds the ones it
+# leaves out of line (before the name rules below, which would take some of them)
+# (DMSMAppleDragBegins and DMSMGestureStartOnDock are not in it: the DMSM name rule below gives them windowingEnabled, the target of
+#  their one caller each (DMSMUnpinBegin, DMSMLiveResizeBegin) -- tools/test-smpastedge.sh, tools/test-smdocktouch.sh)
+sym MacStatusBarCore ^_(DMSMActivateOnTouch|DMSMAfterGesture|DMSMAttrLastInteractionTime|DMSMAttrTimeOr|DMSMEdgesInstall|DMSMFree|DMSMGestureTxHolds|DMSMLayoutGen|DMSMResizeAnchorInstall|DMSMSigFrameForRole17|DMSMSigSizeForAttr|DMSMSigULongLong|DMSMTouchCornersInstall|DMSMWindowAction|DMWindowedGripsFollow|DMDockRoomAfterStartSM|DMSMAttrNew|DMSMAttrSizingPolicy|DMSMForgetApp|DMSMIsWindowRole|DMSMJoinDesktop|DMSMLogIconTap|DMSMOpenRequestInstall|DMSMPlacesInClose|DMSMPlacesInMinimize|DMSMPolicyOf|DMSMPolicyOr|DMSMPreZoomPrune|DMSMRefitOldTopTick|DMSMRepairRoleList|DMSMRequestPlan|DMSMRequestPlanEx|DMSMRoleOr|DMSMRoleTop|DMSMRolesReset|DMSMRolesSetFrom|DMSMRolesText|DMSMStripPresentationEnd|DMSMWindowCap|DMSMWindowRoleSet|DMSMAfterHomeEnded|DMSMAfterHomeInstall|DMSMAfterTVEmpty|DMSMCardsInstall|DMSMCodeSymbolIn|DMSMCtxClearOtherRoles|DMSMCtxMarkOurs|DMSMDataSymbolIn|DMSMDeskInstall|DMSMDeskIsFaded|DMSMDeskWatchEngine|DMSMGestureHoldInstall|DMSMHomeInstall|DMSMHookOrientCheckDebug|DMSMLimitInstall|DMSMSpotKeyboardInstall|DMSMTestBarRefreshSoon|DMSM17PassBegin|DMSM17PassEnd|DMSMCalc160Enter|DMSMCalc160Exit|DMSMCfgDock|DMSMCornerRadiusSelector|DMSMEngineOffStep|DMSMHandlerStep|DMSMHooksNotInstalled|DMSMLayoutName|DMSMNoteOwnStageUI|DMSMOwnsStageUIWith|DMSMPass160Begin|DMSMPass160End|DMSMShift160X|DMSMStageCutToPrimary)(?:\.cold\.\d+)?$ transparent
+sym MacStatusBarCore ^-\[DMSMTitleBar\s(bundle|setBundle:|key|setKey:|title|setTitle:|lights|setLights:|card|setCard:|downTouch|setDownTouch:|followTouch|setFollowTouch:|downWindow|setDownWindow:|downAt|setDownAt:|panBegan|setPanBegan:|panBefore|setPanBefore:|lastAt|setLastAt:|lastWay|setLastWay:|handOff|setHandOff:|downStamp|setDownStamp:|caught|setCaught:|downTwo|setDownTwo:|follows|setFollows:|handed|setHanded:)\]$ hideTrafficLights   # (its synthesized accessors: the split puts its @interface in MSBDStageManagerInternal.h, whose lines gave them stock; published 1.8.9.9 had it in MSBDStageManager.x under its title bar section)
+# the Menu Bar module's trampolines (Wave 2 M04: MSBDMenu_<name> in MSBDMenuBar.x and, since the 1.8.9.8 split, its unit files;
+# MSBDMenuCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_(MSBDMenu_DMAMApplyPref|MSBDMenu_DMAMAsk|MSBDMenu_DMAMRows|MSBDMenu_DMOpenAppOwnMenu)(?:\.cold\.\d+)?$ appOwnMenus
+sym MacStatusBarCore ^_(MSBDMenu_DMAutoHideActive|MSBDMenu_DMAutoHideBeforeRetile|MSBDMenu_DMAutoHidePref|MSBDMenu_DMAutoHideShiftOf|MSBDMenu_DMAutoHideTVPointerOnIPad|MSBDMenu_DMAutoHideTVSystemHover|MSBDMenu_DMAutoHideTitleShiftOf|MSBDMenu_DMMenuBarHeight)(?:\.cold\.\d+)?$ autoHideStatusBar
+sym MacStatusBarCore ^_(MSBDMenuCore_DMTodayGiveBack|MSBDMenu_DMTimeString)(?:\.cold\.\d+)?$ clockOpensToday
+sym MacStatusBarCore ^_(MSBDMenuCore_DMCC18OwnsCCBars|MSBDMenuCore_DMCCPanelLeavesDesktop|MSBDMenuCore_DMCCPanelOwnsCCBars|MSBDMenuCore_DMCCTCloseThen)(?:\.cold\.\d+)?$ controlcenter
+sym MacStatusBarCore ^_(MSBDMenuCore_DMWPBarBackdrop)(?:\.cold\.\d+)?$ desktopWallpaper
+sym MacStatusBarCore ^_(MSBDMenu_DMEditMenuRoomInit)(?:\.cold\.\d+)?$ editMenuRoom
+sym MacStatusBarCore ^_(MSBDMenuCore_DMNativeStepBackForOpen|MSBDMenu_DMNativeVisibleWindowCount)(?:\.cold\.\d+)?$ finder
+sym MacStatusBarCore ^_(MSBDMenuCore_DMKeepCoveredActive)(?:\.cold\.\d+)?$ keepCoveredInFront
+sym MacStatusBarCore ^_(MSBDMenu_DMBarSizeAerialWindowSettings|MSBDMenu_DMBarSizeBatteryScale|MSBDMenu_DMBarSizeObjectOf|MSBDMenu_DMRefitTopDone|MSBDMenu_DMRefitTopWanted|MSBDMenu_DMTVBarSizeNow|MSBDMenu_DMTopLimit)(?:\.cold\.\d+)?$ menuBarSize
+sym MacStatusBarCore ^_(MSBDMenuCore_DMCoverSheetShown|MSBDMenuCore_DMOpenAppFullScreenThen|MSBDMenuCore_DMOpenSettingsLinkAs)(?:\.cold\.\d+)?$ part
+sym MacStatusBarCore ^_(MSBDMenuCore_DMWindowPinMenuRow)(?:\.cold\.\d+)?$ pinWindow
+sym MacStatusBarCore ^_(MSBDMenu_DMImageInkRect)(?:\.cold\.\d+)?$ showMuteIcon
+sym MacStatusBarCore ^_(MSBDMenuCore_DMActiveEngine|MSBDMenuCore_DMAppForBundle|MSBDMenuCore_DMAppNeedsFullScreen|MSBDMenuCore_DMAppStoreUpdates|MSBDMenuCore_DMBarSnapRect|MSBDMenuCore_DMBoolStr|MSBDMenuCore_DMButtonPointerEffects|MSBDMenuCore_DMCall|MSBDMenuCore_DMCoverFadeOut|MSBDMenuCore_DMCoverShowFor)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenuCore_DMDockSideNow|MSBDMenuCore_DMForceQuit|MSBDMenuCore_DMFrontApp|MSBDMenuCore_DMGateTimer|MSBDMenuCore_DMLayoutFrame|MSBDMenuCore_DMLiveRunningBundleIDs|MSBDMenuCore_DMLock|MSBDMenuCore_DMNoteOwnPasteboardCopy|MSBDMenuCore_DMOpenURL|MSBDMenuCore_DMOpenWindowMenu)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenuCore_DMOwnHome|MSBDMenuCore_DMPrewarmQuitClear|MSBDMenuCore_DMRespringNeedsVPNWarning|MSBDMenuCore_DMSBManager|MSBDMenuCore_DMShowForceQuitList|MSBDMenuCore_DMSnapInvalidate|MSBDMenuCore_DMSnapWindowOf|MSBDMenuCore_DMStatusBarWindow|MSBDMenuCore_DMSwitcherVisible|MSBDMenuCore_DMSyncWindowFade)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenuCore_DMTopWindow|MSBDMenuCore_DMUsableArea|MSBDMenuCore_DMUserRunningApps|MSBDMenuCore_DMWaitFor|MSBDMenuCore_DMWindowsInFront|MSBDMenu_DMAXActivateControl|MSBDMenu_DMAXMenuPanel|MSBDMenu_DMAXRunning|MSBDMenu_DMAXScreenChanged|MSBDMenu_DMAppInstalled)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenu_DMAttachMenuHover|MSBDMenu_DMBarCopyHeight|MSBDMenu_DMBarWindowTextOn|MSBDMenu_DMCloseMenusForSwitcher|MSBDMenu_DMCloseOverlay|MSBDMenu_DMCloseThen|MSBDMenu_DMConvertToHost|MSBDMenu_DMCreateMenuWindow|MSBDMenu_DMDateStringView|MSBDMenu_DMDialogButton)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenu_DMEffectiveAlpha|MSBDMenu_DMEnsureLogo|MSBDMenu_DMExtMenuWindowFor|MSBDMenu_DMFindForegroundView|MSBDMenu_DMFindJailbreakFolderIcon|MSBDMenu_DMFirstStringView|MSBDMenu_DMFocusLock18OK|MSBDMenu_DMForceLeftToRight|MSBDMenu_DMHasHomeIcon|MSBDMenu_DMHostFor)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenu_DMInstallOverlayEsc|MSBDMenu_DMLandscapeSide|MSBDMenu_DMLeadingContainer|MSBDMenu_DMMakeBarMenuPanel|MSBDMenu_DMMakeBlur|MSBDMenu_DMMakeFitPanel|MSBDMenu_DMMakeOverlay|MSBDMenu_DMMakeOverlayFor|MSBDMenu_DMMenuHostWidth|MSBDMenu_DMMenuKeyboardOrder)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenu_DMMenusOfOursShown|MSBDMenu_DMOpenApp|MSBDMenu_DMOpenAppMenu|MSBDMenu_DMOpenEditMenu|MSBDMenu_DMOpenGoMenu|MSBDMenu_DMOpenHomeFolder|MSBDMenu_DMOpenMenu|MSBDMenu_DMOpenMenuForButton|MSBDMenu_DMOpenSSHMenu|MSBDMenu_DMOpenStatusBarSettings)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenu_DMOpenVPNMenu|MSBDMenu_DMOverlayEscape|MSBDMenu_DMPanelItemHeight|MSBDMenu_DMParseHexColor|MSBDMenu_DMPresentMenu|MSBDMenu_DMProxyForBundle|MSBDMenu_DMRealInterfaceOrientation|MSBDMenu_DMRefreshVPNState|MSBDMenu_DMReleaseStatusBarCopy|MSBDMenu_DMRemoveOverlayNow)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenu_DMSBClass|MSBDMenu_DMSBDiagFlush|MSBDMenu_DMSBIs|MSBDMenu_DMSBIsBarWindowName|MSBDMenu_DMSBName|MSBDMenu_DMSBNameC|MSBDMenu_DMSBUseSTUI|MSBDMenu_DMSSHOn|MSBDMenu_DMShowConfirm|MSBDMenu_DMSpringBoardFocusLock)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenuCore_DMAllWindows|MSBDMenu_DMMenuHost|MSBDMenu_DMStartClockBalanceIfNeeded|MSBDMenu_DMStockVPNRecheck|MSBDMenu_DMSwitcherEnvCloseMenus|MSBDMenu_DMSystemInterfaceStyle|MSBDMenu_DMTitleTapWithMenuOpen|MSBDMenu_DMTopEdgeTitleBarTouch|MSBDMenu_DMTrailingContainer|MSBDMenu_DMVisibleCopies)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDMenuCore_DMActiveApp|MSBDMenuCore_DMAerialImageUUID|MSBDMenuCore_DMAerialMoveStage|MSBDMenuCore_DMAerialStages|MSBDMenuCore_DMAerialStagesAll|MSBDMenuCore_DMAerialTrigger|MSBDMenuCore_DMAppSupportsMultipleScenes|MSBDMenuCore_DMApplyGroupSlots|MSBDMenuCore_DMBarLockedNow|MSBDMenuCore_DMBringFullScreenAppForward)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMDismissLibraryForWindow|MSBDMenuCore_DMFitEnabled|MSBDMenuCore_DMHideAppBarItemsNow|MSBDMenuCore_DMHideAppBarItemsOf|MSBDMenuCore_DMKeyboardFocusController|MSBDMenuCore_DMLaunchAsWindow|MSBDMenuCore_DMLockUp|MSBDMenuCore_DMMilkyWayWindowCount|MSBDMenuCore_DMMinimizeAllWindows|MSBDMenuCore_DMMinimizeStage)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMMinimizeWindow|MSBDMenuCore_DMNewWindowFrame|MSBDMenuCore_DMOpenFullScreen|MSBDMenuCore_DMOpeningWindowFrameFor|MSBDMenuCore_DMProcessAge|MSBDMenuCore_DMPromptBeforeLaunch|MSBDMenuCore_DMRelayoutUnattachedBars|MSBDMenuCore_DMSMCardBundle|MSBDMenuCore_DMSMCardGoesHome)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMSMCardIsFullSize|MSBDMenuCore_DMSMCardOfView|MSBDMenuCore_DMSMEngine|MSBDMenuCore_DMSMFitTick|MSBDMenuCore_DMSMFrontIsFullScreen|MSBDMenuCore_DMSMFullScreenBundle|MSBDMenuCore_DMSMInFullScreenCard|MSBDMenuCore_DMSMMainBarChanged|MSBDMenuCore_DMSMMainBarOn|MSBDMenuCore_DMSMNormEncoding)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMSMScreenInSwitcher|MSBDMenuCore_DMSMSigOfMethod|MSBDMenuCore_DMSMStripHidden|MSBDMenuCore_DMSMStripIsMenuBar|MSBDMenuCore_DMSceneFrameIsCanvas|MSBDMenuCore_DMSceneIsStageScene|MSBDMenuCore_DMScreenOnAndUnlocked|MSBDMenuCore_DMStageBundle|MSBDMenuCore_DMStageForBundle|MSBDMenuCore_DMStageInnerView)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMStageMinimized|MSBDMenuCore_DMSurfaceWindowForApp|MSBDMenuCore_DMThirdWindowSides|MSBDMenuCore_DMTopStage|MSBDMenuCore_DMWindowedLaunchOn|MSBDMenuCore_DMZetsuController|MSBDMenuCore_DMZetsuLaunch|MSBDMenu_DMAnyContextMenuVC|MSBDMenu_DMLaunchIntoTile|MSBDMenu_DMMinimizeActiveApp)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMBundleOfSceneID|MSBDMenu_DMWindowedLaunch|MSBDMenu_DMWindowedLaunchEligible)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDMenuCore_DMApplyWindowLevel|MSBDMenuCore_DMDesiredWindowLevel|MSBDMenuCore_DMFullScreenAppInFront|MSBDMenuCore_DMVisibleWindowCount|MSBDMenuCore_DMWindowLayer)(?:\.cold\.\d+)?$ windowsBehindApps
+sym MacStatusBarCore ^___DMPrefsChanged_block_invoke(?:\.cold\.\d+)?$ autoHideStatusBar
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*(MSBDMenu(Core)?_|MSBDMenuBar(MainHooks|ContextMenus|_SBAttach17|_SBClockBack)Init$) transparent
+# the Legacy Engines module's trampolines (Wave 2 M09: MSBDLeg_<name> in MSBDLegacyEngines.x, MSBDLegCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_MSBDLegCore_(DMAppSizeOf)(?:\.cold\.\d+)?$ appWindowSizes
+sym MacStatusBarCore ^_MSBDLegCore_(DMAutoHideBeforeRetile|DMAutoHideShiftOf|DMAutoHideTitleShiftOf)(?:\.cold\.\d+)?$ autoHideStatusBar
+sym MacStatusBarCore ^_MSBDLegCore_(DMDesktopTypingSwitcherEvent)(?:\.cold\.\d+)?$ desktopIcons
+sym MacStatusBarCore ^_MSBDLegCore_(DMEngineBuildTested|DMLightGroupAttach)(?:\.cold\.\d+)?$ hideTrafficLights
+sym MacStatusBarCore ^_MSBDLegCore_(DMKeepCoveredActive|DMKeepCoveredByHand)(?:\.cold\.\d+)?$ keepCoveredInFront
+sym MacStatusBarCore ^_MSBDLegCore_(DMBannerStyleSwitchText)(?:\.cold\.\d+)?$ macBanners
+sym MacStatusBarCore ^_MSBDLegCore_(DMTopLimit)(?:\.cold\.\d+)?$ menuBarSize
+sym MacStatusBarCore ^_MSBDLegCore_(DMCoverSheetShown|DMWelcomePref|DMWelcomeSetPref)(?:\.cold\.\d+)?$ part
+sym MacStatusBarCore ^_MSBDLegCore_(DMPinStageKeyForBundle|DMPinSyncAerial5Stage|DMPinSyncBarButton|DMWindowPinActiveStage|DMWindowPinApplyZetsuLevels|DMWindowPinHasVisibleStageOnEngine)(?:\.cold\.\d+)?$ pinWindow
+sym MacStatusBarCore ^_MSBDLegCore_(DMShowResizeHandlesForStage)(?:\.cold\.\d+)?$ showResizeHandles
+sym MacStatusBarCore ^_MSBDLegCore_(DMA5ViewCovered|DMActiveEngine|DMAllWindows|DMAppForBundle|DMAppNeedsFullScreen|DMBehindDockMoveEnded|DMBehindDockSet|DMBoolStr|DMButtonPointerEffects|DMCCStyleSwitchText|DMCall|DMCoverFadeOut)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_MSBDLegCore_(DMCoverRemove|DMDockAutoHideDisplaysFollow|DMDockAutoHideLive|DMDockAutoHideSMPass|DMDockAutoHideStoredOn|DMDockAutoHideSyncSM|DMDockCenterX|DMDockOnScreen|DMDockPositionRead|DMDockSideKept|DMDockSideNow|DMEngineRaise)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_MSBDLegCore_(DMFindMilkyWayWindow|DMFrontApp|DMLayoutFrame|DMLayoutFrameInArea|DMLiveRunningBundleIDs|DMMakeLightDot|DMPrewarmQuitClear|DMRealInterfaceOrientation|DMSBManager|DMSnapEngineWindow|DMSnapInvalidate|DMSnapMoveEnded)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_MSBDLegCore_(DMSnapScreenOf|DMStatusBarWindow|DMSwitcherEnvCloseMenus|DMSwitcherVisible|DMSyncWindowFade|DMSystemInterfaceStyle|DMTitleRecordHandEnded|DMTitleTapAttach|DMTopEdgeTitleBarTouch|DMTopWindow|DMUsableArea|DMWaitFor)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_MSBDLegCore_(DMWindowSlotInArea|DMWindowingEnabled|DMWindowsOwnStatusBar|MSBDFocusBareTypes|MSBDWindowEngineSettingsPath)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_MSBDLegCore_(DMDockNotePositionResetForBarSync)$ stock
+sym MacStatusBarCore ^_MSBDLegCore_(DMActiveBundleForLights|DMAerial5SyncState|DMAerialAskedPlaceTake|DMAerialBuildTested|DMAerialClose|DMAerialGestureAfter|DMAerialGreenOpensNew|DMAerialHandStart|DMAerialKeyboardOut|DMAerialMoveStage|DMAerialSel|DMAerialStages)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMAerialStagesAll|DMAssignDefaultSlots|DMAssignTilesKeepingPlaces|DMBoolIvar|DMDismissLibraryForWindow|DMDockPositionMoved|DMEnforceStageFrame|DMFitEnabled|DMFitGroupForget|DMFitInto|DMFitKeepsTile|DMFitLeftAtCloseUp)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMForceQuitBundle|DMFrontBoardSceneForBundle|DMHasWindowFor|DMKeepWindowedApp|DMKeyboardHostOwningScene|DMLaunchAsWindow|DMLaunchIntoTile|DMLockUp|DMMWKeepMinSize|DMMWKeepStepRecord|DMMakeResizeGrip|DMMilkyWayInstalled)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMNewWindowFrame|DMOpenFullScreen|DMOpeningWindowFrameFor|DMPortraitWindowSettings|DMProcessAge|DMPromptBeforeLaunch|DMQuitOpenedAgain|DMRegisterTouchListeners|DMRememberStageFrame|DMResignWindowedKeyboards|DMResizeGripColorFor|DMRestyleWindowButtons)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMSMApplyLayouts|DMSMApplyPlacesMarkedIn|DMSMAttrsFullScreen|DMSMBarsSettleSoon|DMSMDeskSyncFade|DMSMDockIconViewFor|DMSMDockViewForTarget|DMSMEngine|DMSMFitClosedKeys|DMSMFitHiddenStages|DMSMFrontIsFullScreen|DMSMFullScreenBundle)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMSMGestureLive|DMSMHookBottomInsets17|DMSMItemBundle|DMSMItemFor|DMSMItemKey|DMSMMinimizedLook|DMSMNewestKeyIn|DMSMNormEncoding|DMSMOpenWindowFrames|DMSMRecentStages|DMSMSetFullScreenInStage|DMSMShownMainStage)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMSMSigOfMethod|DMSMSpreadFit|DMSMStageItemsMap|DMSMStageManagerOnNow|DMSMStageOf|DMSMStatePath|DMSMStateWrite|DMSMTurnSettling|DMSMUsableAreaForIdentity|DMSMWindowKeys|DMSMWorkingStage|DMSMWorkspaceBusy)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMSaveWindowState|DMSceneAlive|DMSceneIsStageScene|DMSceneSide|DMScreenOnAndUnlocked|DMSendWindowSize|DMSetSceneFrame|DMSetStageFrameSafe|DMSetStageIntent|DMSlotFrame|DMSlotNameForFrame|DMSpringBoardCrashedSince)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLegCore_(DMStageBundle|DMStageCoverPrepare|DMStageCoverRemove|DMStageForBundle|DMStageMinimized|DMStagePutBack|DMStageScene|DMStageSetLayoutNote|DMStageTakesPartInFit|DMStageValue|DMTopStage|DMWantedSceneOrientationOf)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg(?:Core)?_(DMWindowWorkNeeded|DMWorkspaceIdle|DMA5ComingBackTop|DMA5CornerOffsetAt|DMA5DragAllowedAt|DMA5HoldStageAt|DMA5PicCompletion|DMA5ResizeStartAt|DMA5StageFromWindow|DMA5WindowFromStage|DMActiveApp|DMAerial30NoteDown)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMAerial5GiveBackPrefs|DMAerial5Lights|DMAerial5StartFrameWatcher|DMAerial5SwallowPrefs|DMAerial5Watch|DMAerialInstalled|DMAerialMarkWorking|DMAerialStageLocked|DMAerialToggleOn|DMAerialTrigger|DMAerialWindow|DMAppJustExited)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMApplyGroupSlots|DMApplySideChoice|DMBringFullScreenAppForward|DMCollectStages|DMDockTargetFor|DMEnginePrefsGiveBack|DMEnlargeNewWindow|DMFitForgetFullScreenTile|DMFitFullScreenBackFree|DMFitOpensBesideMinimized|DMFitRejoinAfterFullScreen|DMFitShownAgain)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMIconViewApp|DMInitSwitcherLog|DMIsZetsuWindow|DMMilkyWayAskFrame|DMMilkyWayLayer|DMMilkyWayToFullScreen|DMMilkyWayWindowCount|DMMinimizeStage|DMMinimizeWindow|DMRestoreAnimate|DMRestoreStage|DMSMLayoutsNow)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMSMRoomWaitLift|DMSMRoomWaitMerged|DMSMTurnForget|DMSMTurnForgetOpening|DMSMTurnLayouts|DMSMWindowKeysIn|DMShowMilkyWayVeil|DMShrinkCoverInto|DMSpringBoardDockHeight|DMStageInnerView|DMStageLightAction|DMStageStillZooming)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMSurfaceWindowForApp|DMThirdWindowSides|DMZetsuAllWindows|DMZetsuApplyLevels|DMZetsuAskFrame|DMZetsuClose|DMZetsuController|DMZetsuFixScale|DMZetsuHoldPrefs|DMZetsuInstalled|DMZetsuLaunch|DMZetsuMove)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMZetsuOrdered|DMZetsuRaise|DMZetsuSurface|DMZetsuTap|DMZetsuWindowBundle|DMZetsuWindowFor|DMZetsuWindows)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_MSBDLeg_(DMApplyWindowLevel|DMDesiredWindowLevel|DMFullScreenAppInFront|DMFullScreenAppTyping|DMHomeFolderMovedOn|DMHomeFolderOpenNow|DMHomeFolderShowing|DMLibraryVisible|DMVisibleWindowCount|DMWindowLayer|DMWindowMinimized)(?:\.cold\.\d+)?$ windowsBehindApps
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDLeg(Core)?_ transparent
+sym MacStatusBarCore ^___DMSwitcherHooksInit_block_invoke$ windowingEnabled
+# the start-up module's trampolines (Wave 2 M02: MSBDInit_<name> in MSBDCoreInit.x, MSBDInitCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_MSBDInit_(DMDotsApply|DMLoadPrefs)(?:\.cold\.\d+)?$ clockOpensToday
+sym MacStatusBarCore ^_MSBDInit_(DMNativeStepBackForOpen)(?:\.cold\.\d+)?$ finder
+sym MacStatusBarCore ^_MSBDInit_(DMCoverSheetShown|DMOpenAppFullScreenThen|DMOpenSettingsLink|DMOpenSettingsLinkAs|DMWelcomeBlocker|DMWelcomePref|DMWelcomeSetPref)(?:\.cold\.\d+)?$ part
+sym MacStatusBarCore ^_MSBDInitCore_(DMNoPasscodeSet|DMSkipLockWanted|DMTryUnlockMode2)(?:\.cold\.\d+)?$ skipLockAfterRespring
+sym MacStatusBarCore ^_MSBDInit_(DMBoolStr|DMCall|DMFindMilkyWayWindow|DMGateTimer|DMGiveBackStartupAssertionNow|DMOpenURL|DMSBManager|DMStarting|DMStockBarSwitch)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_MSBDInit(?:Core)?_(DMHideAppBarItemsOf|DMLockUp|DMBackAfterScreenOff|DMBarLockedNow|DMHideAppBarItemsNow|DMRelayoutUnattachedBars|DMWatchLock)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDInit(Core)?_ transparent
+# the Control Center & Today module's trampolines (Wave 2 M06: MSBDCC_<name> in MSBDControlCenterToday.x, MSBDCCCore_<name> in StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_(MSBDCCCore_DMMenuBarHeight)$ autoHideStatusBar
+sym MacStatusBarCore ^_(MSBDCC_DMTodayGiveBack)$ clockOpensToday
+sym MacStatusBarCore ^_(MSBDCC_DMCC18OwnsCCBars|MSBDCC_DMCCPanelLeavesDesktop|MSBDCC_DMCCPanelOwnsCCBars|MSBDCC_DMCCTCloseThen|MSBDCC_DMCCTFrameworkString|MSBDCC_DMCCTSymbol)$ controlcenter
+sym MacStatusBarCore ^_(MSBDCC_DMBannerStyleInit|MSBDCC_DMBannerStyleLook|MSBDCC_DMBannerStyleSwitchText)$ macBanners
+sym MacStatusBarCore ^_(MSBDCC_DMApplyControlCenterScale|MSBDCC_DMCCAutoAddInit)$ part
+sym MacStatusBarCore ^_(MSBDCCCore_DMAXScreenChanged|MSBDCCCore_DMActiveEngine|MSBDCCCore_DMAllWindows|MSBDCCCore_DMAppIcon|MSBDCCCore_DMBoolStr|MSBDCCCore_DMCall|MSBDCCCore_DMCloseOverlay|MSBDCCCore_DMCloseThen|MSBDCCCore_DMConvertToHost|MSBDCCCore_DMDockSideNow)$ stock
+sym MacStatusBarCore ^_(MSBDCCCore_DMEffectiveAlpha|MSBDCCCore_DMForceLeftToRight|MSBDCCCore_DMFrontApp|MSBDCCCore_DMHostFor|MSBDCCCore_DMMakeBlur|MSBDCCCore_DMMakeOverlay|MSBDCCCore_DMOpenURL|MSBDCCCore_DMPanelItemHeight|MSBDCCCore_DMPlainEngineLoaded|MSBDCCCore_DMProxyForBundle)$ stock
+sym MacStatusBarCore ^_(MSBDCCCore_DMRemoveOverlayNow|MSBDCCCore_DMSBManager|MSBDCCCore_DMSnapInvalidate|MSBDCCCore_DMSystemInterfaceStyle|MSBDCCCore_DMUsableArea|MSBDCCCore_DMWindowingEnabled|MSBDCC_DMCCStyleInit|MSBDCC_DMCCStyleLook|MSBDCC_DMCCStyleSwitchText)$ stock
+sym MacStatusBarCore ^_(MSBDCCCore_DMLockUp|MSBDCCCore_DMMinimizeAllWindows|MSBDCCCore_DMProcessAge|MSBDCCCore_DMSMSigOK|MSBDCCCore_DMTopStage|MSBDCC_DMTryHookBigSurCenter)$ windowingEnabled
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*(MSBDCC(Core)?_|MSBDControlCenterMainHooksInit$) transparent
+# the Stage Manager module's trampolines (Wave 2 M08: MSBDStage_<name> in MSBDStageManager.x, MSBDStageCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_(MSBDStageCore_DMAppSizeOf|MSBDStage_DMSMAppSizeForgetPlace)(?:\.cold\.\d+)?$ appWindowSizes
+sym MacStatusBarCore ^_(MSBDStageCore_DMMenuBarHeight|MSBDStage_DMAutoHideSMSlideDrawn)(?:\.cold\.\d+)?$ autoHideStatusBar
+sym MacStatusBarCore ^_(MSBDStageCore_DMDesktopTypingNow)(?:\.cold\.\d+)?$ desktopIcons
+sym MacStatusBarCore ^_(MSBDStageCore_DMNativeTick)(?:\.cold\.\d+)?$ finder
+sym MacStatusBarCore ^_(MSBDStageCore_DMLightGroupAttach|MSBDStageCore_DMLightGroupsRefresh|MSBDStage_DMSwitcherEnvOfView|MSBDStage_DMSwitcherObjCall)(?:\.cold\.\d+)?$ hideTrafficLights
+sym MacStatusBarCore ^_(MSBDStageCore_DMHomeAdaptMinimizes)(?:\.cold\.\d+)?$ homeAdapt
+sym MacStatusBarCore ^_(MSBDStageCore_DMRefitTopDone|MSBDStageCore_DMRefitTopWanted|MSBDStageCore_DMTVBarSizeNow|MSBDStageCore_DMTopLimit)(?:\.cold\.\d+)?$ menuBarSize
+sym MacStatusBarCore ^_(MSBDStageCore_DMApplyControlCenterScale|MSBDStageCore_DMCoverSheetShown|MSBDStageCore_DMWelcomeBlocker|MSBDStageCore_DMWelcomePref|MSBDStageCore_DMWelcomeSetPref)(?:\.cold\.\d+)?$ part
+sym MacStatusBarCore ^_(MSBDStageCore_DMPinHomeSkipped|MSBDStageCore_DMPinKeyKeepsAtHomeOnMain|MSBDStage_DMSMMinimizeUnpinnedForHome)(?:\.cold\.\d+)?$ pinHome
+sym MacStatusBarCore ^_(MSBDInputCore_DMMinimizeAllForHome|MSBDInputCore_DMMinimizeNativeWindowsForHome|MSBDInputCore_DMNativeUnpinnedVisibleWindowCount|MSBDInputCore_DMSMMinimizeUnpinnedForHome|MSBDInputCore_DMUnpinnedVisibleWindowCount|MSBDWin_DMMinimizeAllForHome|MSBDWin_DMMinimizeNativeWindowsForHome|MSBDWin_DMNativeUnpinnedVisibleWindowCount|MSBDWin_DMPinHomeSkipped|MSBDWin_DMPinKeyKeepsAtHomeOnMain|MSBDWin_DMUnpinnedVisibleWindowCount|MSBDWinCore_DMSMMinimizeUnpinnedForHome)(?:\.cold\.\d+)?$ pinHome
+sym MacStatusBarCore ^_(MSBDStageCore_DMPinSyncBarButton|MSBDStageCore_DMWindowPinOnBundleClosed|MSBDStageCore_DMWindowPinOnKeyLifecycle)(?:\.cold\.\d+)?$ pinWindow
+sym MacStatusBarCore ^_(MSBDStageCore_DMShowResizeHandlesFollow|MSBDStageCore_DMShowResizeHandlesSyncSMCards|MSBDStageCore_DMShowResizeHandlesTickNeeded)(?:\.cold\.\d+)?$ showResizeHandles
+sym MacStatusBarCore ^_(MSBDStageCore_DMActiveEngine|MSBDStageCore_DMAllWindows|MSBDStageCore_DMAppNeedsFullScreen|MSBDStageCore_DMButtonPointerEffects|MSBDStageCore_DMCall|MSBDStageCore_DMCenterTopFor|MSBDStageCore_DMCloseOverlay|MSBDStageCore_DMDockAutoHideSMPass|MSBDStageCore_DMDockAutoHideSMTick|MSBDStageCore_DMDockAutoHides)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDStageCore_DMDockAutoHidesOn|MSBDStageCore_DMDockAutoHidesOnSize|MSBDStageCore_DMDockRoomNow|MSBDStageCore_DMDockSideDesktopOf|MSBDStageCore_DMDockSideNow|MSBDStageCore_DMFrontApp|MSBDStageCore_DMHasHomeIcon|MSBDStageCore_DMLayoutFrameInArea|MSBDStageCore_DMMakeLightDot|MSBDStageCore_DMMenuHost)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDStageCore_DMOpenApp|MSBDStageCore_DMOpenStatusBarSettings|MSBDStageCore_DMOpenURL|MSBDStageCore_DMPrewarmQuitAdd|MSBDStageCore_DMRealInterfaceOrientation|MSBDStageCore_DMReleaseStatusBarCopy|MSBDStageCore_DMSBClass|MSBDStageCore_DMSBManager|MSBDStageCore_DMSBName|MSBDStageCore_DMSBUseSTUI)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDStageCore_DMSnapFrameFor|MSBDStageCore_DMSnapInvalidate|MSBDStageCore_DMSnapScreenOf|MSBDStageCore_DMSwitcherController|MSBDStageCore_DMSwitcherVisible|MSBDStageCore_DMSystemInterfaceStyle|MSBDStageCore_DMTitleTapAttach|MSBDStageCore_DMUsableArea|MSBDStageCore_DMWindowingEnabled|MSBDStage_DMPlainEngineLoaded)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDStage_DMSyncWindowFade|MSBDStage_DMSyncWindowsForLibraryBody)(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_(MSBDStageCore_DMAerialStagesAll|MSBDStageCore_DMCoverSheetPutAway|MSBDStageCore_DMDefaultSlotNames|MSBDStageCore_DMDismissLibraryForWindow|MSBDStageCore_DMDismissSpotlightSoon|MSBDStageCore_DMDockPositionMoved|MSBDStageCore_DMDockTargetFor|MSBDStageCore_DMFitEnabled|MSBDStageCore_DMForceQuitBundle|MSBDStageCore_DMHasWindowFor)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStageCore_DMIconViewApp|MSBDStageCore_DMInitSwitcherLog|MSBDStageCore_DMKBSceneForApp|MSBDStageCore_DMKBUserFocusRequest|MSBDStageCore_DMKeyboardFocusBehindWindows|MSBDStageCore_DMKeyboardFocusController|MSBDStageCore_DMLockUp|MSBDStageCore_DMMainSwitcherContent|MSBDStageCore_DMMainSwitcherVisible|MSBDStageCore_DMMakeResizeGrip)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStageCore_DMMinimizeAllWindows|MSBDStageCore_DMNewOS|MSBDStageCore_DMOriginName|MSBDStageCore_DMProcessAge|MSBDStageCore_DMPromptForSideApply|MSBDStageCore_DMResizeGripColor|MSBDStageCore_DMResizeGripColorFor|MSBDStageCore_DMSMRoomWaitLift|MSBDStageCore_DMSMRoomWaitMerged|MSBDStageCore_DMSMScreenOfSize)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStageCore_DMSMTurnForget|MSBDStageCore_DMSMTurnForgetOpening|MSBDStageCore_DMSMTurnLayouts|MSBDStageCore_DMSMWindowKeysIn|MSBDStageCore_DMScreenOnAndUnlocked|MSBDStageCore_DMSpotlightShownOn|MSBDStageCore_DMStageBundle|MSBDStageCore_DMWatchLock|MSBDStageCore_DMWindowWorkNeeded|MSBDStageCore_DMWindowedLaunchOn)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStageCore_DMZetsuAllWindows|MSBDStage_DMSM17DiagSoon|MSBDStage_DMSMAPIFail|MSBDStage_DMSMAfterTVEmptyHolds|MSBDStage_DMSMApplyLayouts|MSBDStage_DMSMApplyPlacesMarkedIn|MSBDStage_DMSMAttrWithLastInteractionTime|MSBDStage_DMSMAttrsFullScreen|MSBDStage_DMSMBarsSettleSoon|MSBDStage_DMSMBringToFront)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMCardBundle|MSBDStage_DMSMCardFor|MSBDStage_DMSMCardGoesHome|MSBDStage_DMSMCardHasBar|MSBDStage_DMSMCardInSwitcher|MSBDStage_DMSMCardIsFullSize|MSBDStage_DMSMCardKey|MSBDStage_DMSMCardOfView|MSBDStage_DMSMChromeOnTop|MSBDStage_DMSMCoordinator)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMCtxCanWrite|MSBDStage_DMSMDeskOutsideTouch|MSBDStage_DMSMDeskSyncFade|MSBDStage_DMSMDismissOtherFullScreen|MSBDStage_DMSMDockIconViewFor|MSBDStage_DMSMDockOwnsKeyboard|MSBDStage_DMSMDockViewForTarget|MSBDStage_DMSMEmptyEntity|MSBDStage_DMSMEngine|MSBDStage_DMSMEntityForStageItem)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMEntityKey|MSBDStage_DMSMExpect|MSBDStage_DMSMFirstFreeRole|MSBDStage_DMSMFitClosedKeys|MSBDStage_DMSMFitHiddenStages|MSBDStage_DMSMFitMinimizedIn|MSBDStage_DMSMFitTick|MSBDStage_DMSMFrontIsFullScreen|MSBDStage_DMSMFrontStage|MSBDStage_DMSMFrontStageOnDisplay)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMFullScreenActiveEnd|MSBDStage_DMSMFullScreenBundle|MSBDStage_DMSMFullScreenKeyIn|MSBDStage_DMSMGestureLive|MSBDStage_DMSMGoHomeForReal|MSBDStage_DMSMGrabberAlphaOurs|MSBDStage_DMSMHomeCurrentState|MSBDStage_DMSMHomeStateOf|MSBDStage_DMSMHomeSwitcherController)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMHomeUILocked|MSBDStage_DMSMHookBottomInsets17|MSBDStage_DMSMIPadStageShown|MSBDStage_DMSMIdentityOfScreen|MSBDStage_DMSMInFullScreenCard|MSBDStage_DMSMIsEntity|MSBDStage_DMSMIsMainIdentity|MSBDStage_DMSMIsMinimized|MSBDStage_DMSMIsStage|MSBDStage_DMSMItemBundle)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMItemFor|MSBDStage_DMSMItemInFront|MSBDStage_DMSMItemKey|MSBDStage_DMSMItemUid|MSBDStage_DMSMJoinAttributes|MSBDStage_DMSMJoinAttributesOn|MSBDStage_DMSMLayoutFrameIn|MSBDStage_DMSMMainBarChanged|MSBDStage_DMSMMainBarOn|MSBDStage_DMSMMinWindowWidth)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMMinimizedLook|MSBDStage_DMSMMinimizedSet|MSBDStage_DMSMNewEntity|MSBDStage_DMSMNewWindowRoles|MSBDStage_DMSMNormEncoding|MSBDStage_DMSMNoteRemoving|MSBDStage_DMSMOpenWindowFrames|MSBDStage_DMSMPageViewOf|MSBDStage_DMSMPerWindow|MSBDStage_DMSMPlaceGrips)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMPlanFitted|MSBDStage_DMSMPlanValid|MSBDStage_DMSMRecentStages|MSBDStage_DMSMRedLight|MSBDStage_DMSMRequestStageOrderAs|MSBDStage_DMSMRequestWindow|MSBDStage_DMSMScreenInSwitcher|MSBDStage_DMSMSetFullScreenInStage|MSBDStage_DMSMSetMinimized|MSBDStage_DMSMSetWindowGeometry)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMShownByGesture|MSBDStage_DMSMShownMainStage|MSBDStage_DMSMSigOK|MSBDStage_DMSMSigObj|MSBDStage_DMSMSigObjObj|MSBDStage_DMSMSigOfMethod|MSBDStage_DMSMSigRequestOnDisplay|MSBDStage_DMSMSigTime|MSBDStage_DMSMSigVoidLong|MSBDStage_DMSMSigVoidObj)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMSlotNameForFrameIn|MSBDStage_DMSMSpreadFit|MSBDStage_DMSMStageDisplayIdentity|MSBDStage_DMSMStageItemsMap|MSBDStage_DMSMStageManagerOnNow|MSBDStage_DMSMStageOf|MSBDStage_DMSMStageRoleOfItem|MSBDStage_DMSMStageShownOnDisplay|MSBDStage_DMSMStatePath|MSBDStage_DMSMStateWrite)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMStripHidden|MSBDStage_DMSMStripHoldsBack|MSBDStage_DMSMStripIsMenuBar|MSBDStage_DMSMSwipeHookInstall|MSBDStage_DMSMSyncKeyboardDockLevel|MSBDStage_DMSMToggleZoom|MSBDStage_DMSMTurnSettling|MSBDStage_DMSMUsableAreaForIdentity|MSBDStage_DMSMUsableAreaForStage|MSBDStage_DMSMWindowBundles)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStage_DMSMWindowKeys|MSBDStage_DMSMWindowKeysOn|MSBDStage_DMSMWindowsForward|MSBDStage_DMSMWorkingStage|MSBDStage_DMSMWorkspaceBusy|MSBDStage_DMSMWritePlan|MSBDStage_DMSnapForgetSMFront|MSBDStage_DMSwitcherDefaults)(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^_(MSBDStageCore_DMApplyWindowLevel|MSBDStageCore_DMHomeFolderOpenNow|MSBDStageCore_DMHomeFolderShowing|MSBDStageCore_DMLibraryVisible|MSBDStageCore_DMVisibleWindowCount|MSBDStageCore_DMWindowLayer)(?:\.cold\.\d+)?$ windowsBehindApps
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*(MSBDStage(Core)?_|MSBDStageManagerMainHooksInit$) transparent
+# the window core module's trampolines (Wave 2 M07: MSBDWin_<name> in MSBDWindowCore.x, MSBDWinCore_<name> at the end of StatusBar.x):
+# each function trampoline whose function had a symbol of its own in the baseline map takes that function's switch; the rest pass through
+sym MacStatusBarCore ^_MSBDWin(?:Core)?_(DMSMAppSizeForgetPlace|MSBDWindowPhoneIn|DMAppSizeOf|DMAppSizesLoad)$ appWindowSizes
+sym MacStatusBarCore ^_MSBDWinCore_(DMAutoHideShiftOf|DMAutoHideTitleShiftOf|DMMenuBarHeight)$ autoHideStatusBar
+sym MacStatusBarCore ^_MSBDWinCore_(DMDotsApply)$ clockOpensToday
+sym MacStatusBarCore ^_MSBDWinCore_(DMNativeVisibleWindowCount)$ finder
+sym MacStatusBarCore ^_MSBDWin(?:Core)?_(DMSwitcherEnvOfView|DMEngineBuildTested|DMLightGroupAttach|DMLightGroupsRefresh)$ hideTrafficLights
+sym MacStatusBarCore ^_MSBDWin_(DMHomeAdaptMinimizes)$ homeAdapt
+sym MacStatusBarCore ^_MSBDWin_(DMHomeAwayHookDismissTap|DMHomeAwayHookKeys|DMHomeAwayLift|DMHomeAwayPress|DMHomeAwayPressCovered|DMHomeAwayScanKeys)$ homeMinimizes
+sym MacStatusBarCore ^_MSBDWin_(DMKeepCoveredActive|DMKeepCoveredByHand)$ keepCoveredInFront
+sym MacStatusBarCore ^_MSBDWinCore_(DMBarSizeAerialWindowSettings|DMRefitTopDone|DMRefitTopWanted|DMTopLimit)$ menuBarSize
+sym MacStatusBarCore ^_MSBDWin(?:Core)?_(DMCoverSheetShown|DMGALightsContainerInert)$ part
+sym MacStatusBarCore ^_MSBDWin_(DMPinStageKeyForBundle|DMPinSyncAerial5Stage|DMPinSyncBarButton|DMWindowPinActiveStage|DMWindowPinApplyZetsuLevels|DMWindowPinBlocksUnpinnedNativePoint|DMWindowPinHasVisibleStageOnEngine|DMWindowPinMenuRow|DMWindowPinOnBundleClosed|DMWindowPinOnKeyLifecycle|DMWindowPinSyncNative|DMWindowPinTick)$ pinWindow
+sym MacStatusBarCore ^_MSBDWin_(DMShowResizeHandlesFollow|DMShowResizeHandlesForSMCard|DMShowResizeHandlesForStage|DMShowResizeHandlesLoadPref|DMShowResizeHandlesSyncSMCards|DMShowResizeHandlesTickNeeded)$ showResizeHandles
+sym MacStatusBarCore ^_MSBDWinCore_(DMAXActivateControl|DMAppNeedsFullScreen|DMBoolStr|DMButtonPointerEffects|DMCall|DMCloseOverlay|DMCloseThen|DMCmdTabSelectedItem|DMCoverFadeOut|DMCoverShowFor|DMFindMilkyWayWindow|DMGateTimer)$ stock
+sym MacStatusBarCore ^_MSBDWinCore_(DMLandscapeSide|DMMakeOverlay|DMMenuHost|DMOverlayEscape|DMPresentMenu|DMProxyForBundle|DMRealInterfaceOrientation|DMRemoveOverlayNow|DMSBManager|DMStarting|DMStatusBarWindow|DMSwitcherController)$ stock
+sym MacStatusBarCore ^_MSBDWin(?:Core)?_(DMSyncWindowsForLibraryBody|DMSystemInterfaceStyle|DMTitleRecordHandEnded|DMTitleTapWithMenuOpen|DMWaitFor|MSBDDockSideKeepOut|MSBDDockSideStripOf|DMActiveEngine|DMAllWindows|DMAppForBundle|DMAppIcon|DMAppPid)$ stock
+sym MacStatusBarCore ^_MSBDWin_(DMAppQuitRecently|DMBehindDockHas|DMBehindDockMoveEnded|DMBehindDockPlacedByUs|DMBehindDockSet|DMBehindDockTurnArea|DMCenterTopFor|DMDockAutoHideDisplaysFollow|DMDockAutoHideLive|DMDockAutoHideSMPass|DMDockAutoHideSMTick|DMDockAutoHideStoredOn)$ stock
+sym MacStatusBarCore ^_MSBDWin_(DMDockAutoHideSyncSM|DMDockAutoHides|DMDockAutoHidesOn|DMDockAutoHidesOnSize|DMDockCenterX|DMDockOnScreen|DMDockPositionRead|DMDockRoomNow|DMDockSideDesktopOf|DMDockSideKept|DMDockSideNow|DMEngineRaise)$ stock
+sym MacStatusBarCore ^_MSBDWin_(DMForceQuit|DMFrontApp|DMLayoutFrame|DMLayoutFrameInArea|DMLightColor|DMLiveRunningBundleIDs|DMMakeLightDot|DMNoteAppInFront|DMOpenWindowMenu|DMOwnHome|DMPrewarmBlockOff|DMPrewarmQuitAdd)$ stock
+sym MacStatusBarCore ^_MSBDWin_(DMPrewarmQuitPublish|DMQuitOrphanAppForPid)$ stock
+sym MacStatusBarCore ^_MSBDWin_(DMPrewarmQuitClear|DMShowForceQuitList|DMSnapEngineFrameFor|DMSnapEngineWindow|DMSnapFrameFor|DMSnapInvalidate|DMSnapMoveEnded|DMSnapScreenOf|DMSnapWindowOf|DMSnapWindowOfFrame|DMSwitcherVisible|DMTitleTapAttach)$ stock
+sym MacStatusBarCore ^_MSBDWin_(DMTopWindow|DMUsableArea|DMUserRunningApps|DMWindowSlotInArea|DMWindowingEnabled|DMWindowsInFront|DMWindowsOwnStatusBar)$ stock
+sym MacStatusBarCore ^_MSBDWinCore_(DMA5DragAllowedAt|DMA5HoldStageAt|DMA5PicCompletion|DMA5StageFromWindow|DMA5WindowFromStage|DMActiveApp|DMAerial30NoteDown|DMAerialInstalled|DMAerialMarkWorking|DMAerialStageLocked|DMAerialToggleOn|DMAerialTrigger)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMAerialWindow|DMApplyGroupSlots|DMApplySideChoice|DMCollectStages|DMEnlargeNewWindow|DMFitForgetFullScreenTile|DMFitFullScreenBackFree|DMFitRejoinAfterFullScreen|DMInitSwitcherLog|DMIsZetsuWindow|DMLockUp|DMMilkyWayAskFrame)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMMilkyWayLayer|DMMinimizeActiveApp|DMMinimizeStage|DMMinimizeWindow|DMSMAfterTVEmptyHolds|DMSMApplyLayouts|DMSMApplyPlacesMarkedIn|DMSMAttrsFullScreen|DMSMBringToFront|DMSMCardBundle|DMSMCardFor|DMSMCardGoesHome)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMSMCardInSwitcher|DMSMCardIsFullSize|DMSMCardKey|DMSMCardOfView|DMSMChromeOnTop|DMSMDeskOutsideTouch|DMSMEngine|DMSMFitHiddenStages|DMSMFitTick|DMSMFrontIsFullScreen|DMSMFullScreenBundle|DMSMGrabberAlphaOurs)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMSMHookBottomInsets17|DMSMIdentityOfScreen|DMSMIsMainIdentity|DMSMIsStage|DMSMItemBundle|DMSMItemFor|DMSMItemKey|DMSMLayoutFrameIn|DMSMLayoutsNow|DMSMMinWindowWidth|DMSMMinimizedSet|DMSMNormEncoding)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMSMOpenWindowFrames|DMSMPageViewOf|DMSMPlaceGrips|DMSMRedLight|DMSMRequestStageOrderAs|DMSMRequestWindow|DMSMSetWindowGeometry|DMSMShownMainStage|DMSMSigOK|DMSMSigObj|DMSMSigObjObj|DMSMSigOfMethod)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMSMSlotNameForFrameIn|DMSMStageDisplayIdentity|DMSMStageItemsMap|DMSMStageManagerOnNow|DMSMStageOf|DMSMStripHoldsBack|DMSMSwipeHookInstall|DMSMToggleZoom|DMSMTurnLayouts|DMSMUsableAreaForIdentity|DMSMUsableAreaForStage|DMSMWindowKeys)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMSMWindowKeysOn|DMSMWindowsForward|DMSMWorkingStage|DMSMWorkspaceBusy|DMShowMilkyWayVeil|DMShrinkCoverInto|DMSnapForgetSMFront|DMSpringBoardDockHeight|DMStageInnerView|DMStageStillZooming|DMSurfaceWindowForApp|DMSwitcherDefaults)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMWindowedLaunch|DMWindowedLaunchEligible|DMZetsuAllWindows|DMZetsuApplyLevels|DMZetsuAskFrame|DMZetsuClose|DMZetsuController|DMZetsuFixScale|DMZetsuInstalled|DMZetsuLaunch|DMZetsuMove|DMZetsuOrdered)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin(?:Core)?_(DMZetsuRaise|DMZetsuSurface|DMZetsuWindowBundle|DMZetsuWindowFor|DMZetsuWindows|MSBDWindowSizeShapeIn|DMActiveBundleForLights|DMAerial5SyncState|DMAerialAskedPlaceTake|DMAerialBuildTested|DMAerialClose|DMAerialGestureAfter)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMAerialGreenOpensNew|DMAerialHandStart|DMAerialImageUUID|DMAerialKeyboardOut|DMAerialMoveStage|DMAerialSel|DMAerialStages|DMAerialStagesAll|DMAppSupportsMultipleScenes|DMAssignDefaultSlots|DMAssignTilesKeepingPlaces|DMBoolIvar)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMBundleOfSceneID|DMCardWindowApp|DMCloseStockSwitcher|DMCollectClassNames|DMCoverSheetPutAway|DMDefaultSlotNames|DMDeliverURLToWindow|DMDismissLibraryForWindow|DMDismissSpotlightSoon|DMDockPositionMoved|DMEnforceStageFrame|DMFitEnabled)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMFitGroupForget|DMFitInto|DMFitKeepsTile|DMFitLeftAtCloseUp|DMForceQuitBundle|DMFrontBoardSceneForBundle|DMHasWindowFor|DMKBSceneForApp|DMKBUserFocusRequest|DMKeepWindowedApp|DMKeyboardFocusBehindWindows|DMKeyboardFocusController)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMKeyboardHostIsContainer|DMKeyboardHostOwningScene|DMKeyboardPresentingHost|DMLaunchAsWindow|DMLibraryShowCall|DMMWKeepMinSize|DMMWKeepStepRecord|DMMainSwitcherContent|DMMainSwitcherController|DMMainSwitcherVisible|DMMakeResizeGrip|DMMilkyWayInstalled)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMMinimizeAllWindows|DMNewOS|DMNewWindowFrame|DMOpenFullScreen|DMOpeningWindowFrameFor|DMOrientKey|DMOriginName|DMPortraitWindowSettings|DMPostAppBridgeAction|DMProcessAge|DMPromptBeforeLaunch|DMPromptForSideApply)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMQuitOpenedAgain|DMRaiseStageForBundle|DMRegisterTouchListeners|DMRelayoutForOrientation|DMRememberStageFrame|DMResignWindowedKeyboards|DMResizeGripColor|DMResizeGripColorFor|DMRestoreWindows|DMRestyleWindowButtons|DMSMFitLetGo|DMSMNewestKeyIn)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMSMScreenOfSize|DMSMWindowKeyOf|DMSaveWindowState|DMScaleFrame|DMSceneAlive|DMSceneForBundle|DMSceneFrameIsCanvas|DMSceneIsStageScene|DMSceneSide|DMScreenOnAndUnlocked|DMSendWindowSize|DMSetSceneFrame)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMSetStageFrameSafe|DMSetStageIntent|DMSlotFrame|DMSlotNameForFrame|DMSpotlightShownOn|DMSpringBoardCrashedSince|DMStageBundle|DMStageCoverPrepare|DMStageCoverRemove|DMStageForBundle|DMStageMinimized|DMStagePutBack)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMStageScene|DMStageSetLayoutNote|DMStageTakesPartInFit|DMStageValue|DMToggleMainSwitcher18|DMTopStage|DMTryHookWindowLaunch|DMWantedSceneOrientationOf|DMWindowLayout|DMWindowStatePath|DMWindowWorkNeeded|DMWindowedLaunchOn)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWin_(DMWorkspaceIdle)$ windowingEnabled
+sym MacStatusBarCore ^_MSBDWinCore_(DMApplyWindowLevel|DMDesiredWindowLevel|DMFullScreenAppInFront|DMFullScreenAppTyping|DMLibraryVisible|DMVisibleWindowCount|DMWindowLayer|DMWindowMinimized)$ windowsBehindApps
+sym MacStatusBarCore ^-\[DMLightGroup\s(bundle|container|dots|lit|setBundle:|setContainer:|setDots:)\]$ hideTrafficLights   # (its synthesized accessors: MSBDWindowCore.x takes MSBDCoreInternal.h's @interface, whose lines gave them stock)
+sym MacStatusBarCore (^_*(MSBDWin_DMCornerGrabApply|DMCornerGrabSync|DMOnScreenKeyboardHeight|MSBDCornerGrab\w+)$|\$MSBDCornerGrabHooks\$) cornerDragToWindow
+# Drop into Nested Folders (261): the section DropCascade.h of MSBDNativeWindowFinder.m (DMNC..., their blocks, the menu classes) and the
+# model common/DropCascade.h (MSBDNC...: the functions the compiler keeps out of line; review 269 261-R2 found 23 that fell to "stock")
+sym MacStatusBarCore ^(_*(DMNC|MSBDNC|MSBDFinderDropCascade)[A-Z]|___\d*_*DMNC[A-Z]|[-+]\[DMNC(Listing|RowView|ColumnView)\s) nestedFolderDrop
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDWin(Core)?_ transparent
+sym MacStatusBarCore ^_MSBDWindowCoreMainHooksInit$ transparent   # (the %ctor's mainhooks step: the frame below decides, as when it was inline)
+sym MacStatusBarCore \$DMNativeHooks\$ finder
+sym MacStatusBarCore \$DMNativeSysGestures\$ finder
+sym MacStatusBarCore ^_?DM(Finder|Native|OpenFinder|OpenNativeWindow)[A-Z] finder
+# (the core's bridges for the modules, StatusBar.x MSBDCore...: passed over, the module code that called decides -- as when that code was in
+#  StatusBar.x and the bridged function was inlined into it; a bridge whose function is now inlined into it takes that function's target:
+#  the desktop's (DMDesktop...: DMDesktopTakeDrop, DMDesktopWindowLevel) and the native windows' (DMNative...))
+sym MacStatusBarCore ^_*MSBDCoreDesktop[A-Z] desktopIcons
+sym MacStatusBarCore ^_*MSBDCoreNative[A-Z] finder
+# (M05: DMMakePanelLike is now inlined into its bridge only: the bridge takes its target)
+sym MacStatusBarCore ^_*MSBDCoreMakePanelLike$ stock
+# (M02: StatusBar.x keeps one caller of each, so MSBDDiagWrite (Diag.h) and DMSMKeyBundle (SMWindowKey.h) are now inlined into these
+#  bridges, cold part too: each takes its function's target, as before M02)
+sym MacStatusBarCore ^_*MSBDCoreDeskDiagWrite(?:\.cold\.\d+)?$ stock
+sym MacStatusBarCore ^_*MSBDCoreSMKeyBundle(?:\.cold\.\d+)?$ windowingEnabled
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDCore[A-Z] transparent
+sym MacStatusBarCore ^_*MSBDNativeDrawMacFolder$ transparent
+# (Wave 1 M11: the module's exported forwarders take the target of the code they forward to -- a release build may inline that code into the
+#  forwarder: Disk Icon Style's pictures (DriveStyle), the own-pasteboard note (StatusBar.x), Finder Folders (DMFF...) stay the status bar's;
+#  the text views' edit keys (DMTextViewEditKey) are passed over. DMNativeWindow's @interface is in MSBDCoreInternal.h (StatusBar.x uses it): its
+#  synthesized accessors take that line, so its methods go by name)
+sym MacStatusBarCore ^_*(MSBDDrive(IconStyle(Ptr|Stored)|Picture|MediumRemovable)|MSBDNative(NoteOwnPasteboardCopy|OurPasteChangeCountPtr)|MSBDFinderFF[A-Z]) stock
+sym MacStatusBarCore ^_*MSBDFinderTextViewEditKey$ transparent
+sym MacStatusBarCore ^[-+]\[DMNativeWindow\s finder
+sym MacStatusBarCore ^_*(MSBDNative[A-Z]|MSBDFinder(?!Folders)[A-Z]|MSBDDrive(CanEject|Eject)|MSBDOpenTextFileElse$) finder
+# iCleaner in Finder: Clean and Respring's result after the respring (1.8.8.1, ICleanerPanel.h DMFinderIClean..., its blocks too: the respring's
+# own before and otherwise blocks), the panel and the clean (DMIClean...) and the answer's words (common/ICleaner.h MSBDIClean..., which a release
+# build keeps out of line): Finder's. The result after the respring opens the panel by itself at a SpringBoard start, so a crash in the panel
+# turns Finder off, as for the rest of it (before 1.8.8.1 the panel and the answer fell to the status bar's own target); with Finder off none of
+# it runs (a result kept is dropped)
+sym MacStatusBarCore ^_*(DM(Finder)?IClean|MSBDIClean)[A-Z] finder
+sym MacStatusBarCore ^(_*(DMDockTrash|DMFDTrash|MSBDDockTrash)[A-Z]|___\d*_*(DMDockTrash|DMFDTrash|MSBDDockTrash)) showTrash
+file MacStatusBarCore ^DockTrash\.h$ showTrash
+# the per-display settings layer (1.8.7: the registry, the caches and the getters, the display key, and from later commits the rows, the Display
+# Settings window and the per-scene layer): its master switch, Display Settings. Its functions and blocks by name too (DMDisp...: a function of it
+# inlined into StatusBar.x keeps its name in its blocks). The Dock part's own copy (dock/DisplayPrefs.h, its cache and getters): the same rules
+# in the Dock's section.
+# What it names is what its switch turns off (review of 1.8.7: the registry, the names and the getters' key derivation ran with it off, so the guard's
+# step for it never helped and the next crash took Stock status bar mode or the part): off, the registry and its names do not run and the getters
+# derive no key (statusbar/DisplayPrefs.h). The display key's derivation (DMDispKeyOfScreen, DMDispDesktopScreen, out of line; DisplayIdentity.h's
+# private calls, MSBDDisp...) also serves Menu Bar Size's, the TV's auto-hide's and the Dock auto-hide's own lookups, which run whatever the switch
+# says: passed over, so the feature that asked decides (a getter's frame, out of line: Display Settings). The per-scene layer helper (SceneLayer.h)
+# is not the layer's: it carries 1.8.6's menu window on another display (unmapped then: Stock status bar mode, kept) and the TV's auto-hide strip,
+# which runs only with the Mac status bar that Stock status bar mode switches off; a file rule can't tell a role, so it stays with the status bar.
+# The TV panel's pass-through of -[SpringBoard sendEvent:] (DMDispPanelSendEvent, on every touch stack once a panel opened) is transparent like the
+# other sendEvent: hooks; what it calls to tell a click in the panel from one elsewhere (DMDispPanelTouch) is Display Settings'.
+# (Wave 2 review: MSBDDisp[A-Z] also matches the Display Registry's core bridges, MSBDDispCore_<name>: the same cold-part lookahead as the
+#  module catch-alls, so their cold parts take their bridge's target; this rule's own functions' cold parts are passed over either way)
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*(DMDisp(KeyOfScreen|DesktopScreen|PanelSendEvent)$|MSBDDisp[A-Z]) transparent
+sym MacStatusBarCore ^_*DMDisp[A-Z] displaySettings
+# More Space (1.8.7 commit 13, statusbar/MoreSpace.h and its rules common/DisplayScale.h): Apple's scale call, its own switch displayScale
+sym MacStatusBarCore ^_*DMMoreSpace[A-Z] displayScale
+file MacStatusBarCore ^(MoreSpace|DisplayScale)\.h$ displayScale
+file MacStatusBarCore ^(DisplayPrefs|DisplayIdentity|DisplayRows|DisplayRowStore|DisplaySettings)\.h$ displaySettings
+file MacStatusBarCore ^PointerRegion\.h$ pointerRegion
+file MacStatusBarCore ^(ResizeFact|MacResizeCursor)\.h$ resizePointers
+file MacStatusBarCore ^PointerShake(SB)?\.h$ shakePointer
+sym MacStatusBarCore ^_*DMPtrShake[A-Z] shakePointer
+sym MacStatusBarCore ^(?!.*\.cold\.\d+$)_*MSBDCore[A-Z] transparent
+file MacStatusBarCore ^MemoryMonitorModel\.h$ memoryMenu
+sym MacStatusBarCore ^(_*(DMMem(Mon|Menu|Apply|Fmt|Running|Relaunch|Engine|Open)|DMOpen(MemMenu|OptimizePerformanceSettings)|MSBDMemory[A-Z])|_*[0-9]*[-+]\[DMMem(MenuPillView|AppMenuRow)\s) memoryMenu
+file MacStatusBarCore ^(MSBDCrashReporter\.m|CrashReporterRule\.h)$ crashReporter
+sym MacStatusBarCore ^(_*DMCrash|_*MSBDCrashReporter|_*MSBDOpenLatestSpringBoardCrashReport|[-+]\[(DMCrashReportWindow|MSBDCrashSummary|MSBDPendingExit|MSBDCrashJoinTracker|MSBDCrashRateLimiter)\s) crashReporter
+sym MacStatusBarCore ^(_*DMAboutAttachSmoothDrag|[-+]\[DMAboutSmoothDragTarget\s) transparent
+sym MacStatusBarCore ^(_*DMAboutOpenAsWindow|([0-9]*|___[0-9]*)[-+]\[DMAboutWindow\s) aboutWindow
+file MacStatusBarCore ^AboutClassic(Rule)?\.h$ aboutClassic
+sym MacStatusBarCore ^(_*(DMAboutClassic|DMShowClassicAboutWindow|MSBDClassic)|([0-9]*|___[0-9]*)[-+]\[DMAboutClassic(CardView|ButtonFace)\s) aboutClassic
+# the recent windows strip (1.8.8.2 F29): its functions and methods by name (their compiler-split .cold parts have no line to go by), then all of
+# RecentStrip.h (in MSBDMacSwitcher.m since Wave 1 M13: its functions and classes by name, Press and Drag with Card and Target), and its rules
+# where they are not inlined (no section of either file matches a sec rule)
+sym MacStatusBarCore ([-+]\[DMRStrip(Card|Target|Press|Drag)\s|^_*DMRStrip[A-Z]|^_*MSBDR(Strip|ecentStrip|MaxX|MaxY)) recentStrip
+file MacStatusBarCore ^RecentStrip(Rule)?\.h$ recentStrip
+# (1.8.8.2, B69: each display's own menu bar -- its functions by name, their blocks too, and common/BarFront.h's rule where it is not inlined; not
+#  DMBarFrontBundle, the bar's reveal's, which stays with the status bar. B81: the display in use with another display up, DMBarFrontInUse..., and
+#  common/DisplayInUse.h's rules where they are not inlined)
+sym MacStatusBarCore ^_*(DMBarFront(On|Today|TV|SwitcherOn|StageHas|OfTitle|sSig|Forget|Skipped|Activate|WhenActive|WhenActiveStep|KeysTo|KeysHolder|Ready|LightTap|Minimize|InUse[A-Za-z]+)|MSBDBarFrontWay|MSBDBarLightsFor|MSBDInUse[A-Za-z]+|MSBDShownStageGone)(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?$ barPerDisplay
+# the edit menu's keyboard room (1.8.8.2, statusbar/EditMenuRoom.h and its rule common/EditMenuRoom.h): its two pass-throughs of UIKit's
+# insets method (DMEditMenuInsets16 and 18, UIKit's method first, then the decision) are on every SpringBoard edit menu's layout once in, so they are
+# transparent: a crash in UIKit's method under them is decided by the frame below them (another tweak's hook of it: that tweak's, not counted; our
+# code: that code's; nothing but Apple code: the part, as for every pass-through hook), never pinned on the piece by them; the decision and the
+# start-up check (and the rule's functions if a build keeps them out of line) are the piece's
+sym MacStatusBarCore ^_*DMEditMenuInsets(16|18)$ transparent
+file MacStatusBarCore ^EditMenuRoom\.h$ editMenuRoom
+# App Window Sizes' own code: the table and its lookup, the read with the preferences, the forget on change (A / Z / M's places, the saved window
+# state's lastFrames, Stage Manager's places before full screen and the tile one left for it, DMSMAppSizeForgetPlace, and the file's preZoom), the
+# crash piece's read, the debug triggers -- by name, their blocks too. The opening frame every window open runs (DMOpeningWindowFrameFor,
+# DMNewWindowFrameWindowAt, Stage Manager's DMSMOpeningFrameIn and DMSMNewWindowFrameAt), the join and the cascade stay window code (Windowing,
+# Stage Manager's DMSM rule below), as DMOpeningWindowFrame was: a crash in the shared opening path is not this piece's; so does DMSMForgetPlacesOf,
+# which an app's quit runs too (DMSMForgetApp)
+sym MacStatusBarCore ^_*(DMAppSize|DMSMAppSize|DMForgetSavedLastFrame) appWindowSizes
+# a drive's eject (DriveEject.h, 1.7.3: the sidebar's Eject button, File > Eject, the drives' menus, the bin's eject) is Finder's
+file MacStatusBarCore ^DriveEject\.h$ finder
+# the model of Drop into Nested Folders (common/DropCascade.h, 261c): anything of it the line table names, whatever its name (its section in
+# MSBDNativeWindowFinder.m is DropCascade.h's too, so this rule always matches)
+file MacStatusBarCore ^DropCascade\.h$ nestedFolderDrop
+# Finder, NativeWindow.h and TextWindow.h: the Wave 1 module (M11) and its header (the Finder classes' @interfaces: their synthesized accessors
+# take the @interface's line). Code it took from other files is in SECTION blocks named after them (make-crashmap.py: their old file rules)
+file MacStatusBarCore ^MSBDNativeWindowFinder\.[hm]$ finder
+# the text window (TextWindow.h) is Finder's; the desktop (Desktop.h, DesktopPlace.h, DesktopNames.h, DesktopCorner.h) and the Wi-Fi menu (WiFiMenu.h) have their
+# own switches (DesktopNames.h's functions under the Desktop.h rule: they may all be inlined, and a rule that matches nothing stops the build)
+# (the section "Add a Control" shows for our Mac tiles on iPadOS 18, in AppLibraryApps.h because it is made with the gallery's sections: Control Center Style's, the switch that takes it
+# away -- with iPadOS's style there is no Mac layout, no such section, and its hook only passes through. Show in App Library's switch removes none of it: the hook goes in whatever that
+# says, and a crash there cost a second crash, then the whole status bar part; code review 1.8.1, 7)
+sym MacStatusBarCore ^_*DMAL(GalleryMerged|MacTiles[A-Z]) controlcenter
+# Activity Monitor in the App Library (AppLibraryApps.h: its icon's methods, the App Library's category and search hooks): its own switch; in the
+# Dock (ActMonDock.h, 1.7.3: the store's and the root folder's hooks, its menu) too -- it is the same icon, off with the same switch
+sym MacStatusBarCore ^_*DMAL[A-Z] actmonLibrary
+sym MacStatusBarCore ^_*(DMAM(?!SampleQueue|ApplyPref|Ask|FrontSeenOn|Hash|InFront|OverlayGone|Pid|Rows|SlotOf|Title)[A-Z]|MSBD(ActMon|AppLibrary|CCActivityMonitorSectionReady|OwnAppsRunning)) actmonLibrary
+file MacStatusBarCore ^ActMonDock\.h$ actmonLibrary
+# the end of the Charge Limit's adapter cut kept quiet (ChargeQuiet.x, 1.7.8 item 5): with either bar style, so Stock mode would not stop it -- the part
+file MacStatusBarCore ^ChargeQuiet\.x$ part
+# its picture as an app icon an icon theme can change (common/IconTheme.h, 1.7.5 item 7: in this library Activity Monitor's; the desktop's corner
+# reading, 1.7.9 item 4, only makes one more such icon with it -- its own drawing and reading are DesktopCorner.h's, the desktop's)
+file MacStatusBarCore ^IconTheme\.h$ actmonLibrary
+sym MacStatusBarCore ^_?DMWP[A-Z] desktopWallpaper
+sym MacStatusBarCore ^(_*MSBDWallpaper[A-Z]|[-+]\[DMWP(Plane|ScrollWatch)\s) desktopWallpaper
+# (M12: the blocks inside the DMWP functions, ___DMWP..._block_invoke, kept the wallpaper's by name now that their file is the merged module)
+sym MacStatusBarCore ^___DMWP[A-Z]\w*_block_invoke desktopWallpaper
+file MacStatusBarCore ^DesktopWallpaper\.h$ desktopWallpaper
+# Fix View to First Page and the desktop's own View menu (1.8.9.4; statusbar/LockFirstPage.h, common/LockFirstPageRule.h): its thin pass-through
+# hooks (DMLFPHook...) are transparent; its desktop View menu functions and blocks (DMFinderDesktopView...) belong to Finder (whose switch removes the
+# View title when lockFirstPage is off); its page-lock decisions and helpers belong to lockFirstPage
+sym MacStatusBarCore ^_*DMLFPHook[A-Z] transparent
+sym MacStatusBarCore ^_*(DMFinderDesktopView|MSBDFinderDesktopView)[A-Z] finder
+sym MacStatusBarCore ^_*(DMLockFirstPage|MSBDLockFirstPage)[A-Z] lockFirstPage
+file MacStatusBarCore ^LockFirstPageRule\.h$ lockFirstPage
+# Magnify Traffic Lights' pointer (1.8.8): its pass-through of -[SpringBoard sendEvent:] (DMLightMagnifySendEvent, hooked once at the first hover over a
+# set of lights, then on every touch stack) is transparent like the other sendEvent: hooks; what it calls to note the touch (DMLightMagnifyTouchNote) and
+# the rest of LightMagnify.h are Magnify Traffic Lights' by the file rule below
+sym MacStatusBarCore ^_*DMLightMagnifySendEvent$ transparent
+file MacStatusBarCore ^LightMagnify\.h$ magnifyTrafficLights
+# Sticky Notes (1.8.8.1): every note function and method is the notes' -- DesktopNotes.h's C functions DMSticky..., all out of line and none named
+# DMDesktop...; common/StickyNotes.h's rules MSBDSticky..., static inline (inlined into those, or symbols of their own); the notes' classes (1.8.8.2
+# F37: the editor's bar DMNoteBar and the name's field DMNoteNameField too; F36: another Home Screen page's layer of notes, DMNotesPageView); the
+# desktop's Notes category. Not "DMNote...": DMNoteAppExit, DMNoteAppInFront, MSBDNoteSwitch and others of that name are not the notes'. The shared
+# typing window's helpers (DMDesktopTyping*) stay the desktop's: a name is typed in it too. DMTextViewEditKey (TextWindow.h: TextEdit's and a
+# note's Command editing keys) is passed over, its caller decides.
+sym MacStatusBarCore ^_*DMStickyListLayout$ transparent
+sym MacStatusBarCore ^(_*(DMSticky|MSBDSticky)[A-Z]|[-+]\[DMNote(View|TextView|Editor|sState|Bar|NameField|sPageView)[\s(]|-\[DMDesktop\(Notes\)\s) stickyNotes
+# (M12: the blocks of the desktop's Notes category, ___<n>-[DMDesktop(Notes) ...]_block_invoke, stay the notes' by name in the merged module)
+sym MacStatusBarCore ^_*\d+[-+]\[DMDesktop\(Notes\)\s stickyNotes
+sym MacStatusBarCore ^_*DMTextViewEditKey$ transparent
+# StatusBar.x's window walk "a text input has the typing" (1.8.8.1, out of line: the desktop's keys, a note's tick and the debug key loggers ask
+# it) is passed over too: under no rule it fell to the image's target, Use Stock Status Bar, for code that was the desktop's before
+sym MacStatusBarCore ^_*DMSBTextInputTypingBut$ transparent
+# the desktop's typing ends at a layout transition (1.8.8.2, B74, Desktop.h): the pass-through of -[SBLayoutStateTransitionCoordinator
+# beginTransitionForWorkspaceTransaction:], DMDesktopTypingPass, is on every layout transition's stack once a note or a name has been typed in, so
+# it is transparent (a crash under it is SpringBoard's or another tweak's: Zetsu hooks the same method); the decision it asks while the desktop
+# types, DMDesktopTypingAtTransition, is the desktop's, as the other DMDesktopTyping helpers, by the desktop's rule below (after the painter's,
+# which must stay right before it)
+sym MacStatusBarCore ^_*DMDesktopTypingPass$ transparent
+# the macOS folder (MacFolder.h, 1.8.7.4 round 2: its painter DMDesktopDrawFolder, kept out of line, and its fill, moved out of Desktop.h) is the
+# picture of the desktop's folders and of Finder's: a crash in it is its caller's -- the desktop's (Desktop Icons) or Finder's (Finder) --, so
+# transparent, before the desktop's own rule takes it by its name
+sym MacStatusBarCore ^_*DMDesktop(DrawFolder|FolderFill)$ transparent
+sym MacStatusBarCore ^_*DMDeskIPad[A-Z] desktopIPadDrive
+sym MacStatusBarCore ^(_*(DMDeskVol[A-Z]|DMDriveIconStyleApply|MSBDDeskVol[A-Z])|-\[DMDesktop\(Volumes\)\s) desktopExternalDrives
+file MacStatusBarCore ^DesktopVolumes\.h$ desktopExternalDrives
+sym MacStatusBarCore ^_?DMDesktop[A-Z] desktopIcons
+# (M12: common/DesktopAppCorner.h's MSBDDesktopCornerPathCreate is not the desktop's module code: it keeps the image's target, as before)
+sym MacStatusBarCore ^_*(MSBDDesktop(?!CornerPathCreate)|MSBDDockLevel)[A-Z] desktopIcons
+# (M12: the desktop's classes are declared in statusbar/MSBDDesktopNotes.h, so their synthesized property accessors sit there: the desktop's)
+sym MacStatusBarCore ^[-+]\[(DMDesktop|DMDesktopItemView)\s desktopIcons
+file MacStatusBarCore ^StickyNotes\.h$ stickyNotes
+file MacStatusBarCore ^(DesktopNames\.h|DesktopPlace\.h|MSBDDesktopNotes\.m)$ desktopIcons
+sym MacStatusBarCore ^(_*(DMWiFi|DMOpenWiFiMenu|MSBDWiFi)|([0-9]*|___[0-9]*)[-+]\[DMWiFi) wifiMenu
+file MacStatusBarCore ^WiFiMenu\.h$ wifiMenu
+# the shared Control Center lookups: Control Center's controller (common/CCController.h's MSBDControlCenterController, StatusBar.x's
+# DMControlCenterController), "is it up?" (DMControlCenterActive) and the shape-checked getters of its objects (DMCCTypes, DMCCGet, DMCCIvarOf, in
+# the "RAM & CPU in Control Center by itself" section). They only ask Apple's objects, for our Control Center, the battery menu, the Mac Switcher,
+# the tick, RAM & CPU's add and the menus alike, so a crash under one of them (in Apple's +sharedInstance or a getter) is its caller's: transparent,
+# the caller one frame lower decides. (1.8.0~i11, M1: +[SBControlCenterController sharedInstance] entered again trapped under these three, on top of
+# our Control Center's sensor update, and the guard took Stock status bar mode instead of Control Center Style. In a release build
+# MSBDControlCenterController is inlined into DMControlCenterController, and into the Dock's one caller: the Dock goes as a whole either way.
+# 1.8.0.1: its way of asking, common/SBShared.h's MSBDSB..., the same.)
+sym MacStatusBarCore ^_?(MSBDControlCenterController|MSBDSBClassMethodIs|MSBDSBSharedIfExists|MSBDSBSharedIfExistsDepth|DMControlCenterController|DMControlCenterActive|DMCCTypes|DMCCGet|DMCCIvarOf)$ transparent
+# "is a hardware keyboard attached?" (DMHardwareKeyboardAttached and its once-only block: GraphicsServices' own flag) the same way: asked by the
+# keyboard pill, the window engines' keyboard code, the desktop's keys, the Wi-Fi menu, the menus' key rows, the Stage Manager desktop -- a crash
+# under it is its caller's. It sits at the end of the turn's section, whose rule (Windowing, 1.8.0) took it there (code review 1.8.0)
+sym MacStatusBarCore ^_*DMHardwareKeyboardAttached(_block_invoke(_[0-9]+)?)?$ transparent
+# the tick (DMTick, DMTickBody and their blocks, every 0.25 s; one of the lookups' callers): the Mac status bar's own, which Stock status bar mode
+# does not start -- not the Stage Manager engine notice's section it sits in (Windowing, which does not stop it)
+sym MacStatusBarCore ^_*DMTick(Body)?(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?$ stock
+# the count of a status bar's own constraint pass (1.8.7.6, the 17.5's crash at a Notification Center pull: StatusBar.x %group BarForeground,
+# -updateConstraints), which every constraint pass of SpringBoard's bars runs through: it counts and passes the call on, so a crash in Apple's code
+# under it is decided by the frame below, as before, never pinned on the status bar by it (as the Dock's pass-through hooks, review 1.8.4 P2-L1)
+sym MacStatusBarCore \$BarForeground\$_UIStatusBar\$updateConstraints$ transparent
+# our own Control Center (CCPanel.h, 1.8.0): its functions, hooks and blocks (DMCCP...) and its classes' methods -- Control Center Style back to
+# iPadOS's; with the layout (common/CCLayout.h): mostly inlined into DMCCPLayout, but not MSBDCCLayout and MSBDCCTake in a release build (they fell to
+# Stock status bar mode), nothing in a debug build; and what it hands back to Apple's (common/CCGiveBack.h: inlined into DMCCP... in a release build,
+# its own functions in a debug build)
+sym MacStatusBarCore ^_*DMCCP[A-Z] controlcenter
+file MacStatusBarCore ^(CCPanel|CCLayout|CCGiveBack)\.h$ controlcenter
+# its Mac tiles (CCTiles.h, 1.8.0 P3: Connectivity -- Airplane Mode, Wi-Fi, Bluetooth; its Airplane Mode row's RadiosPreferences calls are in the
+# tiles' own blocks and delegate --, Display, Sound, Now Playing and their pages; common/CCTileLogic.h, inlined into them in a release build): the
+# same -- Control Center Style back to iPadOS's. (Control Center Size's placing at the panel's size is the panel's: DMCCPPlace, CCLayout.h, above.)
+sym MacStatusBarCore ^_*DMCCT[A-Z] controlcenter
+file MacStatusBarCore ^(CCTiles|CCTileLogic)\.h$ controlcenter
+# on iPadOS 18 (CC18Shape.h, 1.8.0 P5b: Apple's own 18 grid re-shaped into the Mac panel): its functions, hooks and blocks (DMCC18...) and its
+# classes' methods -- the same, Control Center Style back to iPadOS's (its plain-C geometry is CCLayout.h's, above)
+sym MacStatusBarCore ^_*DMCC18[A-Z] controlcenter
+# (and the Mac layout it reads, common/CC18MacLayout.h, 1.8.1: made and read by the shape, the same; its functions mostly inlined into DMCC18MacLayoutURL, but what stays out of line in a
+# release build fell to Stock status bar mode, as CCLayout.h's did: one rule for the two, since a rule that matches nothing stops the build)
+file MacStatusBarCore ^(CC18Shape|CC18MacLayout)\.h$ controlcenter
+file MacStatusBarCore ^CC18Tiles\.h$ controlcenter
+# the AirPods menu (1.8.8.1, statusbar/AirPodsMenu.h and its plain-C rules common/AirPodsMenu.h -- one file rule, the same base name): its functions
+# and blocks (DMAP..., DMAirPods..., MSBDAirPods...) and its classes' methods (the rows, BatteryCenter's observer) -- AirPods Menu's switch off: iPadOS's
+# AirPods item as it is. DMOpenAirPodsMenu is AirPodsMenu.h's by the file rule (noinline, as the other entry points StatusBar.x calls). The classes'
+# methods (-[DMAP...], their blocks and cold parts) by name too: in a release build a method's first line can be an inlined StatusBar.x helper's
+# (the rows' -dmRowHeight starts in DMMenuSize, StatusBar.x), and a cold part has no line at all, so the file rule alone missed them (S2 check build)
+sym MacStatusBarCore ^_*([0-9]*[-+]\[)?(DMAP|DMAirPods|DMOpenAirPodsMenu|MSBDAirPods) airpodsMenu
+file MacStatusBarCore ^AirPodsMenu\.h$ airpodsMenu
+# the battery menu and the Control Center icon (BatteryMenu.h, 1.7.9): Battery Menu's switch -- off, the battery is iOS's again and the icon goes
+sym MacStatusBarCore ^_*DMBattHold[A-Z] batteryHoldPlug
+sym MacStatusBarCore ^_*MSBDBattHold[A-Z] batteryHoldPlug
+sym MacStatusBarCore ^_*DMBattInside[A-Z] batteryPercentInside
+sym MacStatusBarCore ^_*MSBDBattInside[A-Z] batteryPercentInside
+# (1.8.9.6: Show Time Until Full -- its menu line, its watch and history: that switch off. common/ChargeEstimate.h and ChargeEstimateTarget.h are
+# static inline, all inlined in a release build (no function of their own to map: a file rule would match nothing), so their code counts as its callers')
+sym MacStatusBarCore ^_*(DMBattEst|MSBDEst)[A-Z] batteryTimeUntilFull
+sym MacStatusBarCore ^(_*(DMBatt|DMOpenBatteryMenu|MSBDBatt)|([0-9]*|___[0-9]*)[-+]\[DMBatt) batteryMenu
+# (1.8.8.1 BATTWHY: why iPad is not charging, common/ChargeWhy.h -- its plain C rule, included into BatteryMenu.h; a release build keeps some of it
+#  out of line, MSBDBattWhyLine at -Os, whose first line is in ChargeWhy.h: Battery Menu's too, not the whole bar)
+file MacStatusBarCore ^(BatteryMenu|ChargeWhy)\.h$ batteryMenu
+# Live Activities in the menu bar (1.8.4): its functions and blocks (DMLA..., not DMLAApps...) and LiveActivities.h's methods (the pills, the cards, the
+# Keyboard Button in Status Bar (iPadOS 16-18): status-bar buttons, state sync, and live menu/dictation bridge
+sym MacStatusBarCore (([0-9]*|___[0-9]*)[-+]\[DMPill16|^_*(DMPill16|MSBDMenu_DMPill16)) tidyKeyboardPill
+# sources; common/LiveActivities.h's rules, inlined into them in a release build) -- Live Activities in Menu Bar off; other apps' activities
+# (LiveActivityApps.h: DMLAApps... and the observer's and host delegate's methods) -- only Apps off
+sym MacStatusBarCore ^(_*DMLAApps|([0-9]*|___[0-9]*)[-+]\[(DMLAActivityObserver|DMLAHost)) liveActivitiesApps
+sym MacStatusBarCore ^(_*(DMLA(?!Apps)|MSBDLA)[A-Za-z]|([0-9]*|___[0-9]*)[-+]\[DMLA(?!ActivityObserver|Host)) liveActivities
+file MacStatusBarCore ^LiveActivityApps\.h$ liveActivitiesApps
+file MacStatusBarCore ^LiveActivities\.h$ liveActivities
+# the apps' own menus in the menu bar (AppMenus.h, 1.8.5 item 3: the app's answers, its titles' slots, its menus and rows): Show Apps' Own Menus off,
+# not Stock status bar mode (their glue in StatusBar.x's layout and Edit menu stays the status bar's)
+file MacStatusBarCore ^AppMenus\.h$ appOwnMenus
+# the scrolling menu titles (MenuStrip.h, 1.8.8.2; common/MenuStrip.h's numbers): Scroll Menus That Don't Fit is not offered from 1.8.9.5 (no row
+# in Settings, the bar reads it as off), so it has no target and no rule here: a target with no row would name a switch Settings does not show,
+# and storing it off would change nothing. With the switch off the strip's code only takes its chevrons away inside the bar's layout, so a crash
+# there is the status bar's (the image's target), as the layout that calls it (test-menustrip.sh)
+# Spotlight (statusbar/MSBDSystemUtilities.m): the tweak settings part (its own functions, its PreferenceLoader watcher, the shared index / donation headers), then the files part
+sym MacStatusBarCore ^_*SF(Tweak|WatchTweaks) spotlightTweakSettings
+file MacStatusBarCore ^Tweak(Index|Spotlight)\.h$ spotlightTweakSettings
+sym MacStatusBarCore ^_*(SF[A-Z]|MSBDSpotlightFiles) spotlightFiles
+# our sections in Spotlight (MSBDSystemUtilities.m, 1.4.3): the window list has its own switch, everything else is the actions'
+sym MacStatusBarCore ^_*DMSpot(WindowRows|Where|OnDesktopThen) spotlightWindows
+sym MacStatusBarCore ^_*(DMSpot[A-Z]|MSBDSpotlight(Bridge|Publish|Read)) spotlightActions
+# the Mac Switcher (MacSwitcher.h, 1.4; its Stage Manager desktops MacSwitcherSM.h and Home button MacSwitcherButton.h): its own switch -- the
+# functions and their blocks (a block's symbol is the function's name with "___" before it, as in 1.3.6 R3-L3: in the 1.4~int6 release map every
+# block of MacSwitcherSM.h and MacSwitcherButton.h -- the desktop switch's, the notice's, the drag's move, the Home double press -- fell to Stock
+# status bar mode, the whole Mac status bar; MacSwitcher.h's were caught by its file rule)
+# Keep Covered Windows in Front (1.8.4.1 item 7): its functions (two kept out of line, so the map always has them) and their blocks
+sym MacStatusBarCore ^_*DMKeepCovered[A-Z] keepCoveredInFront
+file MacStatusBarCore ^KeepCovered\.h$ keepCoveredInFront
+# (1.8.9.4: Pin Window's three Stage Manager pass-through hook replacements, DMPinSMContentLayout, DMPinSMTapForward and DMPinSMClickForward,
+#  are transparent so a crash in SpringBoard under them is decided by the frame below, while DMPinSMTapCard, DMPinTouchInsideHigherPinnedCard, DMPinAfterSMClickForward and the rest of WindowPin.h map to pinWindow)
+sym MacStatusBarCore ^_*DMPinSM(ContentLayout|TapForward|ClickForward)$ transparent
+sym MacStatusBarCore ^_*(DMMinimizeAllForHome|DMMinimizeNativeWindowsForHome|DMUnpinnedVisibleWindowCount|DMNativeUnpinnedVisibleWindowCount|DMPinHomeSkipped|DMPinKeepsAtHome|DMPinKeyKeepsAtHomeOnMain|DMPinKeyFor|DMSMHomePinnedSet|DMSMHomePlanPinned|DMSMMinimizeUnpinnedForHome|DMSMHGAllPinnedOnMain)(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?$ pinHome
+sym MacStatusBarCore ([-+]\[DMPinBarButtonTarget\s|^_*DM(Window)?Pin[A-Z]) pinWindow
+file MacStatusBarCore ^WindowPin\.h$ pinWindow
+# Extend to External Display, iPadOS 15: the TV desktop (statusbar/Ext15Desktop.m). A crash in it turns its own switch off and not the whole
+# status bar (with no rule its functions fell to the image's target, "stock"). Left out when the build has no TV desktop (make MSBD_EXT15=0).
+target extendDisplay15 pref com.besiktasliseba.macstatusbar extendDisplay15 0 0 Extend to External Display (Experimental)|the external display desktop
+# Its pass-through of -[SpringBoard sendEvent:] (hSendEvent: hooked once the switch has been on in that SpringBoard and kept for its life, so on
+# nearly every touch stack) is transparent like the other sendEvent: hooks, so a crash in Apple's code under it is not the TV desktop's; the scroll
+# work it calls is its own function (MSBExt15ScrollEvent, kept out of line), which stays Extend to External Display's by the file rule.
+sym MacStatusBarCore ^_*hSendEvent$ transparent ext15
+# The TV desktop's traffic lights: the iPad's light code driven by the TV's cursor. Its entry points (MSBDWindowChrome.x) live with the light
+# group's code and are called by the TV desktop only, so a crash in one of them is Extend to External Display's, not the status bar's.
+sym MacStatusBarCore ^(_*MSBExt15(MakeWindowLights|Lights(Cursor|Press|ShownIn|Follow|Refresh)|LightAt|HasIPadWindow|IPadHome|BarHeight|BarHasBackground|MenuHover|MenuAbove|BannerHover|Arrange|DeskStrip|Portal(LetGo)?|OpeningFrame|SnapFrame|SettingsOnOtherDisplay|DockTransform|MinimizeAnimate|RestoreAnimate)$|_*DMExt15PanelW$|-\[DMLightGroup\(MSBExt15TV\)\s|-\[MSBExt15CursorHover\s) extendDisplay15
+file MacStatusBarCore ^Ext15(Desktop\.m|Overview\.h|OwnWindows\.h|Motion\.h|Records\.h|Desks\.h)$ extendDisplay15
+# Show Resize Handles (1.8.9.5): its SpringBoard glue and pure rules (kept out of line on DMShowResizeHandles* so both rules always match)
+sym MacStatusBarCore ^_*(DMShowResizeHandles|MSBDShowHandles|MSBDGrabber)[A-Z] showResizeHandles
+file MacStatusBarCore ^ShowResizeHandles(Rule)?\.h$ showResizeHandles
+# Window Tiling Shortcuts and Custom Shortcuts (review of 1.8.7): by name, only the code each switch stops. Switched off, SpringBoard's presses and key
+# commands are not hooked at the next start (DMWindowKeysInstall, DMCSInstall: only while on) and the rest asks the switch first. Window Tiling's:
+# a row's run (DMWinKeyRun) and the steps it runs (Return to Previous Size, Center, the arrangements, their blocks), its press and key command hooks
+# and their registration (nothing to register while off), Return to Previous Size's records (DMWinPrevNote..., taken only while on). Custom Shortcuts': a rule's run, a press's match, its hooks and key
+# commands, the apps' run names (DMCSRunFromApp, DMCSPublishStates' block: registered only while on). Not by file, as these switches do not stop the
+# rest: WindowKeys.h also holds the title bar's Fill / Zoom records (DMTitleRecord..., Double-Tap a Title Bar's), the tile test its callers run
+# either way (DMWinTile...) and the keys' publish on the tick; CustomShortcuts.h its load, the states for the apps, the recording check and the
+# tick (run with the switch off), and Yours over a built-in (DMKC...: KeyPilot's rules while it is installed, whatever this switch says). Those
+# stay with the status bar (Stock status bar mode stops them: DMLoadPrefs and DMCustomShortcutsStart run after its return in the constructor).
+# The rules' plain functions (WindowKeysRule.h, CustomShortcutsRule.h, common/KeyboardChords.h; out of line in a debug build, MSBDWinKeyFor in a
+# release one too) are passed over: their caller decides, as for the display key's derivation.
+sym MacStatusBarCore ^_*(DMWinKey(Run|Input|sPressesBegan|sKeyCommands|CommandFired)|DMWindowKeys(Install|Register)|DMWindowBackFromTile|DMCenterFrontWindow|DMArrangeWindows|DMWinPrev(Note(View|Native|SM|Active)|PruneSM))(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?$ windowTilingKeys
+sym MacStatusBarCore ^_*(DMCS(Run|RunOnce|RunFromApp|RuleFor|PressesBegan|KeyCommands|KeyCommandFired|Install|MakeKeyCommands|KeyInput)|DMCSPublishStates_block_invoke)(_block_invoke)?(_[0-9]+)?(\.[0-9]+)?$ customShortcuts
+file MacStatusBarCore ^(WindowKeysRule|CustomShortcutsRule|KeyboardChords)\.h$ transparent
+sym MacStatusBarCore ^_?DMMSWPressesBegan$ transparent   # (its key pass-through is on every key press stack)
+# Swipe Up to Quit (1.8.6, MacSwitcher.h DMMSWFlick*, MSWFlick.h): its own switch, before the Mac Switcher's rule takes the whole view. Both halves:
+# the finger's flick (DMMSWFlick*, DMMSWFlickable) and the trackpad's two-finger swipe (DMMSWScroll*, its pan's -[DMMSWTarget scroll:]), with their
+# blocks and the rule's own functions should they stay out of line (MSBDMSWFlick*, MSBDMSWScroll*). MacSwitcher.h keeps the swipe's functions out of
+# line (in a 1.8.6 integration build DMMSWScrollPan was inlined into -[DMMSWTarget scroll:]; review 1.8.6, gestures: a crash in the two-finger
+# swipe turned off the whole Mac Switcher)
+sym MacStatusBarCore ^(_*(DMMSW|MSBDMSW)(Flick|Scroll)(able|[A-Z])|-\[DMMSWTarget\sscroll:\]$) mswSwipeUpQuit
+sym MacStatusBarCore ^_*DMMSW[A-Z] macSwitcher
+# (MSWDisplays.h, 1.8.7: the Mac Switcher's desktops per display, the same switch)
+# (Wave 1 M13: MacSwitcher.h, MacSwitcherSM.h and MacSwitcherButton.h are MSBDMacSwitcher.m now; WindowCards.h's and RecentStrip.h's code in it
+#  keeps its own switches by name, the sym rules above and below)
+file MacStatusBarCore ^(MSBDMacSwitcher\.m|MSWDisplays\.h)$ macSwitcher
+# Home Minimizes Windows (B13): every DMHomeAway... function and its blocks -- the run after SpringBoard's own Home, the gesture's lift, the
+# Home button's press and what was over the screen before it, the App Switcher's tap beside its cards, Cmd-H's and the other Home keys' marks and
+# their hooks' install. The ones other parts call are out of line (StatusBar.x: noinline), so -Os keeps them out of the Mac Switcher's
+# hooks, the tick and the preferences' read (tools/test-homeawaymap.sh)
+sym MacStatusBarCore ^_*DMHomeAway[A-Z] homeMinimizes
+# Adapt to Trackpad & Mouse (F28): the pointer's read at a Home and the rule that asks it, called from Home Minimizes Windows' run and the Stage
+# Manager engine's Home (SMHome.h), both out of line so -Os keeps them out of those (tools/test-homeawaymap.sh)
+sym MacStatusBarCore ^_*DMHomeAdapt[A-Z] homeAdapt
+# what Stock status bar mode keeps running (StockBar.h): no switch of its own, so the part
+sym MacStatusBarCore \$(MacContextMenus|MacContextMenus15|PreviewTargetGuard|StockCCTiles)\$ part
+sec MacStatusBarCore Haptic\sTouch\smenus part
+sec MacStatusBarCore MacPointer\sbridge part
+sec MacStatusBarCore Control\sCenter\sresource\stile part
+sec MacStatusBarCore RAM\s&\sCPU\sin\sControl\sCenter\sby\sitself part
+# (1.9.0, 274) the Calculator's own section, "Calculator in Control Center by itself", sits above code the RAM & CPU section held before it
+#  (%group CCAutoAddWatch's end, DMCCAutoAddInit, the RAM & CPU and uptime tiles, the Control Center scale, the stock tiles' hooks): the
+#  part, as before; that code runs in Stock status bar mode too (292: gate_after2's crashmap-diff found 26 functions per arch moved to stock)
+sec MacStatusBarCore Calculator\sin\sControl\sCenter\sby\sitself part
+# (its Control Center hooks, %group CCAutoAddWatch -- a %group header is the section of its code; the measuring is inlined into them in a release
+#  build -- and its rules, common/CCAutoAdd.h: the same; they fell to Stock status bar mode, which keeps them running)
+sym MacStatusBarCore \$CCAutoAddWatch\$ part
+file MacStatusBarCore ^CCAutoAdd\.h$ part
+sec MacStatusBarCore ^//\s-+\sWelcome part
+file MacStatusBarCore ^StockBar\.h$ part
+# the empty Do Not Disturb listener method given to another tweak's DndSwitch (common/DndSwitchShim.h, 1.8.7.8, a workaround): it runs with
+# either bar style, so Stock mode would not stop it -- the part
+file MacStatusBarCore ^DndSwitchShim\.h$ part
+# the guard before another tweak's SpringBoard folder push (common/FolderPushGuard.h, 1.9.2, a workaround): it is on the stack of every folder that
+# opens there and only copies the caller's block, so a crash under it is decided by the frame below it (that tweak's, or Apple's): transparent.
+# Its installing runs with either bar style: the part
+sym MacStatusBarCore ^_*MSBDFolderPushGuarded$ transparent
+file MacStatusBarCore ^FolderPushGuard\.h$ part
+# banners
+sym MacStatusBarCore \$MacBanners\$ macBanners
+sym MacStatusBarCore ^_?DMBanner macBanners
+file MacStatusBarCore ^BannerStyleSB\.h$ macBanners
+sec MacStatusBarCore Mac-style\snotification\sbanners macBanners
+sym MacStatusBarCore \$MSBDControlCenterMain\$SBControlCenterWindow\$ part
+sym MacStatusBarCore \$MSBDControlCenterMain\$SBIconController\$ windowingEnabled
+sym MacStatusBarCore \$MSBDControlCenterMain\$UNSApplicationLauncher\$ macBanners
+# auto-hide
+sym MacStatusBarCore ^_?DMAutoHide autoHideStatusBar
+sec MacStatusBarCore Auto-hiding\sstatus\sbar autoHideStatusBar
+sec MacStatusBarCore ^//\s=+\sSECTION:\sCornerGrab\.h\s cornerDragToWindow
+sec MacStatusBarCore ^//\s=+\sSECTION:\sDropCascade\.h\s nestedFolderDrop
+sec MacStatusBarCore only\sthe\stitle\sbar\sslides autoHideStatusBar
+# Menu Bar Size (1.7.3): iOS's bar made taller at Medium / Large -- the providers' hooks (%group MenuBarSize*) and the code of their section: back to
+# Small (menuBarSize 0: the crash guard writes false, which SpringBoard and Settings read as Small; at Small none of it is hooked)
+sym MacStatusBarCore \$MenuBarSize(UIKit|STUI|Scenes|SceneFrames|Grabber|Battery|BatteryBolt|BatteryStaticBolt|BatteryItem|Manager|SceneBar)(Clock)?\$ menuBarSize
+sec MacStatusBarCore ^(//\s=+\sMenu\sBar\sSize\s|%group\sMenuBarSize) menuBarSize
+# the keyboard section (its header names the keyboard button, but the code under it runs for the window engines whether the button is on or not:
+# the keyboard turned for a window app's side, the Dock's level while a keyboard is up, MilkyWay's and Aerial's keyboard windows, the Fit to Window
+# spread): Windowing. The button's switch is off for new users, so a crash there fell to Stock status bar mode, which keeps the engines running
+# (1.4.2). The button's own picture code is inlined into these functions in a release build (no symbols of its own), so it goes with them.
+sec MacStatusBarCore keyboard\s/\smicrophone\spill windowingEnabled
+# the mute icon
+sec MacStatusBarCore Mute\sicon\s\(Settings showMuteIcon
+# (M05: the mute icon's section header moved to MSBDSystemMenus.m with its code; what stays in StatusBar.x goes by name: the ungrouped
+#  -setRingerMuted: hook, the trailing icons' colour and ink rect; the module's forwarders too. The Ringer18 group's hook keeps its line's target)
+sym MacStatusBarCore (\$_ungrouped\$SBRingerControl\$setRingerMuted\$$|^_*(DMMute|DMRinger|DMReadRingerState|DMTrailingIconColor|DMImageInkRect|MSBDMute|MSBDRinger|MSBDReadRingerState)) showMuteIcon
+# Skip Lock Screen after respring
+sym MacStatusBarCore \$SkipLock\$ skipLockAfterRespring
+sym MacStatusBarCore ^_?DM(SkipLock|NoPasscode|TryUnlock) skipLockAfterRespring
+# Today View from the clock
+sym MacStatusBarCore ^_?DMTN todayNotifications
+sym MacStatusBarCore \$DMTNWatch\$ todayNotifications
+sec MacStatusBarCore Notifications\sin\sthe\sToday\spanel todayNotifications
+sym MacStatusBarCore ^_?DMToday clockOpensToday
+sec MacStatusBarCore Today\sView clockOpensToday
+# traffic lights (a switch turns them off)
+sec MacStatusBarCore traffic\slights hideTrafficLights
+# windows behind full-screen apps (MilkyWay4)
+sec MacStatusBarCore MilkyWay\swindows\sbehind\sfull-screen windowsBehindApps
+# Resize Apps to Fit Windows: its own two functions (an app laid out again for its window's size). Fit to Window's functions share the DMFit
+# prefix and are window code (below): ^_?DMFit took them all here -- a crash in Fit's tiles turned off Resize Apps to Fit Windows, which does
+# not stop them (1.8.0 engine parity pass)
+sym MacStatusBarCore ^_*DMFit(IfNeeded|WindowContent)(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?$ flexResizeWindows
+# Fit to Window (Aerial, Zetsu, MilkyWay4), every function of it by name, its blocks too: its switch and cache, the tiles and their slots, the
+# closure watcher, the side question, full screen's way out and back, a turn's re-tile, the spread when it goes off -- window code, Windowing, in
+# whatever section of StatusBar.x it sits. They fell to three switches: ^_?DMFit to Resize Apps to Fit Windows; DMAssignDefaultSlots, DMSlotFrame,
+# DMRelayoutForOrientation, DMAssignTilesKeepingPlaces and the closure watcher to Stock status bar mode (their sections had no rule); the rest to
+# Windowing (1.8.0 engine parity pass). The Stage Manager engine's Fit is DMSM... (below); where its windows go, FitPlan.h, is the file rule below.
+sym MacStatusBarCore ^_*(DMFit(?!IfNeeded|WindowContent)[A-Za-z]+|DMSetFitEnabled|DMInvalidateFitCache|DMStageTakesPartInFit|DMAssign(DefaultSlots|TilesKeepingPlaces)|DMDefaultSlotNames|DMSlot(Frame|NameForFrame)|DMTilesText|DMMirrorSlot|DMApplyGroupSlots|DMWatchFit(Closures|Toggle)|DMRelayout(ForOrientation|StageWhenLanded)|DMRememberFitForFullScreen|DMSetSideChoiceGroup|DMSideChoiceFrame|DMApplySideChoice|DMPromptForSide(Apply)?|DMPromptBeforeLaunch|DMThirdWindowSides|DMLaunchIntoTile|DMPreSideTileFor|DMNoFitFrame|DMMarkFreeWindow|DMTileOpenWindows|DMSpreadFitGroup)(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?$ windowingEnabled
+# windowing: the engines (Aerial 3.0/5.0, MilkyWay4, Zetsu) and our window work
+sym MacStatusBarCore \$(Aerial\w*|Zetsu\w*|MilkyWay\w*|WindowLaunch|EngineMedusa|AppExitForget)\$ windowingEnabled
+# (AppExitForget: the app exit hook that forgets where a quit app's window was, out of the Aerial-only group since 1.4.2 so every engine has it)
+sym MacStatusBarCore ^_?(DMZetsu|DMAerial|DMMilky|DMMinimize|DMSwap|DMCascade|DMRestoreWindow|DMSaveWindow|DMRememberStage|DMWindowed|DMNewWindow|DMInstallAppExitForget) windowingEnabled
+# App Window Sizes' rule (common/AppWindowSize.h: the read rule, which size wins, the iPhone frame, the change list), any of it left out of line
+file MacStatusBarCore ^AppWindowSize\.h$ appWindowSizes
+# (the windows' App Switcher cards, 1.7.0: SpringBoard asked for each window's card and its picture -- window code, every function and block in it;
+#  the smallest window of the engines, 1.7.0, and the size a new window opens at, Window Size 1.8.0 (DMNewWindow...): plain functions, mostly inlined
+#  into the window code that calls them; where Fit to Window's windows go when its set changes, FitPlan.h 1.8.0: MSBDFit..., kept out of ^DMFit's
+#  Resize Apps to Fit Windows; which of SpringBoard's own launch calls open a window, SBLaunchRule.h 1.8.0 item 8; Aerial 5's own settings held
+#  while it is our engine, AerialHeld.h 1.8.1 item 4)
+# (WindowCards.h moved into MSBDMacSwitcher.m, Wave 1 M13: its functions, blocks and card bar by name)
+sym MacStatusBarCore ([-+]\[DMWinCardBar\s|^_*DMWinCards?[A-Z]) windowingEnabled
+file MacStatusBarCore ^(WindowCards|WindowMinSize|WindowSize|FitPlan|SBLaunchRule|AerialHeld)\.h$ windowingEnabled
+# the Stage Manager engine (its functions, its hook groups, its source sections): windowing off -- the engine stops, the Mac status bar stays
+# (unnamed, it fell to the image's target: Stock status bar mode, which stopped the engine too but also took the menu bar; iPadOS 17 runs the
+# engine's 17 layout code untested, so a crash there must cost the engine, not the bar)
+# (also the blocks inside those functions: a block's symbol is the function's name with "___" before it and "_block_invoke[_N]" after it)
+sym MacStatusBarCore ^_*DMSM[A-Z0-9] windowingEnabled
+# Guided Access (1.3.7): the engines' windows put away for a session are window code; the rest (the session watcher, its state, the lights' and
+# the gates' part) has no switch of its own and runs whatever the status bar style ("stock" would not stop it): the part goes
+sym MacStatusBarCore ^_*DMGAWindowsApply windowingEnabled
+sym MacStatusBarCore ^_*(DMGA[A-Z]|DMGuidedAccessChanged|DMWatchGuidedAccess|MSBDGuidedAccess) part
+# (force quit: the window engines close the app's window first -- the Apple menu's Force Quit and, since 1.3.5, the app icons' menus through
+#  MSBDForceQuitApp; and the windowed apps the Dock asks about. Their sections fell to "part" / "traffic lights" before, 1.3.5 logic test R2-L1;
+#  the force quit's own blocks -- the kill and the switcher clean-up, run after the window closed -- too, 1.3.5 round 2 R3-L3)
+sym MacStatusBarCore ^_*DMSwitcherTransitionDidEndPurge$ transparent
+sym MacStatusBarCore ^_*(DMForceQuitBundle(_block_invoke(_[0-9]+)?(\.[0-9]+)?)?|DMQuit[A-Za-z]+(_block_invoke(_[0-9]+)?)?|DMSpringBoardTakesCmdQPresses|DMRunCommandQNow|MSBDForceQuitApp|MSBDAppsWithWindows)$ windowingEnabled
+# (the wait of window changes for a menu to close -- also for SpringBoard's own icon menus since 1.3.6 (R3-L1), whose 2 s cap asks SpringBoard to
+#  close them: its functions and blocks fell to "part" (the whole status bar off), 1.3.6 logic test L-3)
+sym MacStatusBarCore ^_*(DMWaitForMenuToClose|DMWaitForContextMenu|DMWaitForOwnMenus|DMContextMenuPoll|DMDismissIconMenuNow|DMIconMenuOpen|DMDockIconMenuOpen|DMAnyContextMenuVC|DMContextMenuVCInWindow)(_block_invoke(_[0-9]+)?)?$ windowingEnabled
+# (every %group named SM...: SMEngine, SMLayout16 / 160 / 17, SMGrid160, SMCornerRaddii / Radii -- one pattern, so a new SM group cannot fall to the
+#  image's target as 16.0's SMLayout160 / SMGrid160 did in the first 1.3.4 build; test-crashstep checks every SM group of the built map)
+sym MacStatusBarCore \$SM[A-Z][A-Za-z0-9]*\$ windowingEnabled
+# (Stage Manager held off / given back: Control Center's button, its installer, SpringBoard's switch handler waiting -- 1.3.4 re-check F2)
+sym MacStatusBarCore \$StageManagerButton\$ windowingEnabled
+sym MacStatusBarCore ^_?DMInitStageManagerButtonHook$ windowingEnabled
+sec MacStatusBarCore Stage\sManager\sswitched\soff windowingEnabled
+sec MacStatusBarCore Stage\sManager\s(as\sthe\sengine|engine) windowingEnabled
+# (the engine's own headers: the checked API, the window fit and a window past the screen's edges (1.8.8.3), the Home Screen behind the windows, the
+#  desktop join, the window roles and one window per role, the windows staying at Home and its rule, the window keys (M-2) -- every function and block
+#  in them, whatever its name)
+# (the App Switcher's snapshot cache's guard, SMGestureHook.h: passes the call on to Apple's; a crash in Apple's code under it is not the engine's)
+sym MacStatusBarCore ^_?DMSMCacheRange$ transparent
+file MacStatusBarCore ^(SMEngineAPI|SMFit|SMPastEdge|SMDesktop|SMDeskJoin|SMRoles|SMLimit|SMFitPlan|SMRoleRepair|SMHome|SMHomeRule|SMWindowKey|SMGestureHold|SMGestureCap|SMGestureHook|SMAfterHome|SMCards|SMCardPlan|SMResizeEdges|SMResizeAnchor|SMResizeAnchorMath)\.h$ windowingEnabled
+sec MacStatusBarCore iPadOS\s17's\slayout\sengine windowingEnabled
+# three sections of StatusBar.x around Fit's tiles and the turn: window code (the Window menu's layouts and what they send the app, the lights'
+# actions, the windows' frames at a turn, SofaScore's relaunch in its window and the windows' focus catchers). They had no rule and fell to Stock
+# status bar mode, which does not stop them: the turn's and SofaScore's from the start, the Window Size header of 1.8.0 took DMWindowLayout,
+# DMSendToWindow and the lights' actions out of the Aerial section's rule (1.7.9: Windowing)
+sec MacStatusBarCore ^//\s-+\s(Window\sSize\s\(Settings\s>|the\sscreen\sturns\s\(portrait|SofaScore\squick\srelaunch) windowingEnabled
+sec MacStatusBarCore which\swindow\sengine windowingEnabled
+sec MacStatusBarCore Stage\sManager\sis\sheld\soff windowingEnabled
+sec MacStatusBarCore orange\sbutton windowingEnabled
+sec MacStatusBarCore Zetsu windowingEnabled
+sec MacStatusBarCore Aerial windowingEnabled
+sec MacStatusBarCore windowed\sapp's\sscenes windowingEnabled
+sec MacStatusBarCore wake\severy\swindow's\sapp windowingEnabled
+sec MacStatusBarCore no\swindows,\sno\swindow\swork windowingEnabled
+sec MacStatusBarCore resize-corner\sgrip windowingEnabled
+sec MacStatusBarCore remembered\swindow\spositions windowingEnabled
+sec MacStatusBarCore click\sa\swindow\sto\sbring windowingEnabled
+sec MacStatusBarCore windows\ssurvive\sa\srespring windowingEnabled
+sec MacStatusBarCore windows\scome\sback\sat\sonce windowingEnabled   # (1.8.9.8: the window restore's own header in MSBDWindowCore.x; the restore and keyboard focus code under it stays with Windowing)
+sec MacStatusBarCore launching\san\sapp\sthat\salready\shas\sa\swindow windowingEnabled
+sec MacStatusBarCore third\swindow windowingEnabled
+sec MacStatusBarCore swap\s(the\swindows|a\shalf) windowingEnabled
+sec MacStatusBarCore window\sengine\sthat\scannot\sbe\sused windowingEnabled
+sec MacStatusBarCore ^%group\s(Aerial\w*|Zetsu\w*|MilkyWay\w*|WindowLaunch|EngineMedusa|AppExitForget)\b windowingEnabled
