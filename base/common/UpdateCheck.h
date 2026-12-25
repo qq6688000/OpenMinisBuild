@@ -94,7 +94,7 @@ static inline NSString *MSBDNewestListedVersion(void) {
 static inline NSString *MSBDUpdateAvailable(NSString *installed) {   // the newer version waiting, or nil (none, or not installed through dpkg)
     static NSString *cachedKey, *cachedResult;
     NSMutableString *key = [NSMutableString stringWithString:installed ?: @""];
-    for (NSString *path in [MSBDRepoListFiles() arrayByAddingObject:@MSBD_DPKG_DIR "/status"]) {
+    for (NSString *path in [MSBDRepoListFiles() arrayByAddingObject:jbroot(@"/var/lib/dpkg/status")]) {
         struct stat st; if (stat(path.fileSystemRepresentation, &st) == 0) [key appendFormat:@"|%@:%ld.%ld", path.lastPathComponent, (long)st.st_mtimespec.tv_sec, (long)st.st_size];
     }
     if ([key isEqualToString:cachedKey]) return cachedResult;

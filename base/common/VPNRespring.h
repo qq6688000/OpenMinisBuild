@@ -36,7 +36,7 @@ static inline int MSBDVPNRisk(void) {
 // installed engine was picked (the picked engine is the only one that loads; nothing picked = Aerial first, as in StatusBar.x's DMActiveEngine).
 static inline BOOL MSBDVPNRiskEngineFile(NSString *lib) {
     for (NSString *ext in @[@"dylib", @"disabled"]) {
-        NSString *p = [[@MSBD_VPNRISK_TWEAKS stringByAppendingPathComponent:lib] stringByAppendingPathExtension:ext];
+        NSString *p = [[MSBD_VPNRISK_TWEAKS stringByAppendingPathComponent:lib] stringByAppendingPathExtension:ext];
         if ([[NSFileManager defaultManager] fileExistsAtPath:p]) return YES;
     }
     return NO;
@@ -46,7 +46,7 @@ static inline BOOL MSBDVPNRiskEngineFile(NSString *lib) {
 static inline BOOL MSBDAerial5WillLoad(void) {
     BOOL five = NO;
     for (NSString *ext in @[@"dylib", @"disabled"])
-        for (NSString *uuid in MSBDDylibUUIDs([[@MSBD_VPNRISK_TWEAKS stringByAppendingPathComponent:@"Aerial"] stringByAppendingPathExtension:ext]))
+        for (NSString *uuid in MSBDDylibUUIDs([[MSBD_VPNRISK_TWEAKS stringByAppendingPathComponent:@"Aerial"] stringByAppendingPathExtension:ext]))
             if (![MSBDEngineBuildLabel(@"Aerial", uuid) hasPrefix:@"3."]) five = YES;
     if (!five) return NO;
     CFPropertyListRef v = CFPreferencesCopyValue(CFSTR("windowEngine"), CFSTR("com.besiktasliseba.macstatusbar"), kCFPreferencesCurrentUser, kCFPreferencesAnyHost);

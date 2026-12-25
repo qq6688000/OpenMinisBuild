@@ -260,6 +260,9 @@ static inline NSString *MSBDExplainMachine(void) {   // (hw.machine, e.g. iPad13
 #ifndef MSBD_DPKG_STATUS
 #define MSBD_DPKG_STATUS jbroot("/var/lib/dpkg/status")
 #endif
+#ifndef MSBD_DPKG_STATUS_NS
+#define MSBD_DPKG_STATUS_NS jbroot(@"/var/lib/dpkg/status")
+#endif
 typedef struct { long long sec, nsec, size; } MSBDFileStamp;
 static inline BOOL MSBDFileStampOf(const char *path, MSBDFileStamp *out) {
     struct stat st;
@@ -295,7 +298,7 @@ static inline NSString *MSBDPackageFieldCached(NSString *package, NSString *fiel
         if (hit) { if (known) *known = YES; return hit == [NSNull null] ? nil : hit; }
     }
     if (!readIfNeeded) return nil;
-    NSString *status = [NSString stringWithContentsOfFile:jbroot(@"/var/lib/dpkg/status") encoding:NSUTF8StringEncoding error:nil];   // (outside the lock)
+    NSString *status = [NSString stringWithContentsOfFile:MSBD_DPKG_STATUS_NS encoding:NSUTF8StringEncoding error:nil];   // (outside the lock)
     NSString *value = MSBDPackageFieldIn(status, package, field);
     @synchronized (lock) {
         gMSBDDpkgReads++;
