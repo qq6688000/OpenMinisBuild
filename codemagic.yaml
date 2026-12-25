@@ -42,18 +42,22 @@ workflows:
         script: |
           set +e
           mkdir -p dist
-          find . -type f -name '*.deb' -not -path './dist/*' -exec cp -f {} dist/ \;
-          DEB=$(find dist -type f -name '*.deb' -print -quit)
+          find . -type f -name '*.deb' -not -path './dist/*' -not -path './artifacts/*' -exec cp -f {} dist/ \;
+          DEB=$(find dist -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)
           if [ -n "$DEB" ]; then
             dpkg-deb -I "$DEB" > dist/验包信息.txt 2>&1
             dpkg-deb -c "$DEB" >> dist/验包信息.txt 2>&1
           else
-            echo '未生成 deb；编译日志见 编译日志.txt' > dist/验包信息.txt
+            echo '未生成目标插件 deb；编译日志见 编译日志.txt' > dist/验包信息.txt
           fi
-          for f in $(find . -type f -name '*.dylib'); do
+          : > dist/禁区选择器检查.txt
+          for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
             n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
             echo "$f forbidden_selector_count=$n" >> dist/禁区选择器检查.txt
           done
           exit 0
     artifacts:
-      - dist/*
+      - dist/*.deb
+      - dist/编译日志.txt
+      - dist/验包信息.txt
+      - dist/禁区选择器检查.txt
