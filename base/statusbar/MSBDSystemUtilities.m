@@ -1269,8 +1269,8 @@ static void DMMemMonTriggerSample(BOOL forceWriteSnapshot) {
                         @"apps": appDicts
                     };
                     dispatch_async(gMemSampleQueue, ^{
-                        [[NSFileManager defaultManager] createDirectoryAtPath:@MSBD_MEM_CACHE_DIR withIntermediateDirectories:YES attributes:nil error:nil];
-                        [snap writeToFile:@MSBD_MEM_SNAP_PATH atomically:YES];
+                        [[NSFileManager defaultManager] createDirectoryAtPath:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
+                        [snap writeToFile:MSBD_MEM_SNAP_PATH_NS atomically:YES];
                         notify_post(MSBD_MEM_SNAP_NOTE);
                     });
                 }
@@ -1331,7 +1331,7 @@ static void DMMemMonScheduleFollow(void) {
 }
 
 static void DMMemMonHandleActionFile(void) {
-    NSDictionary *act = [NSDictionary dictionaryWithContentsOfFile:@MSBD_MEM_ACTION_PATH];
+    NSDictionary *act = [NSDictionary dictionaryWithContentsOfFile:MSBD_MEM_ACTION_PATH];
     unlink(MSBD_MEM_ACTION_PATH);
     if (![act isKindOfClass:[NSDictionary class]]) return;
     NSString *cmd = act[@"cmd"];
@@ -1406,8 +1406,8 @@ static void DMDiagTick(void) {
         @autoreleasepool {
             double ms = 0;
             NSDictionary *d = DMDiagCostNow(&ms);
-            [[NSFileManager defaultManager] createDirectoryAtPath:@MSBD_ADVDIAG_CACHE_DIR withIntermediateDirectories:YES attributes:nil error:nil];
-            [d writeToFile:@MSBD_DIAG_COST_PATH atomically:YES];
+            [[NSFileManager defaultManager] createDirectoryAtPath:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
+            [d writeToFile:MSBD_DIAG_COST_PATH_NS atomically:YES];
             dispatch_async(dispatch_get_main_queue(), ^{
                 gDiagBusy = NO;
                 if (DMDiagLeaseActive()) DMDiagSchedule(MSBDTCNextInterval(ms)); else DMDiagStop();
@@ -1566,7 +1566,7 @@ static void DMMemMonNoteAppExit(SBApplication *app, NSString *bid, unsigned doma
     [gMemPeakByBundle removeObjectForKey:bid];
 
     if (!gMemJetsamHistory) {
-        NSArray *disk = [NSArray arrayWithContentsOfFile:@MSBD_JETSAM_HISTORY_PATH];
+        NSArray *disk = [NSArray arrayWithContentsOfFile:MSBD_JETSAM_HISTORY_PATH];
         gMemJetsamHistory = [disk isKindOfClass:[NSArray class]] ? disk : @[];
     }
     gMemJetsamHistory = MSBDJetsamAppendHistory(gMemJetsamHistory, bid, appName, domain, code, wasVoluntaryQuit, wasUserOpened, peak, [[NSDate date] timeIntervalSince1970]);
@@ -1575,8 +1575,8 @@ static void DMMemMonNoteAppExit(SBApplication *app, NSString *bid, unsigned doma
         gMemSampleQueue = dispatch_queue_create("com.besiktasliseba.msbd.memmon", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
     }
     dispatch_async(gMemSampleQueue, ^{
-        [[NSFileManager defaultManager] createDirectoryAtPath:@MSBD_MEM_CACHE_DIR withIntermediateDirectories:YES attributes:nil error:nil];
-        [toSave writeToFile:@MSBD_JETSAM_HISTORY_PATH atomically:YES];
+        [[NSFileManager defaultManager] createDirectoryAtPath:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
+        [toSave writeToFile:MSBD_JETSAM_HISTORY_PATH atomically:YES];
         if (DMMemMonLeaseActive()) notify_post(MSBD_MEM_SNAP_NOTE);
     });
 }

@@ -1915,7 +1915,7 @@ static BOOL DMBattSleepGuardOn(void) {
     return on;
 }
 static NSString *DMBattCantSleep(void) {   // (nil: nothing stuck; else the row's value, as Settings': "Since 3:12 AM" / "Sleep Guard Off")
-    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SG_STATE];
+    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:MSBD_SG_STATE];
     if (![st isKindOfClass:[NSDictionary class]]) return nil;
     static time_t asked = 0;   // (an old state: the helper looks -- once a minute at most, the open menu is read again every 3 s; MSBD_SG_UPDATED rebuilds it)
     if (time(NULL) - [st[@"checked"] doubleValue] > 60 && time(NULL) - asked > 60) { asked = time(NULL); notify_post(MSBD_SG_CHECK); }
@@ -2041,7 +2041,7 @@ static void DMBattEstLoad(void) {   // (main: the history read on its queue, tak
     dispatch_async(DMBattEstQueue(), ^{
         MSBDEstHistory h;
         memset(&h, 0, sizeof h);
-        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_EST_PATH];
+        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_EST_PATH];
         NSArray *s = [d isKindOfClass:[NSDictionary class]] && [d[@"secs"] isKindOfClass:[NSArray class]] ? d[@"secs"] : nil;
         NSArray *c = [d isKindOfClass:[NSDictionary class]] && [d[@"count"] isKindOfClass:[NSArray class]] ? d[@"count"] : nil;
         for (NSUInteger i = 0; i < 100 && i < s.count && i < c.count; i++) {
@@ -2062,8 +2062,8 @@ static void DMBattEstSave(void) {   // (main: the history as it is now, written 
     for (int i = 0; i < 100; i++) { [s addObject:@(gBattEst.secs[i])]; [c addObject:@(gBattEst.count[i])]; }
     NSDictionary *d = @{ @"secs": [s copy], @"count": [c copy] };
     dispatch_async(DMBattEstQueue(), ^{
-        [[NSFileManager defaultManager] createDirectoryAtPath:[@MSBD_EST_PATH stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:NULL];
-        [d writeToFile:@MSBD_EST_PATH atomically:YES];
+        [[NSFileManager defaultManager] createDirectoryAtPath:[MSBD_EST_PATH stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:NULL];
+        [d writeToFile:MSBD_EST_PATH atomically:YES];
     });
 }
 // The switch (any thread, the constructor too): the state changes on the main queue only; the file is read there after, never in the constructor.

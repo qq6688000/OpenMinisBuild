@@ -606,14 +606,14 @@ static void SIMeasureOnce(void) {
 
 // (375) Does the last result's web-apps record stamp match the record now?
 static BOOL SIStateRecordMatchesNow(void) {
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SI_STATE];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE];
     MSBDSIRecordStamp s;
     return [d isKindOfClass:NSDictionary.class] && MSBDSIRecordStampFromArray(d[@"webapps"], &s) && MSBDSIRecordStampEqual(s, SIWebAppsRecordStamp());
 }
 // (375) Is the last result current for the 30 s cache? A record change OR a walk where `msbdwebapp sizes` was busy (exit 75, e.g. during
 // uicache right after RecordWrite) makes it non-current so the follow-up MSBD_SI_MEASURE measures again at once.
 static BOOL SIStateRecordCurrent(void) {
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SI_STATE];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE];
     MSBDSIRecordStamp s;
     return [d isKindOfClass:NSDictionary.class] && ![d[@"webappsBusy"] boolValue]
         && MSBDSIRecordStampFromArray(d[@"webapps"], &s) && MSBDSIRecordStampEqual(s, SIWebAppsRecordStamp());

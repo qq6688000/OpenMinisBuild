@@ -36,7 +36,7 @@ enum { kMSBUCellGroup = 0, kMSBUCellSwitch = 6, kMSBUCellTitleValue = 4 };
 static __weak UIViewController *gMSBUPage;   // (the page showing the group: rebuilt when the helper writes a new state)
 
 static NSDictionary *MSBUState(void) {
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SG_STATE];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SG_STATE];
     return [d isKindOfClass:[NSDictionary class]] ? d : @{};
 }
 static NSString *MSBUCantSleepValue(NSDictionary *st) {   // ("Since 3:12 AM" / the reason)

@@ -99,7 +99,7 @@ static NSArray<NSDictionary *> *SIRowsNow(uint64_t *total) {
         if (lstat(MSBD_SI_STATE, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > 256 * 1024) { gSIRows = nil; gSIMtime.tv_sec = 0; return nil; }
         if (st.st_ino != gSIIno || st.st_mtimespec.tv_sec != gSIMtime.tv_sec || st.st_mtimespec.tv_nsec != gSIMtime.tv_nsec) {
             gSIIno = st.st_ino; gSIMtime = st.st_mtimespec; gSIRows = nil; gSIRowsTotal = 0;
-            NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SI_STATE];
+            NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE];
             NSArray *rows = [d isKindOfClass:NSDictionary.class] ? d[@"rows"] : nil;
             gSIComplete = [d[@"complete"] isKindOfClass:NSNumber.class] && [d[@"complete"] boolValue];
             gSIUsedThen = [d[@"used"] isKindOfClass:NSNumber.class] ? [d[@"used"] unsignedLongLongValue] : 0;

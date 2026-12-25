@@ -194,7 +194,7 @@ static inline void MSBDCCActiveControlsOn(long major, NSString *root, const char
         if (major < controls[i].minMajor || (controls[i].maxMajor && major > controls[i].maxMajor)) continue;
         NSString *plist = [root stringByAppendingString:[controls[i].folder stringByAppendingPathComponent:[controls[i].bundle stringByAppendingPathComponent:@"Info.plist"]]];
         if (access(plist.fileSystemRepresentation, F_OK) != 0) continue;
-        if (controls[i].needsSSH && access([root stringByAppendingString:@kMSBDSSHDaemon].fileSystemRepresentation, F_OK) != 0) continue;
+        if (controls[i].needsSSH && access([root stringByAppendingPathComponent:jbroot(@"/usr/sbin/sshd").lastPathComponent].fileSystemRepresentation, F_OK) != 0) continue;
         if (controls[i].needsFile && access([root stringByAppendingString:@(controls[i].needsFile)].fileSystemRepresentation, F_OK) != 0) continue;
         if (MSBDCCModuleSkippedIn(stepFile, controls[i].part)) continue;
         if (![folders containsObject:controls[i].folder]) [folders addObject:controls[i].folder];   // (the Mac tiles share one)

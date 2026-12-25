@@ -14,6 +14,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <sys/sysctl.h>
+#import <roothide.h>
+#import <Foundation/Foundation.h>
 #include <mach/mach.h>
 #include "SystemStats.h"
 
@@ -31,13 +33,16 @@
 #define MSBD_MEM_CACHE_DIR         jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")
 #endif
 #ifndef MSBD_MEM_SNAP_PATH
-#define MSBD_MEM_SNAP_PATH         MSBD_MEM_CACHE_DIR "/MemorySnapshot.plist"
+#define MSBD_MEM_SNAP_PATH         jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemorySnapshot.plist")
+#define MSBD_MEM_SNAP_PATH_NS      jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemorySnapshot.plist")
 #endif
 #ifndef MSBD_MEM_ACTION_PATH
-#define MSBD_MEM_ACTION_PATH       MSBD_MEM_CACHE_DIR "/MemoryAction.plist"
+#define MSBD_MEM_ACTION_PATH       jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemoryAction.plist")
+#define MSBD_MEM_ACTION_PATH_NS    jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemoryAction.plist")
 #endif
 #ifndef MSBD_JETSAM_HISTORY_PATH
-#define MSBD_JETSAM_HISTORY_PATH   MSBD_MEM_CACHE_DIR "/JetsamHistory.plist"
+#define MSBD_JETSAM_HISTORY_PATH   jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/JetsamHistory.plist")
+#define MSBD_JETSAM_HISTORY_PATH_NS jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/JetsamHistory.plist")
 #endif
 
 typedef enum {

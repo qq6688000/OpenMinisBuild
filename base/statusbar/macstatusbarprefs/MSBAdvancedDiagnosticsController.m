@@ -175,7 +175,7 @@ static NSString *MSBDiagNum(double v, int decimals) {
 	// 1. Tweak Resource Breakdown
 	[out addObject:[self msb_group:@"ADV_COST_GROUP" label:@"Tweak Resource Breakdown"
 	                        footer:@"Measured while this page is open. Each part row is that part's own code and data; memory it uses while running counts in SpringBoard's total. CPU and wakeups are for all of SpringBoard."]];
-	NSDictionary *cost = [NSDictionary dictionaryWithContentsOfFile:@MSBD_DIAG_COST_PATH];
+	NSDictionary *cost = [NSDictionary dictionaryWithContentsOfFile:MSBD_DIAG_COST_PATH_NS];
 	double t = [cost[@"time"] isKindOfClass:[NSNumber class]] ? [cost[@"time"] doubleValue] : 0;
 	BOOL fresh = cost && t >= _openedAt - 1.0 && now - t <= 7.0;   // (this open's numbers, at most 7 s old: SpringBoard writes every 2-5 s)
 	if (!fresh) {
@@ -207,7 +207,7 @@ static NSString *MSBDiagNum(double v, int decimals) {
 		[sh appendString:@"cost;"];
 	}
 	// 2. System Address-Space Health (shown by its answer)
-	NSDictionary *as = [NSDictionary dictionaryWithContentsOfFile:@MSBD_ASID_PATH];
+	NSDictionary *as = [NSDictionary dictionaryWithContentsOfFile:MSBD_ASID_PATH_NS];
 	double at = [as[@"time"] isKindOfClass:[NSNumber class]] ? [as[@"time"] doubleValue] : 0;
 	BOOL answered = as && at >= _asidAskedAt - 2.0;
 	int show = MSBDAsidShow(answered, [as[@"status"] intValue], [as[@"leaked"] longValue]);

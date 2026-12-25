@@ -122,7 +122,7 @@ static void SGWriteState(SGScan s, const char *why) {
                          @"lastClear": @(gSGLastClear), @"clearsToday": @(gSGClears.count), @"clearTimes": gSGClears ?: @[], @"action": @(gSGLastAction),
                          @"why": @(why ?: ""), @"lastClearFailed": @(gSGLastClearFailed),
                          @"cantSleep": @(MSBDSGShowCantSleep(s.stuck > 0, gSGLastAction, gSGLastClearFailed)) };
-    [d writeToFile:@MSBD_SG_STATE atomically:YES];
+    [d writeToFile:MSBD_SG_STATE atomically:YES];
     chmod(MSBD_SG_STATE, 0644);
     notify_post(MSBD_SG_UPDATED);
 }
@@ -238,7 +238,7 @@ static void SGScreenChanged(BOOL off) {
 // The clears of the last 24 h from the state file: the limits hold across this helper's restarts (sshtoggled starts over after a cfprefsd
 // restart, an upgrade, a userspace reboot). A state file with only lastClear (no clearTimes) counts that one.
 static void SGLoadClears(double now) {
-    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SG_STATE];
+    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:MSBD_SG_STATE];
     if (![st isKindOfClass:[NSDictionary class]]) st = nil;
     gSGClears = [NSMutableArray array];
     for (id t in [st[@"clearTimes"] isKindOfClass:[NSArray class]] ? st[@"clearTimes"] : @[])
