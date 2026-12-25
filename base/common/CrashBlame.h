@@ -625,7 +625,10 @@ static inline NSArray<NSString *> *MSBDBlameOurFrames(NSDictionary *body, NSUInt
 // window engines, the infrastructure. A filter it cannot judge (one only a class could match) does not count: the crash then stays as careful as before.
 // The helper only (MacCrashBlame, after an early start): about a hundred small plist reads.
 #ifndef MSBD_CHOICY_PREFS   // (overridable for the Mac test)
-#define MSBD_CHOICY_PREFS jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define MSBD_CHOICY_PREFS JBROOT_PATH_CSTRING("/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#endif
+#ifndef MSBD_CHOICY_PREFS_NS
+#define MSBD_CHOICY_PREFS_NS jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
 #endif
 static NSArray<NSString *> *gMSBDBlameTweakDirsOverride;   // (the Mac test: the tweak folders)
 // Does a tweak's filter load it into SpringBoard? As ElleKit's loader decides it (libinjector.dylib, the TweakLoader of the rootless jailbreaks we
@@ -666,10 +669,10 @@ static inline BOOL MSBDBlameChoicyKeepsOut(NSDictionary *c, NSString *name) {
 }
 static inline NSArray<NSString *> *MSBDBlameOthersInstalled(void) {
 #ifdef MSBD_BLAME_TWEAK_DIR   // (the Mac tests' helper only, 1.8.7.7)
-    if (!gMSBDBlameTweakDirsOverride) gMSBDBlameTweakDirsOverride = @[@MSBD_BLAME_TWEAK_DIR];
+    if (!gMSBDBlameTweakDirsOverride) gMSBDBlameTweakDirsOverride = @[jbroot(@MSBD_BLAME_TWEAK_DIR)];
 #endif
     NSArray *dirs = gMSBDBlameTweakDirsOverride ?: @[jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/MobileSubstrate/DynamicLibraries")];
-    NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:MSBD_CHOICY_PREFS];
+    NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:MSBD_CHOICY_PREFS_NS];
     NSMutableSet<NSString *> *seenDirs = [NSMutableSet set];
     NSMutableOrderedSet<NSString *> *o = [NSMutableOrderedSet orderedSet];
     for (NSString *dir in dirs) {

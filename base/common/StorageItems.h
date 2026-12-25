@@ -36,9 +36,9 @@
 #define MSBD_SI_MEASURE  "com.besiktasliseba.storageitems.measure"            // (Settings -> helper: measure now)
 #define MSBD_SI_UPDATED  "com.besiktasliseba.storageitems.updated"            // (helper -> Settings: a new result is written)
 #ifndef MSBD_SI_STATEDIR   // (tools/test-storageitems.sh points these three at a scratch folder)
-#define MSBD_SI_STATEDIR jbroot("/var/lib/sshtoggled-engines")
+#define MSBD_SI_STATEDIR jbroot(@"/var/lib/sshtoggled-engines")
 #define MSBD_SI_STATE    MSBD_SI_STATEDIR "/storageitems.plist"                   // (written by the helper, root, 0644; read by Settings)
-#define MSBD_SI_LOG      jbroot("/var/log/msbd-storageitems.log")
+#define MSBD_SI_LOG      jbroot(@"/var/log/msbd-storageitems.log")
 #endif
 #define MSBD_SI_ID_PREFIX "com.besiktasliseba.storageitems."                  // (our rows' ids on the page; never an installed app's)
 #define MSBD_SI_MARKER   ".storagename"
@@ -71,10 +71,10 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 #ifndef MSBD_SI_WEBAPP_TOOL_SECONDS               // (the Mac test sets a short one for the late case)
 #define MSBD_SI_WEBAPP_TOOL_SECONDS 90.0          // (the helper waits this long for the tool's sizes; later: no web app rows, 1.9.0's page)
 #endif
-#define MSBD_SI_WEBENGINE_DIR jbroot("/var/lib/macstatusbaranddock/engine")   // (= common/WebEngine.h kMSBDWebEngineRoot; the Mac test checks)
+#define MSBD_SI_WEBENGINE_DIR jbroot(@"/var/lib/macstatusbaranddock/engine")   // (= common/WebEngine.h kMSBDWebEngineRoot; the Mac test checks)
 #define MSBD_SI_WEBENGINE_ICON_APP "com.minh-ton.Reynard"                     // (= kMSBDReynardBundleID: the engine row's icon when Reynard is installed)
 #define MSBD_SI_WEBENGINE_INFO "Shared by your web apps"                      // (375: concise single-line vendor subtitle; never truncates in portrait)
-#define MSBD_SI_WEBAPPS_RECORD jbroot("/var/lib/macstatusbaranddock/webapps.plist")   // (= common/WebAppRecord.h kMSBDWebAppRecordFile; the Mac test checks)
+#define MSBD_SI_WEBAPPS_RECORD jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")   // (= common/WebAppRecord.h kMSBDWebAppRecordFile; the Mac test checks)
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
 static const char *const kMSBDSITweakDirs[] = {
