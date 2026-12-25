@@ -1122,7 +1122,7 @@ UIColor *DMIconAccent(NSString *bundleID) {
     }
     UIColor *result = nil;
     if (shown || icon.CGImage) {
-        const int n = 24; uint8_t px[n * n * 4]; memset(px, 0, sizeof px);
+        enum { n = 24 }; uint8_t px[n * n * 4]; memset(px, 0, sizeof px);
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
         CGContextRef ctx = CGBitmapContextCreate(px, n, n, 8, n * 4, cs, kCGImageAlphaPremultipliedLast);
         CGColorSpaceRelease(cs);
