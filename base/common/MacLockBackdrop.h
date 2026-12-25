@@ -16,7 +16,7 @@ static inline BOOL MLStillImageEmpty(CGImageRef cgImg) {
     size_t srcW = CGImageGetWidth(cgImg), srcH = CGImageGetHeight(cgImg);
     if (srcW == 0 || srcH == 0) return YES;
 
-    const size_t N = 64;
+    enum { N = 64 };
     uint8_t buf[N * N * 4];
     memset(buf, 0, sizeof(buf));
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
@@ -39,7 +39,7 @@ static inline BOOL MLStillImageEmpty(CGImageRef cgImg) {
 // 64-bit 8x8 dHash / quantized luminance hash so changing between two Photos under the same provider invalidates cache.
 static inline uint64_t MLImageLuminanceHash64(CGImageRef cgImg) {
     if (!cgImg) return 0ULL;
-    const size_t W = 9, H = 8;
+    enum { W = 9, H = 8 };
     uint8_t buf[W * H * 4];
     memset(buf, 0, sizeof(buf));
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
