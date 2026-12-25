@@ -37,9 +37,12 @@
 #define kMSBDWebAppRequestKey   "webAppRequest"                             // in kMSBDEjectDomain's preferences (com.besiktasliseba.macstatusbaranddock)
 #define kMSBDWebAppRequestName  "com.besiktasliseba.msbd.webapp.request"
 #define kMSBDWebAppAnswerName   "com.besiktasliseba.msbd.webapp.answered"
-#define kMSBDWebAppAnswerFile   jbroot("/var/lib/sshtoggled-engines/webapp-answer")   // (1.9.0's one answer file: only deleted now)
+#define kMSBDWebAppAnswerFile   jbroot("/var/lib/sshtoggled-engines/webapp-answer")
+#define kMSBDWebAppAnswerFile_NS jbroot(@"/var/lib/sshtoggled-engines/webapp-answer")   // (1.9.0's one answer file: only deleted now)
 #define kMSBDWebAppAnswerDir    jbroot("/var/lib/sshtoggled-engines")
-#define kMSBDWebAppAnswerPrefix "webapp-answer-"                            // + the request's id: one answer file per request (314)
+#define kMSBDWebAppAnswerDir_NS jbroot(@"/var/lib/sshtoggled-engines")
+#define kMSBDWebAppAnswerPrefix "webapp-answer-"
+#define kMSBDWebAppAnswerPrefix_NS @"webapp-answer-"                            // + the request's id: one answer file per request (314)
 static const double kMSBDWebAppAnswerLife = 600.0;                          // (an answer file older than this is deleted by the next writer)
 #define kMSBDWebAppIconInbox    "/var/mobile/Library/Caches/com.besiktasliseba.macstatusbaranddock/webapp-icons"
 static const NSUInteger kMSBDWebAppRecordMaxApps = 64;
@@ -464,14 +467,14 @@ static inline BOOL MSBDWebAppRequestFrom(id plist, NSTimeInterval now, NSString 
 // ---- the answer (DriveEject.h's format: the request's id, then one line) ----------------------------------------------------------------------
 // Its file (314 S5): kMSBDWebAppAnswerDir/webapp-answer-<request id>, root's, 0644; nil for anything that is not a request id.
 static inline NSString *MSBDWebAppAnswerPath(NSString *rid) {
-    return MSBDWebAppIsRequestID(rid) ? [@kMSBDWebAppAnswerDir "/" kMSBDWebAppAnswerPrefix stringByAppendingString:rid] : nil;
+    return MSBDWebAppIsRequestID(rid) ? [kMSBDWebAppAnswerDir_NS stringByAppendingPathComponent:[kMSBDWebAppAnswerPrefix_NS stringByAppendingString:rid]] : nil;
 }
 // The answer files in `dir` (and their temporary files) older than kMSBDWebAppAnswerLife deleted, and 1.9.0's one file: a writer's tidy-up,
 // so they never pile up (Settings, mobile, can't delete root's). Only our names; never through a link.
 static inline void MSBDWebAppAnswersPrune(NSString *dir, double now) {
-    unlink([dir stringByAppendingPathComponent:[@kMSBDWebAppAnswerFile lastPathComponent]].fileSystemRepresentation);
+    unlink([dir stringByAppendingPathComponent:[kMSBDWebAppAnswerFile_NS lastPathComponent]].fileSystemRepresentation);
     for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil] ?: @[]) {
-        if (![n hasPrefix:@kMSBDWebAppAnswerPrefix] && ![n hasPrefix:@"." kMSBDWebAppAnswerPrefix]) continue;
+        if (![n hasPrefix:kMSBDWebAppAnswerPrefix_NS] && ![n hasPrefix:[@"." stringByAppendingString:kMSBDWebAppAnswerPrefix_NS]]) continue;
         NSString *p = [dir stringByAppendingPathComponent:n];
         struct stat st;
         if (lstat(p.fileSystemRepresentation, &st) == 0 && !S_ISDIR(st.st_mode) && now - (double)st.st_mtime > kMSBDWebAppAnswerLife) unlink(p.fileSystemRepresentation);
