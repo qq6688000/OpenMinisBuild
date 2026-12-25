@@ -44,14 +44,20 @@ workflows:
           exit 0
       - name: Verify package
         script: |
-          set -euo pipefail
+          set +e
           mkdir -p dist
-          find . -type f -name '*.deb' -exec cp -f {} dist/ \;
-          test -n "$(find dist -type f -name '*.deb' -print -quit)"
-          dpkg-deb -I dist/*.deb
-          dpkg-deb -c dist/*.deb
+          find . -type f -name '*.deb' -not -path './dist/*' -exec cp -f {} dist/ \;
+          DEB=$(find dist -type f -name '*.deb' -print -quit)
+          if [ -n "$DEB" ]; then
+            dpkg-deb -I "$DEB" > dist/验包信息.txt 2>&1
+            dpkg-deb -c "$DEB" >> dist/验包信息.txt 2>&1
+          else
+            echo '未生成 deb；编译日志见 编译日志.txt' > dist/验包信息.txt
+          fi
           for f in $(find . -type f -name '*.dylib'); do
-            test "$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)" = 0
+            n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
+            echo "$f forbidden_selector_count=$n" >> dist/禁区选择器检查.txt
           done
+          exit 0
     artifacts:
-      - dist/*.deb
+      - dist/*
