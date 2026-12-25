@@ -1,0 +1,20 @@
+workflows:
+  frostboost-ui-100:
+    name: FrostBoost 1.0.0 全新温控解除
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: 16.4
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: frostboost-ui-100-20261225
+          include: true
+          source: true
+    scripts:
+      - name: Build fresh tweak and preferences
+        script: bash code/build.sh
+    artifacts:
+      - code/../artifacts/*.deb
+      - code/../artifacts/*.txt
