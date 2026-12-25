@@ -166,7 +166,7 @@ static void WHWait(NSString *rid, CFAbsoluteTime lastSign, void (^done)(NSString
     // (332, review 329 307-F1: the request's own answer file, as Settings reads it -- 314 S5; 1.9.0's one file is only deleted now)
     NSString *line = MSBDWebAppAnswerLine([NSData dataWithContentsOfFile:MSBDWebAppAnswerPath(rid)], rid);
     if (line) { done(line); return; }
-    NSDictionary *st = MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:@kMSBDWebEngineState]);
+    NSDictionary *st = MSBDWebEngineStateFrom([NSDictionary dictionaryWithContentsOfFile:kMSBDWebEngineStateNS]);
     double at = [st[@"at"] doubleValue] - kCFAbsoluteTimeIntervalSince1970;
     if (at > lastSign) lastSign = at;
     BOOL working = NO; MSBDWebEngineStateLine(st, &working);
