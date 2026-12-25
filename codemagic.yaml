@@ -32,7 +32,12 @@ workflows:
           test -x "$THEOS/bin/dm.pl"
           test -x base/tools/prewarm-part-id.sh
           make -C base clean || true
-          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless
+          set +e
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless 2>&1 | tee /tmp/msbd-build.log
+          rc=${PIPESTATUS[0]}
+          echo "MAKE_EXIT=$rc"
+          tail -200 /tmp/msbd-build.log
+          exit "$rc"
       - name: Verify package
         script: |
           set -euo pipefail
