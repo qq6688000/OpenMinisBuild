@@ -33,10 +33,12 @@ workflows:
           test -x base/tools/prewarm-part-id.sh
           make -C base clean || true
           set +e
+          rm -rf /tmp/msbd-build.log dist
           make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=rootless > /tmp/msbd-build.log 2>&1
           rc=$?
-          echo "$rc" > /tmp/msbd-build.rc
           echo "MAKE_EXIT=$rc"
+          mkdir -p dist
+          cp -f /tmp/msbd-build.log dist/编译日志.txt
           echo "--- compiler diagnostics ---"
           grep -E 'error:|fatal error:|Error:|No such file|undefined|Stop|make:' /tmp/msbd-build.log | tail -120 || true
           echo "--- build log tail ---"
