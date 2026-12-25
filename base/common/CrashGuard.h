@@ -130,12 +130,13 @@ static inline int MSBDGuardMarkBeforeBoot(void) {
     return (long)st.st_mtime < (long)boot.tv_sec;
 }
 static inline void MSBDGuardWrite(const MSBDGuardState *s) {
-    NSString *tmpPath = [NSString stringWithFormat:@"%@.new", MSBD_GUARD_FILE];
-    FILE *f = fopen(tmpPath.fileSystemRepresentation, "w");
+    char tmpPath[PATH_MAX];
+    snprintf(tmpPath, sizeof(tmpPath), "%s.new", MSBD_GUARD_FILE);
+    FILE *f = fopen(tmpPath, "w");
     if (!f) return;
     fprintf(f, "%d %ld %d %ld %d %d %d %d\n", s->pid, s->t0, s->stage, s->ta, s->fakes, s->next, s->prev, s->wfakes);   // (an older build reads the first five to seven)
     fclose(f);
-    rename(tmpPath.fileSystemRepresentation, MSBD_GUARD_FILE);
+    rename(tmpPath, MSBD_GUARD_FILE);
 }
 
 // A function of MacCrashBlame.dylib (opened on first use; NULL if it is missing). The library is opened once per image: a dlopen at every lookup
@@ -510,8 +511,9 @@ static inline void MSBDGuardWriteRecord(int action, int tested, const char *swit
         if (get) get(c.path, frames, sizeof(frames));
     }
     int lk = MSBDGuardFileLock(MSBD_GUARD_RECORD, 0);   // (no record yet: nothing to keep a line of; see MSBDGuardFileLock)
-    NSString *tmpPath = [NSString stringWithFormat:@"%@.new", MSBD_GUARD_RECORD];
-    FILE *f = fopen(tmpPath.fileSystemRepresentation, "w");
+    char tmpPath[PATH_MAX];
+    snprintf(tmpPath, sizeof(tmpPath), "%s.new", MSBD_GUARD_RECORD);
+    FILE *f = fopen(tmpPath, "w");
     if (!f) { MSBDGuardFileUnlock(lk); return; }
 #if DEBUG
     const char *kind = " (test build)";
@@ -537,7 +539,7 @@ static inline void MSBDGuardWriteRecord(int action, int tested, const char *swit
         fprintf(f, "frame %s\n", line);
     }
     fclose(f);
-    rename(MSBD_GUARD_RECORD ".new", MSBD_GUARD_RECORD);
+    rename(tmpPath, MSBD_GUARD_RECORD);
     MSBDGuardFileUnlock(lk);
 }
 // One line added to the guard's record (the notice's "ran" and "shown", the loader's "load"): to the record there is now, under its lock, never

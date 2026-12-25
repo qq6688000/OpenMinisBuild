@@ -262,12 +262,13 @@ static inline int MSBDGuardStepFeature(long t0, long since, int prev, int again,
     MSBDStepRecordKept(&kept, keptBefore, named, record, rn);
     if (again && record) { size_t l = strlen(record); snprintf(record + l, rn - l, "again 1\n"); }
     FILE *f;
-    NSString *tmpPath = [NSString stringWithFormat:@"%@.new", MSBD_STEP_FILE];
-    if ((f = fopen(tmpPath.fileSystemRepresentation, "w"))) {
+    char tmpPath[PATH_MAX];
+    snprintf(tmpPath, sizeof(tmpPath), "%s.new", MSBD_STEP_FILE);
+    if ((f = fopen(tmpPath, "w"))) {
         fprintf(f, "row %ld\n", t0);
         for (int j = 0; j < kept.count; j++) fprintf(f, "skip %s %s\n", kept.part[j], kept.title[j]);
         fclose(f);
-        rename(tmpPath.fileSystemRepresentation, MSBD_STEP_FILE);
+        rename(tmpPath, MSBD_STEP_FILE);
     }
     return MSBD_GUARD_ACTION_FEATURE;
 }
