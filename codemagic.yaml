@@ -10,14 +10,10 @@ workflows:
         script: |
           set -euo pipefail
           brew install ldid || true
-          if [ ! -f "$HOME/theos/makefiles/common.mk" ]; then
-            git clone --depth 1 --recurse-submodules https://github.com/theos/theos.git "$HOME/theos"
-          fi
-          mkdir -p "$HOME/theos/sdks"
-          if [ ! -d "$HOME/theos/sdks/iPhoneOS16.5.sdk" ]; then
-            rm -rf "$HOME/theos/sdks"
-            git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
-          fi
+          rm -rf "$HOME/theos"
+          git clone --depth 1 --recurse-submodules https://github.com/roothide/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           export THEOS="$HOME/theos"
           if [ -n "${CM_ENV:-}" ]; then
             echo "THEOS=$THEOS" >> "$CM_ENV"
