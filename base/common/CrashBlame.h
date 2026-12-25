@@ -625,7 +625,7 @@ static inline NSArray<NSString *> *MSBDBlameOurFrames(NSDictionary *body, NSUInt
 // window engines, the infrastructure. A filter it cannot judge (one only a class could match) does not count: the crash then stays as careful as before.
 // The helper only (MacCrashBlame, after an early start): about a hundred small plist reads.
 #ifndef MSBD_CHOICY_PREFS   // (overridable for the Mac test)
-#define MSBD_CHOICY_PREFS jbroot("/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define MSBD_CHOICY_PREFS jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
 #endif
 static NSArray<NSString *> *gMSBDBlameTweakDirsOverride;   // (the Mac test: the tweak folders)
 // Does a tweak's filter load it into SpringBoard? As ElleKit's loader decides it (libinjector.dylib, the TweakLoader of the rootless jailbreaks we
@@ -699,7 +699,7 @@ static inline NSArray<NSString *> *MSBDBlameOthersInstalled(void) {
 // A reason of the "-[Class selector]: unrecognized selector" kind also names the library of that class when it is loaded here (the class of a
 // listener that did not answer: crash 4 of #14). Library names only, never paths.
 #ifndef MSBD_CAUSE_FILE   // (= CrashCause.h; overridable for the Mac test)
-#define MSBD_CAUSE_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
+#define MSBD_CAUSE_FILE jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-CrashCauses.txt")
 #endif
 #define MSBD_CAUSE_KEEP_LINES 16
 #define MSBD_CAUSE_TRIM_BYTES 8192
