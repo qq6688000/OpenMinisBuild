@@ -96,7 +96,7 @@ static int run(const char *const argv[]) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 static int sshdLoaded(void) {
-    const char *argv[] = { LAUNCHCTL, "list", "com.openssh.sshd", NULL };
+    char *argv[] = { LAUNCHCTL, "list", "com.openssh.sshd", NULL };
     FILE *dn = freopen("/dev/null", "w", stdout); (void)dn;
     int rc = run((const char *const *)argv);
     return rc == 0;
@@ -147,8 +147,8 @@ static void writeState(int on) { writeStateAnswer(on, -1, kMSBDSSHResultNone); }
 static void SSHBackOnLater(const char *why);
 static void apply(int on) {
     BOOL plist = access(SSHD_PLIST, F_OK) == 0;
-    if (on) { const char *argv[] = { LAUNCHCTL, "load", "-w", SSHD_PLIST, NULL }; run(argv); }
-    else    { const char *argv[] = { LAUNCHCTL, "unload", "-w", SSHD_PLIST, NULL }; run(argv); }
+    if (on) { char *argv[] = { LAUNCHCTL, "load", "-w", SSHD_PLIST, NULL }; run((const char *const *)argv); }
+    else    { char *argv[] = { LAUNCHCTL, "unload", "-w", SSHD_PLIST, NULL }; run((const char *const *)argv); }
     int now = sshdLoaded();
     int result = now == on ? kMSBDSSHResultDone : (!plist ? kMSBDSSHResultNotInstalled : (on ? kMSBDSSHResultNoStart : kMSBDSSHResultNoStop));
     writeStateAnswer(now, on ? 1 : 0, result);
@@ -320,8 +320,13 @@ static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 static void ELog(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt); NSString *line = [[NSString alloc] initWithFormat:fmt arguments:ap]; va_end(ap);
     struct stat st;
-    if (stat(ELOGFILE, &st) == 0 && st.st_size > 64 * 1024) { char old[PATH_MAX]; snprintf(old, sizeof(old), "%s.old", ELOGFILE); rename(ELOGFILE, old); };
-    FILE *f = fopen(ELOGFILE, "a"); if (!f) return;
+    if (stat(ELOGFILE, &st) == 0 && st.st_size > 64 * 1024) {
+        char old[PATH_MAX];
+        snprintf(old, sizeof(old), "%s.old", ELOGFILE);
+        rename(ELOGFILE, old);
+    }
+    FILE *f = fopen(ELOGFILE, "a");
+    if (!f) return;
     char when[32]; time_t now = time(NULL); struct tm tm; localtime_r(&now, &tm); strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);   // (no date formatter made per line)
     fprintf(f, "%s %s\n", when, line.UTF8String); fclose(f);
 }
@@ -821,13 +826,13 @@ static NSData *EnrichQuitSetDataForDasd(NSData *raw) {
     return MSBDPrewarmQuitSetPlist(apps, YES);
 }
 static int CopyQuitSetForDasd(void) {
-    if (Exists(kMSBDPrewarmQuitSetFile_NS)) return 1;
-    NSData *d = MobileFileData(QUITSETPREFS_NS);
+    if (access(kMSBDPrewarmQuitSetFile, F_OK) == 0) return 1;
+    NSData *d = MobileFileData(jbroot(@"/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.prewarm.plist"));
 #ifdef MSBD_PREWARM_DEFAULT_H
     d = EnrichQuitSetDataForDasd(d);
 #endif
     if (!d) return 1;
-    return AsMobile(^BOOL{ return [d writeToFile:kMSBDPrewarmQuitSetFile_NS atomically:YES] && chmod(kMSBDPrewarmQuitSetFile, 0644) == 0; }) ? 0 : 2;
+    return AsMobile(^BOOL{ return [d writeToFile:jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmQuitSet.plist") atomically:YES] && chmod(kMSBDPrewarmQuitSetFile, 0644) == 0; }) ? 0 : 2;
 }
 static void SetMobilePrefs(NSString *domain, NSDictionary *user) {   // the domain exactly as `user`, through cfprefsd (as mobile) and on disk
     CFStringRef d = (__bridge CFStringRef)domain;
@@ -1046,7 +1051,7 @@ static void GiveBackStageManager(NSString *why) {
 static void GiveBackPointerAnimations(NSString *why) {
     char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: Pointer Animations -- the give-back did not finish, stopped", why); return; }
@@ -1118,7 +1123,7 @@ static int OptPerfGiveBackAsMobile(void) {
 static void GiveBackOptPerf(NSString *why) {
     char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) return;
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); return; }
@@ -1135,7 +1140,7 @@ static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatus
 static void ForgetPrewarmPrefs(NSString *why) {
     char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: the prewarm settings -- the child did not finish, stopped", why); return; }
@@ -1225,7 +1230,7 @@ static BOOL ConfigMayHaveChanged(void) {
         struct stat st;
         if (stat(paths[i], &st) == 0) { now.m[i] = st.st_mtimespec; now.i[i] = st.st_ino; now.z[i] = st.st_size; }
     }
-    now.e[0] = Exists(OFFMARKER_NS); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists([ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"]);
+    now.e[0] = Exists(OFFMARKER_NS); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = access([[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] fileSystemRepresentation], F_OK) == 0;
     BOOL changed = !have || memcmp(&now, &last, sizeof(now)) != 0;
     last = now; have = YES;
     return changed;
@@ -1960,7 +1965,8 @@ static BOOL gEjectAgain = NO;   // (a request posted while one ran: read when th
 static void EjectWriteAnswer(NSString *rid, NSString *line) {
     mkdir(ESTATEDIR, 0755);
     NSData *d = MSBDEjectAnswerData(rid, line);
-    char tmp[] = ESTATEDIR "/.eject-answer.XXXXXX";
+    char tmp[PATH_MAX];
+    snprintf(tmp, sizeof(tmp), "%s/.eject-answer.XXXXXX", ESTATEDIR);
     int fd = mkstemp(tmp);
     if (fd < 0) { dispatch_async(dispatch_get_main_queue(), ^{ ELog(@"eject: the answer could not be written (%s)", strerror(errno)); }); return; }
     BOOL ok = write(fd, d.bytes, d.length) == (ssize_t)d.length;
@@ -2032,7 +2038,8 @@ static BOOL gICleanAgain = NO;   // (a request posted while a clean ran: read wh
 static void ICleanWriteAnswer(NSString *rid, NSString *line) {   // (on a main thread: this process's for a refusal, the clean's process for its answer)
     mkdir(ESTATEDIR, 0755);
     NSData *d = MSBDEjectAnswerData(rid, line);
-    char tmp[] = ESTATEDIR "/.iclean-answer.XXXXXX";
+    char tmp[PATH_MAX];
+    snprintf(tmp, sizeof(tmp), "%s/.iclean-answer.XXXXXX", ESTATEDIR);
     int fd = mkstemp(tmp);
     if (fd < 0) { ELog(@"iclean: the answer could not be written (%s)", strerror(errno)); return; }
     BOOL ok = write(fd, d.bytes, d.length) == (ssize_t)d.length;
@@ -2045,7 +2052,7 @@ static void ICleanWriteAnswer(NSString *rid, NSString *line) {   // (on a main t
 static NSString *ICleanUnusable(void) {
     if (!MSBDPackageOnDisk(DpkgStatus(), kMSBDICleanPackage)) return @"iCleaner Pro isn’t installed";
     NSString *list = [NSString stringWithContentsOfFile:[jbroot(@"/var/lib/dpkg/info") stringByAppendingPathComponent:[kMSBDICleanPackage stringByAppendingPathExtension:@"list"]] encoding:NSUTF8StringEncoding error:nil];
-    if (![[list componentsSeparatedByString:@"\n"] containsObject:@kMSBDICleanBinary]) return @"iCleaner Pro’s program isn’t where its package puts it";
+    if (![[list componentsSeparatedByString:@"\n"] containsObject:jbroot(@"/Applications/iCleaner.app/iCleaner")]) return @"iCleaner Pro’s program isn’t where its package puts it";
     struct stat st;
     if (lstat(kMSBDICleanBinary, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0) return @"iCleaner Pro’s program isn’t where its package puts it";
     return nil;
@@ -2131,7 +2138,7 @@ static void ICleanRequest(NSString *why) {
     posix_spawn_file_actions_addopen(&fa, 1, "/dev/null", O_WRONLY, 0);
     posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0);
     pid_t pid = 0;
-    int rc = posix_spawn(&pid, gSelfPath, &fa, &at, args, environ);
+    int rc = posix_spawn(&pid, gSelfPath, &fa, &at, (char *const *)args, environ);
     posix_spawn_file_actions_destroy(&fa); posix_spawnattr_destroy(&at);
     if (rc != 0) { NSString *line = MSBDICleanAnswerFromOutput(rc, nil, NO, 0); ELog(@"iclean (%@): %@ -- the clean's process could not start (%s)", why, line, strerror(rc)); ICleanWriteAnswer(rid, line); return; }
     ICleanWatch(pid);
@@ -2142,7 +2149,7 @@ static void ICleanRequest(NSString *why) {
 // settings and the tweak folder are read; nothing is written) -- an engine "unpacked" in it is the same Sileo run as ours (M-1).
 static void DryRunEngines(const char *statusPath, BOOL oldRule) {
     gDryOldRule = oldRule;
-    NSString *status = [NSString stringWithContentsOfFile:@(statusPath) encoding:NSUTF8StringEncoding error:nil] ?: @"";
+    NSString *status = [NSString stringWithContentsOfFile:[NSString stringWithUTF8String:statusPath] encoding:NSUTF8StringEncoding error:nil] ?: @"";
     BOOL windowing = YES, picked = NO;
     NSString *chosen = EngineToKeep(status, &windowing, &picked);
     if (!windowing) chosen = nil;
@@ -2196,7 +2203,7 @@ static void ChargeJobKick(NSString *why) {
     if (!want && notify_register_check(MSBD_CHARGE_STATE, &stTok) == NOTIFY_STATUS_OK) { notify_get_state(stTok, &state); notify_cancel(stTok); }
     if (!want && !turnedOff && !state) return;
     char *argv[] = { LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
-    int rc = run(argv);
+    int rc = run((const char *const *)argv);
     if (rc != 0) ELog(@"%@: the Charge Limit's job could not be started (launchctl %d)", why, rc);
 }
 
@@ -2220,7 +2227,8 @@ static void WebAppWriteAnswer(NSString *rid, NSString *line) {   // (a refusal o
     mkdir(ESTATEDIR, 0755);
     MSBDWebAppAnswersPrune(ESTATEDIR_NS, [[NSDate date] timeIntervalSince1970]);
     NSData *d = MSBDWebAppAnswerData(rid, line);
-    char tmp[] = ESTATEDIR "/.webapp-answer-XXXXXX";
+    char tmp[PATH_MAX];
+    snprintf(tmp, sizeof(tmp), "%s/.webapp-answer-XXXXXX", ESTATEDIR);
     int fd = mkstemp(tmp);
     if (fd < 0) { ELog(@"webapp: the answer could not be written (%s)", strerror(errno)); return; }
     BOOL ok = write(fd, d.bytes, d.length) == (ssize_t)d.length;
