@@ -4,6 +4,9 @@ THEOS_PACKAGE_SCHEME = roothide
 
 include $(THEOS)/makefiles/common.mk
 
+# RootHide libroot has a per-jailbreak install name; these bundles cannot be dyld shared-cache eligible.
+LDFLAGS += -Wl,-not_for_dyld_shared_cache
+
 BUNDLE_NAME = DockMagnificationPrefs
 
 DockMagnificationPrefs_FILES = DMRootListController.m
