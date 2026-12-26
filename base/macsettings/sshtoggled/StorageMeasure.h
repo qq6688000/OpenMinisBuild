@@ -323,8 +323,8 @@ static NSArray<NSDictionary *> *SIApps(void) {
         if (tail && *tail) [keys addObject:@(tail)];
         [apps addObject:@{ @"bid": bid, @"name": name, @"keys": [keys copy] }];
     } };
-    for (NSString *n in [fm contentsOfDirectoryAtPath:[SI_TEST_ROOT stringByAppendingPathComponent:jbroot(@"/Applications")] error:nil])
-        if ([n hasSuffix:@".app"]) add([SI_TEST_ROOT stringByAppendingPathComponent:[jbroot(@"/Applications") stringByAppendingPathComponent:n]]);
+    for (NSString *n in [fm contentsOfDirectoryAtPath:jbroot(@"/Applications") error:nil])
+        if ([n hasSuffix:@".app"]) add([jbroot(@"/Applications") stringByAppendingPathComponent:n]);
     NSString *cont = @SI_TEST_ROOT "/private/var/containers/Bundle/Application";
     for (NSString *u in [fm contentsOfDirectoryAtPath:cont error:nil]) @autoreleasepool {
         NSString *dir = [cont stringByAppendingPathComponent:u];
@@ -450,7 +450,7 @@ static void SIMeasureOnce(void) {
 
     // 1. the jailbreak's folder (rootless: /var/jb, resolved; none: no jailbreak rows), one walk with every row inside it as a bucket
     char jb[PATH_MAX]; struct stat jst;
-    BOOL haveJB = realpath([[SI_TEST_ROOT stringByAppendingPathComponent:jbroot(@"")] fileSystemRepresentation], jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
+    BOOL haveJB = realpath(jbroot("/"), jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
     // (1.8.9.9) the jailbreak's folder on the Preboot volume (Dopamine's is): each row says how many of its bytes lie there ("preboot": the jailbreak
     // walk's share; Package Downloads also has caches in mobile's folder, on the data volume), as iPadOS 16 and later count that volume as iPadOS,
     // not System Data (common/StorageItems.h MSBDSIPrebootInOS). The jailbreak's walk never leaves its volume.
