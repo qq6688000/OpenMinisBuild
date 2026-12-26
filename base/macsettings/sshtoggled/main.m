@@ -1046,7 +1046,7 @@ static void GiveBackStageManager(NSString *why) {
 static void GiveBackPointerAnimations(NSString *why) {
     const char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: Pointer Animations -- the give-back did not finish, stopped", why); return; }
@@ -1118,7 +1118,7 @@ static int OptPerfGiveBackAsMobile(void) {
 static void GiveBackOptPerf(NSString *why) {
     const char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) return;
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); return; }
@@ -1135,7 +1135,7 @@ static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatus
 static void ForgetPrewarmPrefs(NSString *why) {
     const char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: the prewarm settings -- the child did not finish, stopped", why); return; }
