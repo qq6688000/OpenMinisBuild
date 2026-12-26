@@ -4,6 +4,9 @@ THEOS_PACKAGE_SCHEME = roothide
 
 include $(THEOS)/makefiles/common.mk
 
+# RootHide libroot has a per-jailbreak install name; these bundles cannot be dyld shared-cache eligible.
+LDFLAGS += -Wl,-not_for_dyld_shared_cache
+
 BUNDLE_NAME = MacStatusBarPrefs
 
 MacStatusBarPrefs_FILES = MSBRootListController.m MSBGoAppsController.m MSBAcknowledgementsController.m MSBWallpaperController.m MSBAppSizesController.m MSBMacLockScreenController.m MSBOptimizePerformanceController.m MSBRecentCrashesController.m MSBAdvancedDiagnosticsController.m MSBWebAppsController.m MSBAboutPictureController.m   # (MSBWebAppsController.m, 1.9.0 WA3: Settings > Web Apps; MSBAdvancedDiagnosticsController.m, 1.8.9.7: Advanced Diagnostics; MSBAppSizesController.m, 1.8.8: App Window Sizes; MSBOptimizePerformanceController.m + MSBRecentCrashesController.m, 1.8.9.2: Optimize Performance & Crash Reporter)
