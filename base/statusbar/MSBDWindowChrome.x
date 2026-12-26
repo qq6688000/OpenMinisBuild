@@ -2238,7 +2238,7 @@ __attribute__((noinline)) static void DMWindowPinSave(void) {
             return;
         }
         NSDictionary *root = @{ @"items": snapArr, @"nextOrder": @(snapNext) };
-        [root writeToFile:@MSBD_PIN_PLIST atomically:YES];
+        [root writeToFile:MSBD_PIN_PLIST_NS atomically:YES];
     });
 }
 
@@ -2247,7 +2247,7 @@ __attribute__((noinline)) static void DMWindowPinEnsureLoaded(void) {
     gWindowPinLoaded = YES;
     MSBDPinInit(&gWindowPinState);
     if (DMWindowPinSkipped()) return;
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MSBD_PIN_PLIST];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_PIN_PLIST_NS];
     if (![d isKindOfClass:[NSDictionary class]]) return;
     NSArray *items = d[@"items"];
     if (![items isKindOfClass:[NSArray class]]) return;

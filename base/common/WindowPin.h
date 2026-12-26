@@ -11,6 +11,7 @@
 #define MSBD_PIN_MAX 16
 #define MSBD_PIN_KEY_CAP 160
 #define MSBD_PIN_PLIST jbroot("/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.windowpin.plist")
+#define MSBD_PIN_PLIST_NS jbroot(@"/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.windowpin.plist")
 #ifndef MSBD_PIN_HOME_SHIPPED
 #define MSBD_PIN_HOME_SHIPPED 1
 #endif

@@ -20,6 +20,7 @@
 #define kMSBDPrewarmPartMarker  "msbd-dasd-part:"
 #define kMSBDPrewarmLoadedFile  jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-PrewarmBlockLoaded.txt")
 #define kMSBDPrewarmPartFile    jbroot("/usr/lib/MacStatusBarAndDock/PrewarmBlockTweak.dylib")
+#define kMSBDPrewarmPartFile_NS jbroot(@"/usr/lib/MacStatusBarAndDock/PrewarmBlockTweak.dylib")
 #define kMSBDPrewarmPartIDLen   16
 
 // The build ID that follows the marker in a file's bytes (exactly kMSBDPrewarmPartIDLen lower-case hex digits), copied to out (17 bytes or more);

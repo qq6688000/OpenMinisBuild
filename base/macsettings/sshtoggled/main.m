@@ -581,7 +581,7 @@ static BOOL DasdPartCurrent(void) {
         memcpy(comm, kp.kp_proc.p_comm, MAXCOMLEN);
         run.found = 1; run.name = comm; run.startSec = (long long)kp.kp_proc.p_starttime.tv_sec; run.startUsec = (long)kp.kp_proc.p_starttime.tv_usec;
     }
-    NSData *part = [NSData dataWithContentsOfFile:@kMSBDPrewarmPartFile options:NSDataReadingMappedIfSafe error:nil];
+    NSData *part = [NSData dataWithContentsOfFile:kMSBDPrewarmPartFile_NS options:NSDataReadingMappedIfSafe error:nil];
     char iid[kMSBDPrewarmPartIDLen + 1] = {0};
     if (!part || !MSBDPrewarmPartIDIn(part.bytes, part.length, iid, sizeof iid)) return NO;
     return MSBDPrewarmPartCurrent(stamp, run, iid) != 0;
@@ -809,13 +809,13 @@ static NSData *EnrichQuitSetDataForDasd(NSData *raw) {
     return MSBDPrewarmQuitSetPlist(apps, YES);
 }
 static int CopyQuitSetForDasd(void) {
-    if (Exists(@kMSBDPrewarmQuitSetFile)) return 1;
+    if (Exists(kMSBDPrewarmQuitSetFile_NS)) return 1;
     NSData *d = MobileFileData(@QUITSETPREFS);
 #ifdef MSBD_PREWARM_DEFAULT_H
     d = EnrichQuitSetDataForDasd(d);
 #endif
     if (!d) return 1;
-    return AsMobile(^BOOL{ return [d writeToFile:@kMSBDPrewarmQuitSetFile atomically:YES] && chmod(kMSBDPrewarmQuitSetFile, 0644) == 0; }) ? 0 : 2;
+    return AsMobile(^BOOL{ return [d writeToFile:kMSBDPrewarmQuitSetFile_NS atomically:YES] && chmod(kMSBDPrewarmQuitSetFile, 0644) == 0; }) ? 0 : 2;
 }
 static void SetMobilePrefs(NSString *domain, NSDictionary *user) {   // the domain exactly as `user`, through cfprefsd (as mobile) and on disk
     CFStringRef d = (__bridge CFStringRef)domain;

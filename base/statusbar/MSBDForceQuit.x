@@ -156,7 +156,7 @@ static BOOL DMPrewarmQuitPruneWebApps(void) {
 }
 static void DMPrewarmQuitWriteFile(void) {   // the set as dasd reads it (atomically: dasd never sees half a file)
     NSData *d = MSBDPrewarmQuitSetPlist([gPrewarmQuitSet copy], !gPrewarmAppsOn);
-    if (![d writeToFile:@kMSBDPrewarmQuitSetFile atomically:YES]) DMLog(@"[prewarm] the quit set's file for dasd could not be written");
+    if (![d writeToFile:kMSBDPrewarmQuitSetFile_NS atomically:YES]) DMLog(@"[prewarm] the quit set's file for dasd could not be written");
 }
 static void DMPrewarmQuitPublish(void) {   // persist across resprings, write dasd's file, then tell dasd
     DMPrewarmQuitPruneWebApps();

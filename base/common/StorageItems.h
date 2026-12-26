@@ -37,6 +37,7 @@
 #define MSBD_SI_UPDATED  "com.besiktasliseba.storageitems.updated"            // (helper -> Settings: a new result is written)
 #ifndef MSBD_SI_STATEDIR   // (tools/test-storageitems.sh points these three at a scratch folder)
 #define MSBD_SI_STATEDIR jbroot("/var/lib/sshtoggled-engines")
+#define MSBD_SI_STATE jbroot("/var/lib/sshtoggled-engines/storageitems.plist")
 #define MSBD_SI_LOG      jbroot("/var/log/msbd-storageitems.log")
 #endif
 #ifdef __OBJC__
@@ -82,9 +83,9 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
 #ifdef __OBJC__
-static inline NSArray<NSString *> *MSBDSITweakDirsNS(void) { return @[jbroot(@"/Library/MobileSubstrate"), jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/PreferenceBundles"), jbroot(@"/Library/PreferenceLoader"), jbroot(@"/Library/Application Support"), jbroot(@"/Library/Themes"), jbroot(@"/usr/lib/MacStatusBarAndDock")]; }
-static inline NSArray<NSString *> *MSBDSIPackageDirsNS(void) { return @[jbroot(@"/var/cache/apt"), jbroot(@"/var/lib/apt/lists"), @"/var/mobile/Library/Caches/org.coolstar.SileoStore", @"/var/mobile/Library/Caches/xyz.willy.Zebra", jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra")]; }
-static inline NSArray<NSString *> *MSBDSIJBParentsNS(void) { return @[jbroot(@"/var/mobile"), jbroot(@"/var/mobile/Library"), jbroot(@"/var/mobile/Library/Application Support"), jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt")]; }
+static inline NSArray<NSString *> *MSBDSITweakDirsNS(void) { static NSArray *v; static dispatch_once_t once; dispatch_once(&once, ^{v=@[jbroot(@"/Library/MobileSubstrate"),jbroot(@"/usr/lib/TweakInject"),jbroot(@"/Library/PreferenceBundles"),jbroot(@"/Library/PreferenceLoader"),jbroot(@"/Library/Application Support"),jbroot(@"/Library/Themes"),jbroot(@"/usr/lib/MacStatusBarAndDock")];}); return v; }
+static inline NSArray<NSString *> *MSBDSIPackageDirsNS(void) { static NSArray *v; static dispatch_once_t once; dispatch_once(&once, ^{v=@[jbroot(@"/var/cache/apt"),jbroot(@"/var/lib/apt/lists"),@"/var/mobile/Library/Caches/org.coolstar.SileoStore",@"/var/mobile/Library/Caches/xyz.willy.Zebra",jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"),jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra")];}); return v; }
+static inline NSArray<NSString *> *MSBDSIJBParentsNS(void) { static NSArray *v; static dispatch_once_t once; dispatch_once(&once, ^{v=@[jbroot(@"/var/mobile"),jbroot(@"/var/mobile/Library"),jbroot(@"/var/mobile/Library/Application Support"),jbroot(@"/var/mobile/Documents"),jbroot(@"/var/root"),jbroot(@"/opt")];}); return v; }
 #endif
 // Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak, each top folder may get a row.
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";

@@ -124,7 +124,7 @@ static BOOL QuitSetContains(NSString *bundleID, BOOL *kept, BOOL *all) {
     if (gQuitSetStale || MSBDPrewarmStampChanged(gQuitFileStamp, now)) {
         gQuitSetStale = NO;
         gQuitFileStamp = now;
-        NSData *data = now.present ? [NSData dataWithContentsOfFile:@kMSBDPrewarmQuitSetFile] : nil;
+        NSData *data = now.present ? [NSData dataWithContentsOfFile:kMSBDPrewarmQuitSetFile_NS] : nil;
         NSSet<NSString *> *set = MSBDPrewarmQuitSetFromPlist(data);
         gQuitSet = set;
         gRefuseAll = MSBDPrewarmRefuseAllFromPlist(data);
@@ -142,7 +142,7 @@ static BOOL QuitSetContains(NSString *bundleID, BOOL *kept, BOOL *all) {
 //  way a jailbreak goes; 0 = allowed, 1 = refused by the sandbox)
 extern int sandbox_check(pid_t pid, const char *operation, int type, ...);
 static void DebugReadsAtStart(void) {
-    NSData *data = [NSData dataWithContentsOfFile:@kMSBDPrewarmQuitSetFile];
+    NSData *data = [NSData dataWithContentsOfFile:kMSBDPrewarmQuitSetFile_NS];
     NSSet *file = MSBDPrewarmQuitSetFromPlist(data);
     CFPreferencesAppSynchronize(kPrewarmDomain);
     CFPropertyListRef v = CFPreferencesCopyValue(kQuitSetKey, kPrewarmDomain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);

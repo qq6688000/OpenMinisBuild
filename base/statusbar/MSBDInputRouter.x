@@ -2968,7 +2968,7 @@ static BOOL DMCSKeyPilotInstalled(void) {
 #endif
     if (DMAppForBundle(kMSBDKeyPilotApp)) return YES;
     // (by access(), as every file this tweak looks for in SpringBoard: NSFileManager answered NO for the stand-in there, M1 15.6.1, k03)
-    static const char *const libs[] = { jbroot("/Library/MobileSubstrate/DynamicLibraries/KeyPilotHook.dylib"), jbroot("/usr/lib/TweakInject/KeyPilotHook.dylib") };
+    const char *libs[] = { jbroot("/Library/MobileSubstrate/DynamicLibraries/KeyPilotHook.dylib"), jbroot("/usr/lib/TweakInject/KeyPilotHook.dylib") };
     for (size_t i = 0; i < sizeof(libs) / sizeof(libs[0]); i++) if (access(libs[i], F_OK) == 0) return YES;
     return NO;
 }
