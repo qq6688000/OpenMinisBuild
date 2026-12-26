@@ -1670,7 +1670,7 @@ static NSString *NotFirstInstallReason(const char *oldVersion) {   // nil: a fir
 }
 static void WelcomeCheck(const char *oldVersion) {
     mkdir(MIGDIR, 0755);
-    BOOL pending = Exists(WELCOMEFILE);
+    BOOL pending = Exists(WELCOMEFILE_NS);
     NSString *why = pending ? nil : NotFirstInstallReason(oldVersion);
     switch (MSBDWelcomeAtInstall(pending, pending && EnableAnywaySet(), why != nil)) {
         case kMSBDWelcomeKeep:
@@ -2203,7 +2203,7 @@ static void ChargeJobKick(NSString *why) {
     if (!want && notify_register_check(MSBD_CHARGE_STATE, &stTok) == NOTIFY_STATUS_OK) { notify_get_state(stTok, &state); notify_cancel(stTok); }
     if (!want && !turnedOff && !state) return;
     char *argv[] = { (char *)LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
-    int rc = run((const char *const *)argv);
+    int rc = run(argv);
     if (rc != 0) ELog(@"%@: the Charge Limit's job could not be started (launchctl %d)", why, rc);
 }
 
