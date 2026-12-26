@@ -10,7 +10,10 @@
 // minutes, and any return of it while the job says its cut is up (a job that ended mid-cut lets the power back in without its note): the rule is
 // common/ChargeLimit.h MSBDChargeReplugQuiet. What it needs -- the adapter while on power, when the power went -- is read at iPadOS's power notes.
 #import <Foundation/Foundation.h>
+#import <TargetConditionals.h>
+#if !TARGET_OS_IPHONE
 #import <IOKit/IOKitLib.h>
+#endif
 #import <objc/runtime.h>
 #import <notify.h>
 #import <unistd.h>
@@ -37,8 +40,8 @@ static int gCQStateToken;               // the job's state word (MSBD_CHARGE_STA
 static io_service_t CQBattery(void) {   // (looked up once: SpringBoard reads it at every power note while the Charge Limit is on)
     static io_service_t s;
     if (s) return s;
-    s = IOServiceGetMatchingService(kIOMasterPortDefault, IOServiceMatching("AppleSmartBattery"));
-    if (!s) s = IOServiceGetMatchingService(kIOMasterPortDefault, IOServiceMatching("AppleARMPMUCharger"));
+    s = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"));
+    if (!s) s = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleARMPMUCharger"));
     return s;
 }
 // The adapter as the battery service describes it (the job reads the same, chargehelper/main.m AdapterNow).
