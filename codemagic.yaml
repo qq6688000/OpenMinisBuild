@@ -30,9 +30,9 @@ workflows:
           test -n "$DEB"
           cp -f "$DEB" dist/
           ar -t "$DEB" > dist/验包信息.txt
-          rg -q "^debian-binary$" dist/验包信息.txt
-          rg -q "^control.tar" dist/验包信息.txt
-          rg -q "^data.tar" dist/验包信息.txt
+          grep -q "^debian-binary$" dist/验包信息.txt
+          grep -q "^control.tar" dist/验包信息.txt
+          grep -q "^data.tar" dist/验包信息.txt
           test "$(ar t "$DEB" | head -1)" = debian-binary
           for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
             n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
