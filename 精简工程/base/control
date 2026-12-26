@@ -1,0 +1,11 @@
+Package: com.besiktasliseba.macdockiphone
+Name: Mac Dock for iPhone
+Version: 1.0.0
+Architecture: iphoneos-arm64e
+Description: iPhone RootHide Dock magnification and Dock settings only.
+Maintainer: besiktasliseba
+Author: besiktasliseba
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate | org.coolstar.libhooker | ellekit
+Conflicts: com.besiktasliseba.macstatusbaranddock
+Provides: com.besiktasliseba.macstatusbaranddock-dock

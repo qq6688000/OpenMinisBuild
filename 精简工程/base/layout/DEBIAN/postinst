@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+PL=/var/jb/Library/PreferenceLoader/Preferences
+mkdir -p "$PL"
+cat > "$PL/MacDockPrefs.plist" <<'PLIST'
+{ entry = { bundle = "DockMagnificationPrefs"; cell = PSLinkCell; detail = DMRootListController; icon = icon.png; isController = 1; label = "Dock"; }; }
+PLIST
+chmod 0644 "$PL/MacDockPrefs.plist"
+exit 0

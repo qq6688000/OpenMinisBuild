@@ -1,0 +1,1197 @@
+Off	关闭
+On	开启
+Mac-Style Dock	Mac 风格程序坞
+Position	位置
+Bottom	底部
+Left	左侧
+Right	右侧
+Position on Screen	屏幕位置
+Default	默认
+Glass Shelf	立体玻璃
+Frosted	磨砂玻璃
+Dock Style	程序坞样式
+Dock Background	程序坞背景
+Automatic	自动
+Color	颜色
+Background	背景
+Magnification	放大效果
+Magnify Icons	放大图标
+Icon Size	图标大小
+Portrait	竖屏
+Larger Dock in Portrait	竖屏时放大程序坞
+Gap to Screen Edge	距屏幕边缘
+Automatically Hide and Show the Dock	自动隐藏和显示程序坞
+Animate Opening Applications	打开应用时播放动画
+Recent Apps	最近使用的应用
+None	无
+Number of Recent Apps	最近使用的应用数量
+Show Indicators for Open Apps	显示已打开应用的指示点
+App Library	App 资源库
+Launchpad Icon	启动台图标
+Classic (Rocket)	经典（火箭）
+Grid	网格
+Style	样式
+Next to Finder	放在访达旁
+Escape Closes App Library	按 Esc 关闭 App 资源库
+Finder	访达
+Show Finder in Dock	在程序坞中显示访达
+Downloads	下载
+Show Downloads in Dock	在程序坞中显示下载
+Tweak (List and Search)	插件样式（列表与搜索）
+Mac (Fan and Grid)	Mac 样式（扇形与网格）
+Stack Style	叠放样式
+Downloads From	显示下载来源
+Other Apps	其他应用
+Trash	废纸篓
+Show Trash in Dock	在程序坞中显示废纸篓
+Dock	程序坞
+Desktop Picture	桌面图片
+Fix View to First Page	将视图固定在首页
+Show Desktop Icons	显示桌面图标
+Hide Desktop Icon Names	隐藏桌面图标名称
+Show Sticky Notes	显示便笺
+Drop into Nested Folders	允许拖放到子文件夹
+Show these items on the desktop	在桌面上显示以下项目
+Modern (macOS Tahoe)	现代（macOS Tahoe）
+Classic (macOS Sequoia and earlier)	经典（macOS Sequoia 及更早版本）
+Disk Icon Style	磁盘图标样式
+External Disks	外置磁盘
+App Icon Corner Radius	应用图标圆角
+Match Home Screen Icons	与主屏幕图标一致
+Displays	显示器
+Display Settings	显示器设置
+Desktop	桌面
+Show in Menu Bar	在菜单栏中显示
+Now Playing	播放中
+Timers	计时器
+Calls	通话
+Apps	应用
+Activities	活动
+Mac Lock Screen	Mac 风格锁定屏幕
+Clock Style	时钟样式
+Wallpaper	墙纸
+Blurred Wallpaper	模糊墙纸
+Notifications	通知
+Mac-Style Cards	Mac 风格卡片
+Group Notifications by App	按应用将通知分组
+Wi-Fi and Battery	无线局域网与电池
+Picture and Name	头像与姓名
+Initials	姓名首字母
+Photo	照片
+Picture	头像
+Choose from Photos...	从照片中选取…
+Name	名称
+Lock Message	锁屏留言
+Show Message When Locked	锁定时显示留言
+Message	留言
+Options	选项
+Hide Status Bar on Lock Screen	在锁定屏幕上隐藏状态栏
+Skip Lock Screen After Respring	重启主屏幕后跳过锁定屏幕
+Lock Screen	锁定屏幕
+Memory Pressure	内存压力
+Open Activity Monitor	打开活动监视器
+Top Memory Apps	内存占用最高的应用
+Why Did My App Reload?	应用为何重新加载？
+Clear Reload History	清除重新加载记录
+Recent Crash Reports	最近的崩溃报告
+Menu Bar & Alerts	菜单栏与提醒
+Show Memory Monitor in Menu Bar	在菜单栏中显示内存监控
+Dot + Available RAM	状态点及可用内存
+Pressure Dot Only	仅内存压力状态点
+Dot + Used RAM	状态点及已用内存
+Menu Bar Style	菜单栏样式
+Low-Memory Banner	内存不足横幅提醒
+Auto-Quit Background Apps on Critical Pressure	内存严重不足时自动退出后台应用
+Allowed Apps	允许退出的应用
+Performance & Memory Savings	性能与内存优化
+Reduce Transparency	降低透明度
+Reduce Motion	减弱动态效果
+Prewarm Apps	预启动应用
+Keep Tailspin Off	保持 Tailspin 关闭
+Background App Refresh…	后台 App 刷新…
+Siri & Search…	Siri 与搜索…
+Restore System Settings Changed Here	还原在此更改的系统设置
+Advanced Diagnostics	高级诊断
+Optimize Performance	性能优化
+Stage Manager	台前调度
+Handle Style	控制柄样式
+Always	始终
+Front Window Only	仅前台窗口
+Never	从不
+Show Resize Handles	显示调整大小的控制柄
+Tint Resize Handles	为控制柄着色
+Resize Handles	调整大小的控制柄
+Stock	系统原生
+Status Bar Style	状态栏样式
+Clock	时钟
+Show Seconds	显示秒数
+Clock Opens Today View	点按时钟打开今天视图
+Notifications in Today View	在今天视图中显示通知
+Search	搜索
+Show Spotlight Search	显示聚焦搜索
+Spotlight	聚焦搜索
+Tweak Settings	插件设置
+Actions	操作
+Windows	窗口
+Desktop and Downloads	桌面与下载
+Status Bar	状态栏
+Small	小
+Medium	中
+Large	大
+Menu Bar Size	菜单栏大小
+Modern (macOS Ventura and later)	现代（macOS Ventura 及更新版本）
+Classic (macOS Monterey and earlier)	经典（macOS Monterey 及更早版本）
+About This iPad Style	「关于本机」样式
+Automatically Hide and Show the Status Bar	自动隐藏和显示状态栏
+Show Apps' Own Menus	显示应用自己的菜单
+Banner Style	横幅样式
+Go Menu	「前往」菜单
+Keep Folders on Top	文件夹置顶
+Activity Monitor	活动监视器
+Show in App Library	在 App 资源库中显示
+Diagnostics	诊断
+Crash Reporter	崩溃报告
+Include Background Daemon Crashes	包括后台守护进程崩溃
+Report a Problem…	报告问题…
+Status Bar Background	状态栏背景
+Always On	始终开启
+Control Center	控制中心
+Control Center Style	控制中心样式
+Hide Grabber	隐藏控制中心拉条
+App Menus	应用菜单
+Haptic Touch Menus	触感触控菜单
+Force Quit in App Menus	在应用菜单中显示「强制退出」
+App Size in App Menus	在应用菜单中显示应用大小
+Folder Apps in Folder Menus	在文件夹菜单中显示其中的应用
+Add App to Folder in App Menus	在应用菜单中显示「添加到文件夹」
+Apple Apps	Apple 应用
+Updates Tab in App Store	App Store 的「更新」标签页
+Hide Large Titles	隐藏大标题
+Search Field in Settings	显示「设置」搜索栏
+Include Tweak Settings	包含插件设置
+Keyboard	键盘
+Keyboard Button in Status Bar (Experimental)	状态栏键盘按钮（实验功能）
+Esc Ends Typing in Windows	按 Esc 结束窗口内的输入
+Audio	音频
+Mix Audio Between Apps	混合多个应用的音频
+Show Mute Icon	显示静音图标
+Wi-Fi Menu	无线局域网菜单
+Battery Menu	电池菜单
+Show Time Until Full	显示充满电所需时间
+Battery Percentage in Icon	在电池图标内显示百分比
+AirPods Menu	AirPods 菜单
+Live Activities in Menu Bar	在菜单栏中显示实时活动
+Windowing	窗口化
+Enable Windowing	启用窗口化
+Window Engine	窗口引擎
+Window Size	窗口大小
+App Window Sizes	应用窗口大小
+Fill	填充
+Zoom	缩放
+Minimize	最小化
+Do Nothing	不执行操作
+Double-Tap a Title Bar to	双击标题栏时
+Windows Behind Full-Screen Apps	在全屏应用后保留窗口
+Mac Switcher	Mac 风格窗口切换器
+Go to the App's Desktop	切换到应用所在的桌面
+Swipe Up to Quit	上划退出应用
+Recent Apps with Left-Edge Swipe	从左边缘滑动显示最近应用
+Recent Windows Strip	最近窗口侧栏
+Window Behavior	窗口行为
+New Windows Open at Fill	新窗口默认填充桌面
+Snap Windows to Edges	窗口吸附到边缘
+Keep Covered Windows in Front	将被完全遮挡的小窗保留在前
+Drag a Corner into a Window	拖动底角切换为窗口
+Home Minimizes Windows	返回主屏幕时最小化窗口
+Adapt to Trackpad & Mouse	适配触控板与鼠标
+Resize Apps to Fit Windows	调整应用布局以适合窗口
+Traffic Lights	红黄绿窗口按钮
+Turn Off Traffic Lights	隐藏红黄绿窗口按钮
+Magnify Traffic Lights	放大红黄绿窗口按钮
+Multitasking	多任务处理
+Hide Multitasking Dots	隐藏多任务处理圆点
+Advanced	高级
+More in Optimize Performance	在「性能优化」中查看更多
+Windows & Multitasking	窗口与多任务处理
+Off turns off the Dock features. Takes effect after a respring.	选择「关闭」将停用程序坞相关功能。重启主屏幕后生效。
+Left and Right apply in landscape. In portrait the Dock stays at the bottom.	「左侧」和「右侧」仅在横屏时生效。竖屏时程序坞仍位于底部。
+Glass Shelf is the Dock of Mac OS X 10.5 to 10.9, a dark panel at the sides as it was then. Frosted is the Dock of 10.10 to 10.15.	「立体玻璃」仿照 Mac OS X 10.5 至 10.9 的程序坞，位于屏幕两侧时使用深色面板。「磨砂玻璃」仿照 10.10 至 10.15 的样式。
+Color puts your color on the Dock, from see-through to solid. It starts as your Status Bar Background color. The dots under open apps and the dividers turn dark or light to stay readable. Glass Shelf keeps its own glass.	可以为程序坞自定颜色与透明度，初始颜色与状态栏背景相同。应用指示点及分隔线会自动切换深浅。「立体玻璃」保留原有的玻璃效果。
+Magnification shows with a trackpad or mouse.	使用触控板或鼠标时，指针经过图标会触发放大效果。
+The Dock stops growing once it fills the screen. Fewer apps or recent apps leave room for larger icons.	程序坞占满屏幕后不再增大。减少固定的应用或最近应用，可以为更大的图标留出空间。
+In portrait, the Dock uses all its room. Icon Size applies in landscape, or with this switch off.	开启后，竖屏的程序坞尽量利用可用空间。「图标大小」仅在横屏或关闭此选项后生效。
+The Dock hides until you swipe up from the bottom of the screen or move the pointer to the edge where it sits, like on a Mac. Windows can use the room it leaves.	程序坞可自动隐藏。像在 Mac 上一样，从底部向上轻扫，或将指针移到程序坞所在的边缘即可显示。窗口可以利用空出来的区域。
+An app's icon bounces in the Dock while the app opens, like on a Mac.	打开应用时，程序坞中的图标会像 Mac 上一样弹跳。
+A suggested or Handoff app may also appear after your recent apps. Takes effect after a respring.	最近使用的应用之后也可能显示建议应用或接力应用。重启主屏幕后生效。
+A picture behind the first page of the Home Screen, where the desktop is. The other pages keep your iPadOS wallpaper.	只为作为桌面的主屏幕首页设置图片，其他页面继续使用 iPadOS 墙纸。
+The picture shows behind the first page of the Home Screen, where the desktop is. The other pages keep your iPadOS wallpaper.	图片显示在主屏幕首页的桌面后方，其他页面继续使用 iPadOS 墙纸。
+Keeps the Home Screen on its first page so horizontal swipes do not leave the desktop. Today View, Edit Home Screen, Spotlight, the Dock and the App Library icon in the Dock stay available.	将主屏幕固定在首页，横向轻扫不会离开桌面。仍可使用今天视图、编辑主屏幕、聚焦搜索、程序坞和其中的 App 资源库图标。
+Desktop icons show the files and folders in On My iPad > Desktop on the first page of the Home Screen. They are separate from your app icons, which stay as they are. Drag files and folders from Finder or the Downloads stack in the Dock straight onto the desktop to add them there. Hold the desktop and choose New Sticky Note to add a note.	主屏幕首页显示「我的 iPad → 桌面」中的文件和文件夹，不影响原有应用图标。可从访达或程序坞的下载叠放将项目直接拖到桌面。长按桌面并选择「新建便笺」即可添加便笺。
+Hold a dragged item over a folder on the desktop or the Downloads stack in the Dock to open a menu of the folders inside, then drop it into any of them.	将项目拖到桌面文件夹或程序坞的下载叠放上方并停留，即可展开子文件夹菜单，再拖放到目标文件夹中。
+iPad opens On My iPad in Finder. Connected USB drives and SD cards appear on the desktop when plugged in and can be ejected from their menu or by dragging them to the Trash.	点按「iPad」会在访达中打开「我的 iPad」。连接 U 盘或 SD 卡后，它们会出现在桌面上，可从菜单推出，也可拖到废纸篓推出。
+Changes the size of desktop icons only. App icons on the Home Screen are not affected.	仅调整桌面图标大小，不影响主屏幕上的应用图标。
+Changes the corners of app icons on the desktop only. Folders, files and Home Screen icons are not affected. Until you move the slider, desktop app icons match your Home Screen app icons, icon theme included. Match Home Screen Icons brings that back.	仅调整桌面上应用图标的圆角，不影响文件、文件夹或主屏幕图标。未调整时，桌面应用图标与主屏幕一致，包括图标主题。选择「与主屏幕图标一致」即可还原。
+Settings for a TV or monitor connected to this iPad. A display starts with your iPad's settings and keeps following them until you change one for that display. Connect a display or start AirPlay to change its settings.	用于设置连接到这台 iPad 的电视或显示器。外接显示器默认沿用 iPad 的设置，单独调整后不再跟随。请先连接显示器或启动隔空播放。
+Apps show their own Live Activities on iPadOS 17 and later.	iPadOS 17 及更新版本支持应用显示自己的实时活动。
+A Mac lock screen: the Mac clock, your picture and name, and Mac-style cards, on a blurred wallpaper. Each part can go back to iPadOS's own, and your widgets and notifications always stay where iPadOS puts them.	在模糊墙纸上使用 Mac 风格时钟、头像、姓名和卡片。每个部分都可恢复为 iPadOS 原生样式，小组件和通知的位置由系统决定。
+Mac shows the date above a large time, like on a Mac.	选择「Mac」后，日期会像在 Mac 上一样显示在大号时钟上方。
+Notifications, Now Playing and Live Activities get the Mac's card look, in iPadOS's own places. Group Notifications by App shows each app's icon with its count; tap an icon to view that app's notifications, tap again to hide them, or touch and hold to clear.	通知、播放中和实时活动采用 Mac 卡片样式，位置不变。按应用分组时会显示应用图标和通知数量，点按展开，再点按收起，长按则可清除。
+Mac-style Wi-Fi and battery at the top right, in place of the Lock Screen's own status icons.	以右上角的 Mac 风格无线局域网与电池图标替换原生锁屏状态图标。
+Your picture and name show at the bottom like a Mac's login, with iPadOS's unlock hint under them when the Lock Screen shows one. They show to anyone who wakes the iPad.	头像和姓名会像 Mac 登录界面一样显示在底部，系统有解锁提示时会显示在下方。任何唤醒 iPad 的人都能看到这些信息。
+Displays up to two lines at the bottom of the Lock Screen. System prompts such as Passcode, Face ID, Touch ID and accessory alerts always take priority.	在锁定屏幕底部最多显示两行。密码、面容 ID、触控 ID 和配件提醒等系统提示优先显示。
+Skipping the Lock Screen only works when no passcode is set.	仅在未设置设备密码时才可跳过锁定屏幕。
+This page updates itself every 2 seconds while it is open, like Activity Monitor on a Mac. iPadOS does not swap app memory to storage. When available memory runs low, iPadOS closes suspended apps in the background first.	页面打开时每 2 秒刷新一次，类似 Mac 的活动监视器。iPadOS 不会在此处将应用内存交换到存储；可用内存不足时，系统优先关闭已挂起的后台应用。
+Includes each app's helper and WebKit processes. Relaunch closes the app cleanly and reopens it in your active windowing mode.	统计包括各应用的辅助进程和 WebKit 进程。「重新打开」会正常退出应用，再按当前窗口模式打开。
+Lists apps iPadOS closed for low memory in the last 24 hours. Normal background idle exits and apps you quit yourself are excluded.	列出过去 24 小时内因内存不足而被 iPadOS 关闭的应用。不包括正常的后台闲置退出和手动退出。
+Auto-Quit only closes background apps you explicitly select in Allowed Apps when memory pressure reaches Critical. Visible apps and apps playing or recording audio, in a call, or attached to a debugger are never closed.	内存严重不足时，只自动退出你在「允许退出的应用」中选定的后台应用。可见、播放或录制音频、正在通话或由调试器连接的应用不会被退出。
+Opening this page changes nothing on its own. System settings you toggle here remember their previous state so Restore System Settings Changed Here puts back only what you changed on this page.	仅打开此页面不会更改设置。在此更改的系统选项会记住原值，「还原在此更改的系统设置」只会还原本页面改过的项目。
+Tweak Resource Breakdown, System Address-Space Health and a Performance Check. Nothing runs until you open it.	查看插件资源明细、系统地址空间状态和性能检查。只有打开相应项目时才会运行。
+Windows can still be resized from their corners when the handles are hidden.	控制柄隐藏后，仍可拖动窗口角落调整大小。
+Off turns off everything except the Dock. Takes effect after a respring.	选择「关闭」将停用除程序坞外的功能。重启主屏幕后生效。
+Adds these to Spotlight, after Apple's own results. Typing an action's name brings it to the top. Desktop and Downloads needs Files allowed in Settings > Siri & Search.	将这些项目添加到聚焦搜索，排在 Apple 的结果之后。输入操作名称会将其置顶。搜索桌面与下载时，请在「设置 → Siri 与搜索」中允许「文件」参与搜索。
+Move the pointer to the top edge to show it.	将指针移到屏幕顶部边缘即可显示。
+With an app in front, the menu bar also shows the app’s own menus, like File, View and History, as on a Mac. A command you choose runs in the app, as its keyboard shortcut would.	应用位于前台时，菜单栏也会像 Mac 一样显示其「文件」「显示」「历史记录」等菜单。点按命令相当于在应用中按下对应快捷键。
+Only the chosen banner style is loaded.	只加载选中的横幅样式。
+Keep Folders on Top: in Finder windows sorted by name, folders come before files, as on a Mac.	在访达中按名称排序时，将文件夹排在文件前面，和 Mac 上一样。
+Shows a Mac-style problem report when an app crashes, fails to open, or closes in the foreground for low memory, with symbolicated stack traces and sanitized export. Background daemon crashes stay silent unless enabled.	应用崩溃、无法打开或因内存不足在前台被关闭时，显示 Mac 风格的问题报告，并提供符号化堆栈与脱敏导出。除非开启相应选项，否则不提示后台守护进程崩溃。
+If something doesn’t work as it should (the menu bar, the Dock, a window or an app), tap Report a Problem. It opens a GitHub issue in your browser with your iPad model, iPadOS and tweak version filled in. The report is part of the link, so GitHub receives it when the page opens; it is only posted if you submit it. Some apps, like many games, can’t run in a window: use those full screen.	如果菜单栏、程序坞、窗口或应用出现异常，可点按「报告问题」。浏览器会打开 GitHub 问题页面，并预填 iPad 型号、iPadOS 和插件版本。报告内容包含在链接中，打开页面时 GitHub 即可收到，但只有提交后才会公开。许多游戏等应用不支持窗口模式，请全屏使用。
+A light color turns the status bar text and icons dark, as on a Mac, unless its opacity is too low to make the bar light. A dark color is used while the text is light, and a light background goes behind dark text.	在背景透明度足够低时，浅色背景会像 Mac 一样搭配深色文字和图标；背景较深时则使用浅色文字与图标。
+Only the chosen Control Center is loaded.	只加载选中的控制中心。
+The Updates tab replaces the Arcade tab.	「更新」标签页会替换「Arcade」标签页。
+Esc puts away the text cursor in a windowed app, like clicking the desktop. Terminal apps keep their Esc.	在小窗中按 Esc 可退出文本输入，就像点按桌面。终端类应用仍保留原有的 Esc 功能。
+The Wi-Fi icon in the status bar opens a Wi-Fi menu, like on a Mac.	点按状态栏中的无线局域网图标，即可像在 Mac 上一样打开无线局域网菜单。
+The battery in the status bar opens a battery menu, and the Control Center icon next to the clock opens Control Center, like on a Mac. With Control Center Style set to Mac, the icon shows when this is off too.	点按状态栏电池图标打开电池菜单，点按时钟旁的控制中心图标打开控制中心。若控制中心采用 Mac 样式，即使关闭此选项也会显示其图标。
+While iPad charges, the top of the battery menu shows about how long until it is full, or until your Charge Limit, such as "1 hour 20 minutes until 100%", like on a Mac. It learns how long each percent takes on your iPad, so it gets more accurate after a few charges.	充电时，电池菜单顶部会显示距离满电或达到充电上限的大致时间，例如「距 100% 还需 1 小时 20 分钟」。经过几次充电后，估算会更准确。
+Shows the battery level as a number inside the battery icon. It replaces the number beside the icon, whatever Battery Percentage in Settings > Battery is set to.	在电池图标内显示百分比，并替换图标旁的数字，不受「设置 → 电池 → 电池百分比」开关影响。
+Click or tap the AirPods icon in the status bar to see the battery of your AirPods and their case, and to change noise control, like on a Mac.	点按状态栏中的 AirPods 图标，查看耳机与充电盒的电量，或切换噪声控制模式。
+Calls, timers, music and other Live Activities show next to the status icons, like on a Mac. Tap one to control it.	通话、计时器、音乐等实时活动显示在状态图标旁。点按即可操作。
+When off, no window engine is loaded and every app opens full screen. Takes effect after a respring.	关闭后不加载窗口引擎，应用均以全屏打开。重启主屏幕后生效。
+Only the chosen engine is loaded.	只加载选中的窗口引擎。
+The dots stay visible while windowing is off or no window engine runs.	关闭窗口化或没有运行窗口引擎时，仍会显示多任务处理圆点。
+File	文件
+Edit	编辑
+View	显示
+Go	前往
+Window	窗口
+Help	帮助
+Display	显示
+Sound	声音
+Volume	音量
+Brightness	亮度
+Connectivity	网络连接
+About This iPad	关于本机
+App Store…	App Store…
+Force Quit	强制退出
+Force Quit Apps…	强制退出应用…
+Force Quit All Apps…	强制退出所有应用…
+Force Quit Applications…	强制退出应用…
+Force Quit Applications	强制退出应用
+Show App Switcher	显示应用切换器
+Respring…	重启主屏幕…
+Respring	重启主屏幕
+Respring Now	立即重启主屏幕
+Respring to Finish	需重启主屏幕
+Respring to Switch Control Center	重启主屏幕以切换控制中心
+Respring to Switch Banners	重启主屏幕以切换横幅样式
+Respring to Switch Engines	重启主屏幕以切换窗口引擎
+Safe Mode…	安全模式…
+Safe Mode	安全模式
+Sleep	睡眠
+Restart	重新启动
+Shut Down…	关机…
+Shut Down	关机
+Lock iPad	锁定 iPad
+Add to Dock…	添加到程序坞…
+Add to Dock	添加到程序坞
+Keep in Dock	在程序坞中保留
+Remove from Dock	从程序坞中移除
+Nothing here right now	这里暂时没有内容
+New Finder Window	新建访达窗口
+Minimize All Windows	最小化所有窗口
+Show Recent Windows	显示最近窗口
+Show Desktop	显示桌面
+Show All Windows	显示所有窗口
+Hide All Windows	隐藏所有窗口
+Bring Back All	恢复所有窗口
+Bring Back	恢复窗口
+Close Windows	关闭窗口
+Close Window	关闭窗口
+Close All Windows	关闭所有窗口
+Fit to Window	适合窗口大小
+Fit to Screen	适合屏幕大小
+Fill Desktop	填充桌面
+Move & Resize	移动与调整大小
+Open in Window	在窗口中打开
+Open Full Screen	全屏打开
+Open in Full Screen	全屏打开
+Open Apps as Windows	以窗口方式打开应用
+Open in New Window	在新窗口中打开
+Open as Window	以窗口方式打开
+Full Screen	全屏
+Enter Full Screen	进入全屏
+Exit Full Screen	退出全屏
+Move to Desktop	移到桌面
+New Desktop	新建桌面
+Add Desktop	添加桌面
+Remove Desktop	移除桌面
+Space	空间
+Sort By	排序方式
+Date Added	添加日期
+Date Modified	修改日期
+Date Created	创建日期
+Date Last Opened	上次打开日期
+Size	大小
+Kind	种类
+Tags	标签
+List	列表
+Icons	图标
+View as Icons	以图标显示
+View as List	以列表显示
+Empty Trash…	清倒废纸篓…
+Empty Trash	清倒废纸篓
+Put Back	放回原处
+Move to Trash	移到废纸篓
+Delete Immediately…	立即删除…
+Delete Immediately	立即删除
+Jailbreak	越狱
+Nothing to open	没有可打开的项目
+Redo	重做
+Undo	撤销
+Cut	剪切
+Copy	拷贝
+Paste	粘贴
+Select All	全选
+Find…	查找…
+Clear Clipboard	清空剪贴板
+Battery	电池
+iPad Storage	iPad 储存空间
+Terminal	终端
+Edit Go Menu…	编辑「前往」菜单…
+SSH: On	SSH：开启
+Someone is connected	有连接
+Nobody is connected	无连接
+Turn SSH Off	关闭 SSH
+VPN: Connected	VPN：已连接
+Disconnect	断开连接
+Connect	连接
+VPN & Device Management…	VPN 与设备管理…
+Check for Updates…	检查更新…
+Settings…	设置…
+Settings	设置
+System Settings	系统设置
+Print…	打印…
+Share…	共享…
+Share	共享
+Cancel	取消
+Done	完成
+OK	好
+Close	关闭
+Open	打开
+Continue	继续
+Join	加入
+Yes	是
+No	否
+Later	稍后
+Not Now	稍后
+Back	返回
+Forward	前进
+Save	存储
+Apply	应用
+Reset	还原
+Restore	恢复
+Get	获取
+GET	获取
+Delete	删除
+Remove	移除
+Rename	重新命名
+Duplicate	复制
+New Folder	新建文件夹
+New Sticky Note	新建便笺
+Sticky Note	便笺
+Sticky Notes	便笺
+Compress	压缩
+Uncompress	解压缩
+Extract	解压
+Copy Path	拷贝路径
+Get Info	显示简介
+Open With	打开方式
+Copy to	拷贝到
+Move to	移到
+Cut Here	剪切到这里
+Paste Here	粘贴到这里
+Quick Look	快速查看
+Go to Folder…	前往文件夹…
+Go to the folder:	前往文件夹：
+The folder can’t be found.	找不到此文件夹。
+This folder is empty.	此文件夹为空。
+Select	选择
+Empty	空
+Devices	设备
+Not Installed	未安装
+Installed	已安装
+Unavailable	不可用
+Disabled	已停用
+Enabled	已启用
+Acknowledgements	致谢
+Web Apps	Web 应用
+Add Web App	添加 Web 应用
+Add	添加
+Address (example.com)	网址（example.com）
+Show Password	显示密码
+ Show password	 显示密码
+Password	密码
+Enter the password for this Wi-Fi network.	输入此无线局域网的密码。
+Wi-Fi	无线局域网
+Wi-Fi Settings…	无线局域网设置…
+Wi-Fi Settings	无线局域网设置
+Joining…	正在加入…
+Known Networks	已知网络
+Nearby Networks	附近的网络
+Scanning…	正在扫描…
+Other Networks…	其他网络…
+Not Connected	未连接
+Connected	已连接
+Airplane Mode	飞行模式
+Bluetooth	蓝牙
+Bluetooth Settings…	蓝牙设置…
+Display Settings…	显示设置…
+Sound Settings…	声音设置…
+Low Power Mode	低电量模式
+Charge Limit	充电上限
+Charge to Full Now	立即充满电
+Sleep Guard	防止睡眠
+iPad Can't Sleep	iPad 无法进入睡眠
+Battery Settings…	电池设置…
+Headphones	耳机
+More Live Activities	更多实时活动
+Live Activity	实时活动
+Live Activities	实时活动
+Track Position	播放进度
+Pause	暂停
+Play	播放
+Resume	继续
+Previous Track	上一首
+Next Track	下一首
+Not Playing	未在播放
+Timer	计时器
+Ended	已结束
+Opens the app.	打开应用。
+Built-in Liquid Retina Display	内建 Liquid Retina 显示屏
+Built-in Retina Display	内建 Retina 显示屏
+External Display	外接显示器
+Calculating storage…	正在计算储存空间…
+APFS Encrypted Flash Storage	APFS 加密闪存
+RAM	内存
+Your iPad contains integrated on-package memory.	此 iPad 使用封装内集成内存。
+iPadOS Resources	iPadOS 资源
+Hardware & Diagnostics	硬件与诊断
+Audio Mixing	音频混合
+No Apps Playing Audio	没有应用正在播放音频
+Silent Mode	静音模式
+Dark Mode	深色模式
+Night Shift	夜览
+True Tone	原彩显示
+Use RAM & CPU Here?	在这里使用「内存与 CPU」？
+Use RAM & CPU	使用「内存与 CPU」
+RAM and CPU	内存与 CPU
+RAM & CPU	内存与 CPU
+UPTIME	运行时间
+Clear	清除
+Show less	收起
+Notifications and widgets	通知与小组件
+Notifications and Widgets	通知与小组件
+Today View	今天视图
+Widget	小组件
+Widgets	小组件
+Low Memory	内存不足
+Dismiss	关闭
+Quit	退出
+Relaunch	重新打开
+Memory Monitor	内存监控
+Using Significant Memory	内存占用较高
+Sampling running apps…	正在检查运行中的应用…
+Open Activity Monitor…	打开活动监视器…
+Optimize Performance…	性能优化…
+No running apps	没有正在运行的应用
+Quitting…	正在退出…
+App	应用
+Process	进程
+Processes	进程
+CPU Load	CPU 负载
+Memory	内存
+Available	可用
+Used	已用
+Total	总计
+Wired	联动
+Compressed	已压缩
+Address Spaces	地址空间
+Puts every window aside	将所有窗口暂时移开
+The current desktop	当前桌面
+Opens the Downloads folder in Finder	在访达中打开下载文件夹
+Opens Activity Monitor	打开活动监视器
+Locks this iPad	锁定此 iPad
+Asks before quitting it	退出前先确认
+Choose an app to force quit	选择要强制退出的应用
+Choicy is needed	需要安装 Choicy
+Open iCleaner Pro	打开 iCleaner Pro
+Switch BigSurCenter in iCleaner Pro	在 iCleaner Pro 中切换 BigSurCenter
+Switch Destra in iCleaner Pro	在 iCleaner Pro 中切换 Destra
+Switch engines in iCleaner Pro	在 iCleaner Pro 中切换窗口引擎
+The stock status bar turns on after a respring.	重启主屏幕后将启用原生状态栏。
+The Mac status bar comes back after a respring.	重启主屏幕后将恢复 Mac 风格状态栏。
+Windowing turns on after a respring.	重启主屏幕后将启用窗口化。
+Windowing turns off after a respring.	重启主屏幕后将停用窗口化。
+On My iPad	我的 iPad
+iCloud Drive	iCloud 云盘
+Favorites	个人收藏
+Locations	位置
+Recents	最近使用
+Preview	预览
+Eject	推出
+Unmount	推出
+Show in Finder	在访达中显示
+Show in Files	在「文件」中显示
+Copy Name	拷贝名称
+No Results	无结果
+No results	无结果
+Search Downloads	搜索下载
+No Downloads	无下载
+No downloads	没有下载
+Recent Downloads	最近下载
+Turn On Stage Manager	打开台前调度
+Control Center Size	控制中心大小
+Status Bar Color	状态栏颜色
+Always Show	始终显示
+Paste and Match Style	粘贴并匹配样式
+Main Display	主显示器
+Built-in Display	内建显示器
+Night Shift…	夜览…
+Manage Displays…	管理显示器…
+Disconnect Display	断开显示器
+Keyboard Shortcuts	键盘快捷键
+Shortcuts	快捷键
+Learn More	进一步了解
+More	更多
+Open Settings	打开设置
+Update	更新
+Updates	更新
+Download	下载
+Install	安装
+Not Available	不可用
+Home Screen	主屏幕
+Choose from Photos…	从照片中选取…
+Change Picture…	更换图片…
+Reset to Default	还原默认值
+Full Keyboard Access	全键盘控制
+Accessibility	辅助功能
+Help & Support	帮助与支持
+Show Details	显示详情
+Hide Details	隐藏详情
+Desktop Icons	桌面图标
+Show Hidden Files	显示隐藏文件
+Hide Hidden Files	隐藏隐藏文件
+Icon View	图标显示
+List View	列表显示
+Use iPad Settings	使用 iPad 设置
+Forget Display	忽略此显示器
+Mac Wallpapers	Mac 墙纸
+Custom Wallpapers	自定墙纸
+Photos	照片
+Your Photos	你的照片
+Accent Color	强调色
+Custom	自定
+Current	当前
+System	系统
+General	通用
+Add App…	添加应用…
+Add Web App…	添加 Web 应用…
+Block Trackers	阻止跟踪器
+Change Icon…	更改图标…
+Delete Web App	删除 Web 应用
+Download Again	重新下载
+Keep Running in Background	在后台保持运行
+No Web Apps	没有 Web 应用
+No apps closed for low memory in the last 24 hours	过去 24 小时内没有应用因内存不足而关闭
+No recent crash reports	没有近期崩溃报告
+Remove App	移除应用
+Use the Website’s Icon	使用网站图标
+Waiting for SpringBoard memory snapshot...	正在等待主屏幕的内存快照…
+Web Engine	Web 引擎
+Web Apps Source Code on GitHub	在 GitHub 上查看 Web 应用源代码
+Show Finder	显示访达
+Open in Finder	在访达中打开
+Remove Download	移除下载
+Clear Downloads	清除下载
+Reveal in Finder	在访达中显示
+Show in Dock	在程序坞中显示
+Downloads Stack	下载叠放
+Empty the Trash?	要清倒废纸篓吗？
+Empty Trash?	要清倒废纸篓吗？
+This will permanently delete the items in the Trash.	这会永久删除废纸篓中的项目。
+Date	日期
+Sort	排序
+Copying…	正在拷贝…
+Moving…	正在移动…
+Downloading…	正在下载…
+Download Failed	下载失败
+Try Again	重试
+New Window	新建窗口
+Show Downloads	显示下载
+Show Trash	显示废纸篓
+Empty Folder	空文件夹
+Disk	磁盘
+Display Menu	显示菜单
+Display & Brightness	显示与亮度
+Audio Menu	音频菜单
+Focus	专注模式
+Screen Mirroring	屏幕镜像
+Keyboard Brightness	键盘亮度
+Volume Down	降低音量
+Volume Up	提高音量
+Notification Center	通知中心
+Mission Control	调度中心
+Recent Windows	最近窗口
+Windows on this Desktop	此桌面上的窗口
+Other Desktops	其他桌面
+Close All	关闭全部
+Quit All	退出全部
+Force Quit All	强制退出全部
+Save As…	另存为…
+Duplicate Window	复制窗口
+Tile Windows	平铺窗口
+Center	居中
+Replace	替换
+Keep Both	保留两者
+Skip	跳过
+Error	错误
+Failed	失败
+Unknown	未知
+Mute	静音
+Unmute	取消静音
+No devices	没有设备
+Not connected	未连接
+available	可用
+used	已用
+No Wi-Fi Networks	没有无线局域网
+Showing desktop	正在显示桌面
+Use This iPad’s Settings	使用这台 iPad 的设置
+Restore Defaults	恢复默认
+Export	导出
+Import	导入
+Version	版本
+Battery Health	电池健康
+Battery Percentage	电池百分比
+Power Source	电源
+Not Charging	未在充电
+Charging	正在充电
+Fully Charged	已充满
+App Memory	应用内存
+Wired Memory	联动内存
+Memory Used	已用内存
+Cached Files	已缓存文件
+Physical Memory	物理内存
+Compressed Memory	已压缩内存
+Search Apps	搜索应用
+Search Files	搜索文件
+Search apps	搜索应用
+Search files	搜索文件
+User	用户
+Idle	空闲
+PID	进程 ID
+CPU	CPU
+Full Window	完整窗口
+Left Half	左半边
+Right Half	右半边
+Top Half	上半边
+Bottom Half	下半边
+Top Left	左上角
+Top Right	右上角
+Bottom Left	左下角
+Bottom Right	右下角
+Other	其他
+Separator	分隔线
+Create	创建
+New	新建
+Information	信息
+About	关于
+Support	支持
+Reset Settings	还原设置
+Link	链接
+Details	详细信息
+Download File	下载文件
+Open Link	打开链接
+Open Website	打开网站
+Web App	网页应用
+Display Name	显示名称
+Enabled Apps	已启用的应用
+Touch and Hold	触碰并按住
+Control Center layout	控制中心布局
+Windowing Mode	窗口模式
+Open with Finder	用访达打开
+Window Settings	窗口设置
+Report a Problem	报告问题
+Freeze	冻结
+Continue Anyway	仍然继续
+Always Ask	始终询问
+Remove from List	从列表中移除
+Network	网络
+Next	下一步
+Previous	上一步
+Refresh	刷新
+Rename…	重新命名…
+Create Folder	创建文件夹
+New File	新建文件
+Get Info…	显示简介…
+Show Originals	显示原始项目
+Permissions	权限
+Never Ask	不再询问
+Remove All	全部移除
+Start	开始
+Stop	停止
+Sleep Inhibited	无法睡眠
+Power Adapter	电源适配器
+Preferences	偏好设置
+Keep Open	保持打开
+Window Mode	窗口模式
+Minimized	已最小化
+No windows	没有窗口
+Application	应用
+Application Support	应用支持
+Close Tab	关闭标签页
+New Tab	新建标签页
+All Apps	所有应用
+Quit App	退出应用
+Reopen	重新打开
+Relaunch App	重新打开应用
+Show All	全部显示
+Hide	隐藏
+Show	显示
+Disable	停用
+Enable	启用
+General Settings	通用设置
+Update Available (%@)…	有可用更新（%@）…
+%@ Volume	%@ 音量
+Open %@	打开 %@
+About %@	关于 %@
+Quit %@	退出 %@
+Quit %@?	要退出 %@ 吗？
+Force Quit %@	强制退出 %@
+Force Quit %@…	强制退出 %@…
+Quitting %@	正在退出 %@
+Show %lu more	再显示 %lu 项
+Back from %@	从%@返回
+%@ ended	%@ 已结束
+Version %@ (%@)	版本 %@（%@）
+Version %@	版本 %@
+%@ Unified Memory	%@ 统一内存
+%@ High-Speed iPad Memory	%@ iPad 高速内存
+%lu processes	%lu 个进程
+Used %@   Available %@   Total %@	已用 %@　可用 %@　总计 %@
+CPU Load %.0f%%	CPU 负载 %.0f%%
+User %.0f%%   System %.0f%%   Idle %.0f%%   %u cores   %lu processes	用户 %.0f%%　系统 %.0f%%　空闲 %.0f%%　%u 核　%lu 个进程
+%@ Available of %@	可用 %@，总计 %@
+Delete “%@”?	要删除「%@」吗？
+Forget %@?	要忽略 %@ 吗？
+%lu items	%lu 个项目
+%lu of %lu selected	已选择 %lu 项，共 %lu 项
+Eject “%@”	推出「%@」
+Eject All %d Volumes?	要推出全部 %d 个宗卷吗？
+Downloading “%@” from iCloud…	正在从 iCloud 下载「%@」…
+“%@” is in iCloud	「%@」储存在 iCloud
+“%@” couldn't be opened in %@	无法在 %@ 中打开「%@」
+“%@” couldn't be saved	无法存储「%@」
+The name “%@” can't be used	无法使用名称「%@」
+The name “%@” is already taken	名称「%@」已被使用
+Please choose a different name.	请选择其他名称。
+A name can't contain “/”. Please choose another name.	名称不能包含「/」，请选择其他名称。
+You can't use a name that begins with a dot “.”	名称不能以英文句点「.」开头。
+These names are reserved for the system. Please choose another name.	这些名称为系统保留，请选择其他名称。
+Page %lu	第 %lu 页
+Desktop %lu	桌面 %lu
+Desktop %d	桌面 %d
+Custom (%.0f pt)	自定（%.0f 点）
+%lu More in Finder	在访达中查看更多（%lu 项）
+The menu bar changes to %@ after a respring.	重启主屏幕后，菜单栏将切换为%@。
+Go to the App's Desktop: opening an app whose window is on another desktop takes you there. When it's off, the window comes to the desktop you're on.	切换到应用所在的桌面：打开在其他桌面已有窗口的应用时，前往该桌面。关闭此选项后，窗口会移到当前桌面。
+Swipe Up to Quit: flicking a window up in the Mac Switcher, or swiping it up with two fingers on a trackpad, quits the app, as in the App Switcher. Drag a window to move it to another desktop.	上划退出应用：在 Mac 风格窗口切换器中上划窗口，或在触控板上用双指上划，效果与系统的应用切换器相同。可拖动窗口将其移到其他桌面。
+Recent Apps with Left-Edge Swipe: swiping in from the left edge shows Stage Manager's recent apps. With the Dock at Left, that swipe stays the Dock's.	从左边缘滑动显示最近应用：从左侧向内滑动会显示台前调度的最近应用。程序坞位于左侧时，此手势仍用于显示程序坞。
+Recent Windows Strip: minimized windows wait at the side of the desktop as small pictures, as with Stage Manager on a Mac. Tap or click one to swap it with the window in front, or drag it out to where you want it. Drag a window to the strip to put it there. The Home Screen keeps room for it. When a window covers the strip, move the pointer to the edge, tap its handle, or choose Window > Show Recent Windows.	最近窗口侧栏：像 Mac 的台前调度一样，最小化窗口以缩略图停靠在桌面一侧。可点按缩略图与前台窗口交换，也可直接拖到所需位置。将窗口拖到侧栏即可放入。侧栏被遮挡时，可将指针移到屏幕边缘、点按控制柄，或选择「窗口 → 显示最近窗口」。
+New Windows Open at Fill: new windows fill the desktop, and Fit to Window doesn't tile them. Apps with their own size open at that size.	新窗口默认填充桌面：新窗口占满桌面，「适合窗口大小」不会平铺这些窗口。设置了单独尺寸的应用仍按指定尺寸打开。
+Snap Windows to Edges: a window you move or resize lines up with the screen's edges, the menu bar, the Dock and the windows next to it. When it's off, a window stays where you let go.	窗口吸附到边缘：移动或调整窗口时，可自动与屏幕边缘、菜单栏、程序坞和相邻窗口对齐。关闭后，窗口停在松手的位置。
+Keep Covered Windows in Front: when a window comes to the front, any smaller window it would cover completely stays in front of it, so it's never lost behind a bigger window.	将被完全遮挡的小窗保留在前：当较大窗口来到前台时，本会被完全盖住的小窗口仍显示在它前面。
+Drag a Corner into a Window: drag a full-screen app's bottom corner inward to turn it into a window. While on, swipes that start in those corners do this instead of Screenshot, Quick Note or going Home.	拖动底角切换为窗口：将全屏应用的底角向内拖动即可转成窗口。开启后，这些底角手势不再执行截图、快速备忘录或返回主屏幕。
+Home Minimizes Windows: swiping up from the bottom or pressing the Home button minimizes the windows, so the Home Screen shows. Opening an app brings its window back.	返回主屏幕时最小化窗口：从底部上划或按主屏幕按钮会最小化窗口。再次打开应用可恢复其窗口。
+Adapt to Trackpad & Mouse: while a trackpad or mouse is connected, such as the Magic Keyboard for iPad, going Home leaves the windows where they are, as on a Mac. Without one, Home minimizes them. A keyboard alone doesn't count.	适配触控板与鼠标：连接触控板或鼠标时，返回主屏幕会像 Mac 一样保留窗口；没有连接时则最小化。只有键盘不算，带触控板的 iPad 妙控键盘算。
+Resize Apps to Fit Windows: apps lay themselves out to fit their window, like on a Mac. When it's off, an app keeps its full-screen layout and is scaled down to fit.	调整应用布局以适合窗口：开启后，应用像在 Mac 上一样随窗口调整布局。关闭后则保留全屏布局，并整体缩小以适合窗口。
+Turn Off Traffic Lights: hides the window buttons in the status bar for full-screen apps.	隐藏红黄绿窗口按钮：全屏应用的状态栏不再显示这些按钮。
+Magnify Traffic Lights: touching a window's buttons with a finger makes them bigger, so you can pick one. Slide to another, lift to use it, or lift away to cancel. With a trackpad or mouse, the button under the pointer grows a little.	放大红黄绿窗口按钮：手指碰到按钮时会放大，方便选择。滑到另一个按钮再松手即可使用，滑出按钮区域松手可取消。使用触控板或鼠标时，指针下的按钮会略微放大。
+Prewarm Apps: iPadOS starts some apps in the background before you open them, so they open faster. Turn this off to keep that memory free on an iPad with little RAM.	预启动应用：iPadOS 会在后台提前启动部分应用，让它们打开得更快。内存较少的 iPad 可关闭此选项以节省内存。
+Keep Tailspin Off: iPadOS turns on tailspin, a performance trace for Apple's diagnostics, for a few days at a time. It holds tens of MB of memory and samples the whole system many times a second.	保持 Tailspin 关闭：iPadOS 有时会开启 Tailspin 为 Apple 收集性能诊断数据。这项功能可能持续几天，占用数十 MB 内存，并频繁采样系统状态。
+Bring All to Front	将所有窗口前置
+Send All to Back	将所有窗口置后
+Move to Strip	移入最近窗口侧栏
+Move to Other Display	移到另一台显示器
+Swap Top and Bottom	交换上方与下方窗口
+Swap Left and Right	交换左右窗口
+Swap Half and Quarter	交换半屏与四分之一屏窗口
+Show in Enclosing Folder	在所在文件夹中显示
+Show Package Contents	显示包内容
+Open in Terminal	在终端中打开
+Extract Here	解压到此处
+Open All	全部打开
+Paste Item	粘贴项目
+Change View	更改视图
+Use as Desktop Picture	设为桌面图片
+Copy URL	拷贝网址
+Copy Link	拷贝链接
+Move to Folder…	移到文件夹…
+Copy to Folder…	拷贝到文件夹…
+Copy “%@”	拷贝「%@」
+Move %@ to Trash	将 %@ 移到废纸篓
+Delete %@ Immediately…	立即删除 %@…
+%lu Items	%lu 个项目
+Delete %lu Items	删除 %lu 个项目
+Delete %lu Items?	要删除 %lu 个项目吗？
+New Folder with Selection	用所选项目新建文件夹
+More Info…	更多信息…
+More Info...	更多信息…
+Device Name	设备名称
+Model Name	机型名称
+Model Number	型号号码
+Chip	芯片
+Serial Number	序列号
+Graphics	图形
+Storage	储存空间
+Support…	支持…
+Apple Diagnostics	Apple 诊断
+System Report…	系统报告…
+Display & Sound	显示与声音
+Show Bluetooth in Menu Bar	在菜单栏中显示蓝牙
+Bluetooth: On	蓝牙：开启
+Wireless	无线
+Noise Control	噪声控制
+Noise Cancellation	降噪
+Transparency	通透模式
+Adaptive	自适应
+Conversation Awareness	对话感知
+Spatial Audio	空间音频
+Head Tracked	头部跟踪
+Fixed	固定
+Case	充电盒
+Left AirPod	左侧 AirPod
+Right AirPod	右侧 AirPod
+Manage	管理
+New Connection	新建连接
+Battery Level	电池电量
+Battery Usage	电池用量
+Sound Output	声音输出
+Output Volume	输出音量
+Input Volume	输入音量
+Select Audio Output	选择音频输出
+Audio Settings	音频设置
+Sound Settings	声音设置
+Show Sidebar	显示边栏
+Hide Sidebar	隐藏边栏
+Hide Menu Bar	隐藏菜单栏
+Show Menu Bar	显示菜单栏
+Change Desktop Picture…	更改桌面图片…
+Desktop Settings…	桌面设置…
+Show Desktop Settings	显示桌面设置
+Show View Options	显示查看选项
+Clean Up	整理
+Clean Up By	整理方式
+Sort by Name	按名称排序
+Sort by Date	按日期排序
+Device	设备
+More Space	更多空间
+Larger Text	较大文字
+Mirror Display	镜像显示
+Use as Separate Display	用作独立显示器
+Stop Mirroring	停止镜像
+No display is connected.	没有连接显示器。
+Changes here apply to this display only.	此处的更改只应用于这台显示器。
+Every setting of this display goes back to your iPad's.	此显示器的所有选项都将恢复为 iPad 的设置。
+This display shows the iPad's screen. Its own settings apply when it is a separate desktop.	此显示器正在镜像 iPad 画面。用作独立桌面时才会采用它自己的设置。
+Display Settings is off. Every display uses your iPad's settings.	显示器设置已关闭，所有显示器均使用 iPad 的设置。
+Forget This Display	忽略此显示器
+Its settings are deleted. It starts with your iPad's settings the next time it connects.	此显示器的设置会被删除。下次连接时将沿用 iPad 的设置。
+If the edges are cut off, set the TV's picture size to Just Scan or Screen Fit.	如果边缘被裁剪，请将电视的画面大小设为「点对点」或「适应屏幕」。
+Use the iPad's Setting	使用 iPad 的设置
+Default: On	默认：开启
+Full-screen extended display is coming soon.	全屏扩展显示功能暂未推出。
+Keep Folders on Top:	文件夹置顶：
+Waiting for SpringBoard…	正在等待主屏幕…
+Last Modified	修改日期
+Page Size	页面大小
+Process Name	进程名称
+Search Processes	搜索进程
+Enter Value	输入数值
+Expand	展开
+Collapse	收起
+Active	活跃
+Inactive	未活动
+Read Only	只读
+Unable to Open	无法打开
+Could Not Open	无法打开
+Nothing Playing	暂无播放内容
+Change Desktop Picture	更改桌面图片
+Add to Favorites	添加到个人收藏
+Remove from Favorites	从个人收藏中移除
+Copy Address	拷贝地址
+Explore	浏览
+Desktop Pictures	桌面图片
+Quick Actions	快速操作
+Open Settings…	打开设置…
+Accessibility Shortcuts	辅助功能快捷键
+Show All Apps	显示所有应用
+Show Less	收起
+Download paused	下载已暂停
+Downloading	正在下载
+1 download in progress	1 项下载正在进行
+%d downloads in progress	%d 项下载正在进行
+%d percent downloaded	已下载百分之 %d
+No matching downloads	找不到匹配的下载
+No items	没有项目
+No timers	没有计时器
+Display Zoom	显示缩放
+Rename Desktop	重新命名桌面
+New Space	新建空间
+Remove Space	移除空间
+Show Downloads Stack	显示下载叠放
+Open Folder	打开文件夹
+Search this folder	搜索此文件夹
+More Windows	更多窗口
+Network Settings	网络设置
+Reset Window Size	还原窗口大小
+Fit	适合大小
+Auto	自动
+Fill Screen	填满屏幕
+Overview	概览
+Serial number	序列号
+Hypervisor framework	虚拟机管理程序框架
+Virtualization capability	虚拟化支持
+Type	类型
+Injection	注入框架
+Package manager	包管理器
+Tweaks	插件
+Kernel	内核
+Uptime	运行时间
+Rootless	无根
+Software Update…	软件更新…
+Manage…	管理…
+iPad User Guide…	iPad 使用手册…
+iPadOS Support…	iPadOS 支持…
+Specifications…	技术规格…
+Service & Coverage…	服务与保障…
+ProMotion up to 120 Hz	ProMotion 自适应刷新率，最高 120 Hz
+%ld Hz Refresh Rate	刷新率 %ld Hz
+%.0f × %.0f pixels	%.0f × %.0f 像素
+%@-inch (%.0f × %.0f)	%@ 英寸（%.0f × %.0f）
+%@ (%d-core CPU)	%@（%d 核 CPU）
+%@ (%.0f GB available)	%@（可用 %.0f GB）
+%lu installed	已安装 %lu 个
+%s available of %s	可用 %s，共 %s
+Yes - 	支持：
+No - Chip not capable	不支持：芯片不具备所需能力
+This iPad can run virtual machines with UTM, and macOS itself with VirtualMac.	这台 iPad 可以通过 UTM 运行虚拟机，也可以通过 VirtualMac 运行 macOS。
+(unknown)	（未知）
+Native	原生
+Third-Party	第三方
+Home Minimizes Windows is off while a trackpad or mouse is connected, because Adapt to Trackpad & Mouse is on.	已开启「适配触控板与鼠标」，因此连接触控板或鼠标时，返回主屏幕不会最小化窗口。
+The desktop isn't available on this iPadOS version.	当前 iPadOS 版本不支持桌面功能。
+No tested window engine is installed, so the window features are off.	没有安装经过验证的窗口引擎，窗口功能已停用。
+Finder and TextEdit windows still use this setting.	访达和文本编辑窗口仍采用此设置。
+Apple's Stage Manager does the windowing, with the Mac look on top. Other engines are not loaded.	窗口由 Apple 的台前调度管理，插件只提供 Mac 风格界面。其他引擎不加载。
+Stage Manager isn't supported as a window engine on iPadOS %@ yet, so the default engine is used.	暂不支持在 iPadOS %@ 上使用台前调度作为窗口引擎，已改用默认引擎。
+(this version)	（当前版本）
+Only the chosen engine is loaded. Stage Manager stays off while %@ runs, and comes back as you had it when you turn off windowing.	只加载选中的引擎。%@ 运行时会关闭台前调度；关闭窗口化后会还原原来的台前调度设置。
+%@ is showing the mute icon.	静音图标目前由 %@ 显示。
+MacStatusBar is off, and with it the window features. Turn it on in Status Bar to change these settings. Takes effect after a respring.	MacStatusBar 已关闭，窗口功能也已停用。请在「状态栏」中开启此功能，重启主屏幕后生效。
+MacStatusBar is off, and with it the desktop. Turn it on in Status Bar to change these settings. Takes effect after a respring.	MacStatusBar 已关闭，桌面功能也已停用。请在「状态栏」中开启此功能，重启主屏幕后生效。
+With the stock status bar, your window engine works on its own, with its own settings.	使用原生状态栏时，窗口引擎独立运行，并使用它自己的设置。
+MacStatusBar&Dock is not running right now, so these settings can't be changed. See Status Bar.	MacStatusBar&Dock 当前未运行，无法调整这些设置。请查看「状态栏」页面。
+Finder is off, so the desktop is off too. Turn on Finder in Status Bar.	访达已关闭，桌面功能也随之停用。请到「状态栏」中开启访达。
+ The slider sets how large BigSurCenter appears when you open it from the status bar.	此滑块调整从状态栏打开 BigSurCenter 时的面板大小。
+ The slider doesn't resize Control Center on iPadOS 18 yet.	目前此滑块在 iPadOS 18 上不能调整控制中心大小。
+ The slider sets how large Control Center appears.	使用滑块调整控制中心的显示大小。
+ BigSurCenter stays loaded until you respring.	重启主屏幕前，BigSurCenter 会继续运行。
+ BigSurCenter loads after a respring.	重启主屏幕后加载 BigSurCenter。
+Your icon theme gives app icons a shape of its own. Moving the slider gives desktop app icons rounded corners instead.	当前图标主题有自己的图标形状。移动滑块后，桌面的应用图标会改用设定的圆角。
+Changed for this display. %@.	已为此显示器单独更改。%@。
+TextEdit	文本编辑
+Stay on Current Desktop	留在当前桌面
+Resize to Fit	调整到合适大小
+Left Edge	左边缘
+Right Edge	右边缘
+Top Edge	顶部边缘
+Bottom Edge	底部边缘
+Connect a Display	连接显示器
+Settings for This Display	此显示器的设置
+Minimize Window	最小化窗口
+Show All Desktops	显示所有桌面
+Keep Windows Visible	保持窗口可见
+Toggle Full Screen	切换全屏
+Snap to Edges	吸附到边缘
+General Preferences	通用偏好设置
+Download Location	下载位置
+In This Folder	在此文件夹中
+Connected Devices	已连接的设备
+Auto-Join	自动加入
+Match Home Screen	与主屏幕一致
+Extra Large	特大
+Hide Desktop Icons	隐藏桌面图标
+Show Icon Names	显示图标名称
+Hide Icon Names	隐藏图标名称
+Hide Sticky Notes	隐藏便笺
+Documents	文稿
+App Documents	App 文稿
+Applications	应用程序
+Home	主目录
+Enclosing Folder	上一级文件夹
+Pin Window	置顶窗口
+Unpin Window	取消窗口置顶
+New Text File	新建文本文件
+Edit Home Screen	编辑主屏幕
+Folder	文件夹
+Downloads From…	下载来源…
+%@ Downloads	%@ 的下载
+No recent downloads	暂无最近下载
+%@  ·  %@ of %@	%@  ·  已下载 %@，共 %@
+%@  ·  %@  ·  Downloading…	%@  ·  %@  ·  正在下载…
+%@  ·  Downloading…	%@  ·  正在下载…
+Swipe Up Does Not Open App Library	上滑时不打开 App 资源库
+Swipe Down Opens App Library	下滑打开 App 资源库
+Swipe Past Last Page Opens App Library	滑过末页打开 App 资源库
+Show Page Dots	显示页面指示点
+Show App Names	显示 App 名称
+Swipe down opens the App Library while the status bar shows its Spotlight button, and Spotlight otherwise. Without Swipe Past Last Page, the Home Screen's pages end at the last one; the App Library opens from its icon in the Dock.	开启「下滑打开 App 资源库」后，菜单栏显示聚焦按钮时，下滑打开 App 资源库；未显示该按钮时，下滑打开聚焦搜索。关闭「滑过末页打开 App 资源库」后，滑动会停在主屏幕最后一页，仍可点按程序坞里的图标打开 App 资源库。
+Page dots and app names change after a respring.	页面指示点和 App 名称的设置会在重新启动主屏幕后生效。
+ %@ is hiding the page dots.	 %@ 当前正隐藏页面指示点。
+ %@ is hiding the app names.	 %@ 当前正隐藏 App 名称。
+The App Library's own options are in Settings > Home Screen & App Library.	App 资源库的系统选项位于「设置 → 主屏幕与 App 资源库」。
+A web app opens one website in its own window, with its own icon on the Home Screen and in the Dock, as on a Mac. Its website data stays apart from your web browser's.	Web 应用可在独立窗口中打开网站，并在主屏幕和程序坞中显示专属图标，就像在 Mac 上一样。其网站数据与浏览器的数据分开保存。
+Web apps run on the engine of the Reynard browser (version %@). It is set up once with the first web app: copied from the Reynard app when that exact version is installed, else downloaded (about 114 MB). It takes about 305 MB on this iPad. Deleting the last web app deletes it.	Web 应用使用 Reynard 浏览器的引擎（版本 %@）。添加第一个 Web 应用时只需准备一次：已安装相同版本的 Reynard 就从中复制，否则下载约 114 MB。引擎会在这台 iPad 上占用约 305 MB；删除最后一个 Web 应用时也会一并删除引擎。
+Downloads once with the first web app (about 114 MB)	首次添加时下载（约 114 MB）
+Downloading the web engine… %@	正在下载 Web 引擎… %@
+Checking the web engine…	正在检查 Web 引擎…
+Setting up the web engine…	正在安装 Web 引擎…
+Copied from the Reynard app on this iPad	已从本机的 Reynard 复制
+Copied from Reynard	已从 Reynard 复制
+Downloaded	已下载
+The web engine could not be set up.	无法安装 Web 引擎。
+Just now	刚刚
+%dm ago	%d 分钟前
+%dh ago	%d 小时前
+Exceeded app memory limit	超出 App 内存上限
+System low on memory	系统内存不足
+Exceeded background memory budget	超出后台内存配额
+System memory pressure	系统内存压力过高
+System file cache limit reached	系统文件缓存达到上限
+System kernel memory full	系统内核内存不足
+Low storage memory pressure	储存空间不足导致内存压力
+Closed for low memory	因内存不足而关闭
+Low memory	内存不足
+Tweak Resource Breakdown	插件资源明细
+Measured while this page is open. Each part row is that part's own code and data; memory it uses while running counts in SpringBoard's total. CPU and wakeups are for all of SpringBoard.	数据在此页面打开时采集。每个组件仅列出自身的代码和数据；其运行时使用的内存计入 SpringBoard 总内存。CPU 和唤醒次数是整个 SpringBoard 的数据。
+Waiting for SpringBoard	正在等待 SpringBoard
+SpringBoard Memory (all of it)	SpringBoard 总内存
+%d other parts	其他 %d 个组件
+In Settings (this page's parts)	设置中的组件（此页面）
+SpringBoard CPU	SpringBoard CPU 占用率
+SpringBoard Wakeups	SpringBoard 唤醒次数
+%@ per second	每秒 %@ 次
+Measuring…	正在测量…
+System Address-Space Health	系统地址空间状态
+Some jailbreaks slowly use up the system's address spaces until apps stop opening. A restart resets it.	某些越狱环境会逐渐耗尽系统地址空间，导致 App 无法打开。重新启动设备可重置地址空间。
+Reading…	正在读取…
+Good	良好
+Restart Soon	建议尽快重启
+Restart Now	建议立即重启
+%@ leaked since the last restart	自上次重启以来已泄漏 %@ 个
+Performance Check	性能检查
+Runs only when you tap it.	仅在点按后运行。
+Cancel (%d %%)	取消（%d%%）
+Run Performance Check	运行性能检查
+Not run yet	尚未运行
+%@  (last %@)	%@（上次 %@）
+Single-Core	单核
+Multi-Core	多核
+Memory Copy	内存复制
+Timer Accuracy	计时器精度
+ ms late	 毫秒延迟
+Not measured	未测量
+Clipboard is empty	剪贴板为空
+Power Source: Power Adapter	电源来源：电源适配器
+Power Source: Battery	电源来源：电池
+Not Running	未运行
+Charging On Hold	充电已暂停
+Charging On Hold at %d%%	充电已暂停（%d%%）
+Charging to %d%%	正在充电至 %d%%
+Using Battery Until %d%%	使用电池供电至 %d%%
+Monthly Charge to 100%	每月充电至 100%
+Charging Can't Be Paused	无法暂停充电
+Using Battery: Power Source Unstable	电源不稳定，正在使用电池供电
+Not Charging: Power Adapter Too Weak	未在充电：电源适配器功率不足
+Not Charging: Power Adapter Too Weak (%d W)	未在充电：电源适配器功率不足（%d W）
+Not Charging: Battery Too Warm	未在充电：电池温度过高
+Not Charging: Battery Too Cold	未在充电：电池温度过低
+Charging On Hold by iPadOS	iPadOS 已暂停充电
+Sleep Guard Off	防止睡眠已关闭
+Since %@	自 %@ 起
+Less than a minute until %d%%	不到 1 分钟即可充至 %d%%
+%ld hour(s) until %d%%	约 %ld 小时后充至 %d%%
+%ld minute(s) until %d%%	约 %ld 分钟后充至 %d%%
+%ld hour(s) %ld minute(s) until %d%%	约 %ld 小时 %ld 分钟后充至 %d%%
+Cycle Count	循环次数
+Run on Power Adapter	使用电源适配器供电
+Battery Use	电池使用情况
+ Last cleared %@.	 上次清理：%@。
+Sometimes a process that has already quit, such as SpringBoard before a respring, leaves behind a request that keeps iPad awake. iPad then can't go into deep sleep with the screen off: the processor keeps running and the battery drains much faster than it does asleep, on some iPads by over 10% a day. Sleep Guard clears that leftover request when the screen goes off, so iPad sleeps and keeps its charge. It never acts while the screen is on or while something real keeps iPad awake, such as music, a download or a backup. MacStatusBar&Dock also pauses its own timers while the screen is off.	有些已退出的进程（例如重启主屏幕前的 SpringBoard）可能留下阻止 iPad 睡眠的请求。即使屏幕已关闭，iPad 也无法进入深度睡眠，处理器继续运行，电量消耗比正常睡眠时快得多，部分 iPad 每天可能多耗电超过 10%。「防止睡眠」会在熄屏后清理残留请求，让 iPad 正常休眠。亮屏时不会清理，播放音乐、下载或备份等确实需要保持唤醒的任务也不受影响。MacStatusBar&Dock 也会在熄屏时暂停自身的计时器。
+Stops charging at the level you choose while iPad stays plugged in, to reduce battery wear.	iPad 接着电源时，充到所选电量便会停止充电，以减少电池损耗。
+Charge Limit is not running right now.	充电上限当前未运行。
+Charge Limit is paused while MacStatusBar&Dock is off.	MacStatusBar&Dock 关闭时，充电上限会暂停。
+Charging to #%.	正在充电至 #%。
+Charging on hold. iPad is using the power adapter.	充电已暂停，iPad 正由电源适配器供电。
+Using the battery until it is down to #%, then charging on hold.	正在使用电池，电量降到 #% 后将暂停充电。
+Charging to #% until iPad is unplugged.	正在充电至 #%，拔掉电源后恢复原设定。
+Monthly full charge: charging to #%, then back to #%.	每月满充：先充至 #%，然后恢复到 #% 的上限。
+iPad can't pause charging with this power adapter, so it charges as usual until it is unplugged.	当前电源适配器无法暂停充电，拔电前 iPad 将照常充电。
+The power source keeps dropping out while iPad uses it, so iPad uses its battery until it is down to #%, then charges as usual.	供电反复中断，iPad 将使用电池直到电量降至 #%，然后照常充电。
+While iPad is plugged in, it runs on the power adapter and its battery keeps the charge it had, up to #%. Below #%, iPad charges to #% first.	接电时由电源适配器供电，电池保持原有电量，最高为 #%。低于 #% 时，iPad 会先充到 #%。
+While iPad is plugged in, it runs on the power adapter and its battery keeps the charge it had. Below #%, iPad charges to #% first.	接电时由电源适配器供电，电池保持原有电量。低于 #% 时，iPad 会先充到 #%。
+While iPad is plugged in, charging stops at #% to reduce battery wear and starts again at #%. About once a month iPad charges to #% to keep its battery reading accurate.	接电时充至 #% 停止，以减少电池损耗；电量降至 #% 时恢复充电。iPad 大约每月充到 #% 一次，以保持电量读数准确。
+While iPad is plugged in, charging stops at #% to reduce battery wear and starts again at #%. Plugged in above #%, iPad keeps its charge where it is.	接电时充至 #% 停止，以减少电池损耗；电量降至 #% 时恢复充电。接电时若电量高于 #%，会保持当前电量。
+Not charging.	未在充电。
+Not charging: the power adapter (# W) gives less power than iPad is using.	未在充电：适配器（# W）的供电功率低于 iPad 当前用电功率。
+Not charging: the power adapter gives less power than iPad is using.	未在充电：适配器的供电功率低于 iPad 当前用电功率。
+Not charging: the battery is too warm.	未在充电：电池温度过高。
+Not charging: the battery is too cold.	未在充电：电池温度过低。
+Charging is on hold by iPadOS.	iPadOS 已暂停充电。
+Charging is on hold.	充电已暂停。
+Fully charged.	电池已充满。
+Adds these to Spotlight, after Apple's own results. Tweak Settings Pages: your tweaks' settings pages and their settings, MacStatusBar&Dock's too, open from Spotlight. Typing an action's name brings it to the top. Desktop and Downloads needs Files allowed in Settings > Siri & Search.	将这些项目添加到聚焦搜索，排在 Apple 的结果之后。可直接打开插件的设置页面和设置项，包括本插件。输入操作名称会将其置顶。搜索桌面与下载时，请在「设置 → Siri 与搜索」中允许「文件」参与搜索。
+Extend to External Display (Experimental)	扩展到外接显示器（实验功能）
+Full-Screen Apps Fill the Display	全屏应用填满显示器
+Keyboard Button in Status Bar	状态栏键盘按钮
+Text and Window Size	文字和窗口大小
+Text and Window Size sets how much fits on the display. 	文字和窗口大小可调整显示器的可用空间。 
+The display's resolution is in the menu bar's Display menu. When you unplug the display, its windows open on the iPad.	显示器分辨率位于菜单栏的显示器菜单中。拔掉显示器后，其窗口将在 iPad 上打开。
+With a hardware keyboard or a minimized keyboard, the keyboard and dictation buttons iPadOS shows at the bottom of the screen move into the status bar.	连接外接键盘或最小化键盘时，将 iPadOS 在屏幕底部显示的键盘及听写按钮移到状态栏。
+Esc Ends Typing in Windows: Esc puts away the text cursor in a windowed app, like clicking the desktop. Terminal apps keep their Esc.	按 Esc 结束窗口内的输入：在小窗中按 Esc 可退出文本输入，就像点按桌面。终端类应用仍保留原有的 Esc 功能。
+App Size: 	App 大小：
+Add App to Folder	添加 App 到文件夹
+Page %@	第 %@ 页
+Full	已满
+Developer	开发者
+Bundle ID	包标识符
+Source	来源
+System App	系统 App
+Sideloaded	侧载安装
+%@ app, %@ data	App %@，数据 %@
+%@ app	App %@
+%@ in use now	当前占用 %@
+Process ID	进程 ID
+Requires	系统要求
+iPadOS %@ or later	iPadOS %@ 或更高版本
+App Store ID	App Store 编号
+Open Data in Filza	在 Filza 中打开数据

@@ -1,0 +1,1 @@
+{ entry = { bundle = "DockMagnificationPrefs"; cell = PSLinkCell; detail = DMRootListController; icon = icon.png; isController = 1; label = "Dock"; }; }

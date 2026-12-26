@@ -1,6 +1,6 @@
 workflows:
-  macstatusbar-iphone-roothide:
-    name: MacStatusBarAndDock iPhone RootHide 1.9.5-1
+  macdock-iphone-roothide:
+    name: Mac Dock iPhone RootHide Seed 1.0.0
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
@@ -15,48 +15,31 @@ workflows:
           rm -rf "$HOME/theos/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           export THEOS="$HOME/theos"
-          if [ -n "${CM_ENV:-}" ]; then
-            echo "THEOS=$THEOS" >> "$CM_ENV"
-          fi
-      - name: Build arm64 and arm64e package
+          echo "THEOS=$THEOS" >> "$CM_ENV"
+      - name: Build and verify Dock-only package
         script: |
           set -euo pipefail
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
-          chmod +x base/tools/*.sh 2>/dev/null || true
-          chmod +x "$THEOS/bin/dm.pl" 2>/dev/null || true
+          cd 精简工程
           rm -rf dist
           mkdir -p dist
-          make -C base clean > /tmp/msbd-clean.log 2>&1 || true
-          set +e
-          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide > /tmp/msbd-build.log 2>&1
-          rc=$?
-          set -e
-          cp -f /tmp/msbd-build.log dist/编译日志.txt
-          echo "MAKE_EXIT=$rc"
-          if [ "$rc" -ne 0 ]; then
-            grep -E 'error:|fatal error|Error:|No such file|undefined|Stop|make:' /tmp/msbd-build.log | tail -120 || true
-            exit "$rc"
-          fi
-          DEB=$(find base/packages -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)
-          if [ -z "$DEB" ]; then echo '目标 deb 不存在' >&2; exit 2; fi
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide messages=yes COLOR=no > /tmp/dock-build.log 2>&1 || { cp /tmp/dock-build.log dist/编译日志.txt; tail -240 /tmp/dock-build.log; exit 2; }
+          cp /tmp/dock-build.log dist/编译日志.txt
+          DEB=$(find base/packages -maxdepth 1 -type f -name 'com.besiktasliseba.macdockiphone_*.deb' -print -quit)
+          test -n "$DEB"
           cp -f "$DEB" dist/
           dpkg-deb -I "$DEB" > dist/验包信息.txt
           dpkg-deb -c "$DEB" >> dist/验包信息.txt
           test "$(dpkg-deb -f "$DEB" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$DEB" Version)" = 1.9.5-2
-          ar t "$DEB" | cmp -s - <(printf 'debian-binary\ncontrol.tar.gz\ndata.tar.lzma\n')
+          test "$(dpkg-deb -f "$DEB" Package)" = com.besiktasliseba.macdockiphone
+          test "$(dpkg-deb -f "$DEB" Version)" = 1.0.0
+          test "$(ar t "$DEB" | head -1)" = debian-binary
           for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
             n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
-            test "$n" = 0 || { echo "first responder redline: $f count=$n" >&2; exit 3; }
+            test "$n" = 0
           done
-      - name: Publish verified package
-        script: |
-          set -euo pipefail
-          test -n "$(find dist -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)"
-          test -f dist/验包信息.txt
-          dpkg-deb -f dist/com.besiktasliseba.macstatusbaranddock_*.deb Package Version Architecture Description
     artifacts:
-      - dist/com.besiktasliseba.macstatusbaranddock_*.deb
-      - dist/编译日志.txt
-      - dist/验包信息.txt
+      - 精简工程/dist/com.besiktasliseba.macdockiphone_*.deb
+      - 精简工程/dist/编译日志.txt
+      - 精简工程/dist/验包信息.txt

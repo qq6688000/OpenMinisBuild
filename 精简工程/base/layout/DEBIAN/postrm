@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    rm -f /var/jb/Library/PreferenceLoader/Preferences/MacDockPrefs.plist
+fi
+exit 0

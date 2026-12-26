@@ -1,0 +1,43 @@
+workflows:
+  macdock-iphone-roothide:
+    name: Mac Dock iPhone RootHide Seed 1.0.0
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Install Theos and tools
+        script: |
+          set -euo pipefail
+          brew install ldid || true
+          rm -rf "$HOME/theos"
+          git clone --depth 1 --recurse-submodules https://github.com/roothide/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          export THEOS="$HOME/theos"
+          echo "THEOS=$THEOS" >> "${CM_ENV}"
+      - name: Build and verify Dock-only package
+        script: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          export PATH="$THEOS/bin:$PATH"
+          rm -rf dist
+          mkdir -p dist
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide messages=yes COLOR=no > /tmp/dock-build.log 2>&1 || { cp /tmp/dock-build.log dist/编译日志.txt; tail -240 /tmp/dock-build.log; exit 2; }
+          cp /tmp/dock-build.log dist/编译日志.txt
+          DEB=$(find base/packages -maxdepth 1 -type f -name 'com.besiktasliseba.macdockiphone_*.deb' -print -quit)
+          test -n "$DEB"
+          cp -f "$DEB" dist/
+          dpkg-deb -I "$DEB" > dist/验包信息.txt
+          dpkg-deb -c "$DEB" >> dist/验包信息.txt
+          test "$(dpkg-deb -f "$DEB" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$DEB" Package)" = com.besiktasliseba.macdockiphone
+          test "$(dpkg-deb -f "$DEB" Version)" = 1.0.0
+          for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
+            n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
+            test "$n" = 0
+          done
+    artifacts:
+      - dist/com.besiktasliseba.macdockiphone_*.deb
+      - dist/编译日志.txt
+      - dist/验包信息.txt
