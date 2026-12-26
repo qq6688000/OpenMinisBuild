@@ -29,13 +29,13 @@ workflows:
           mkdir -p dist
           make -C base clean > /tmp/msbd-clean.log 2>&1 || true
           set +e
-          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide > /tmp/msbd-build.log 2>&1
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide messages=yes COLOR=no > /tmp/msbd-build.log 2>&1
           rc=$?
           set -e
           cp -f /tmp/msbd-build.log dist/编译日志.txt
           echo "MAKE_EXIT=$rc"
           if [ "$rc" -ne 0 ]; then
-            grep -E 'error:|fatal error|Error:|No such file|undefined|Stop|make:' /tmp/msbd-build.log | tail -120 || true
+            tail -300 /tmp/msbd-build.log || true
             exit "$rc"
           fi
           DEB=$(find base/packages -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)
