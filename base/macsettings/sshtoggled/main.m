@@ -822,7 +822,7 @@ static NSData *EnrichQuitSetDataForDasd(NSData *raw) {
 }
 static int CopyQuitSetForDasd(void) {
     if (Exists(kMSBDPrewarmQuitSetFile_NS)) return 1;
-    NSData *d = MobileFileData(@QUITSETPREFS);
+    NSData *d = MobileFileData(QUITSETPREFS_NS);
 #ifdef MSBD_PREWARM_DEFAULT_H
     d = EnrichQuitSetDataForDasd(d);
 #endif
@@ -1044,7 +1044,7 @@ static void GiveBackStageManager(NSString *why) {
 // happened; logic test B1). The same rule (common/PointerAnim.h): only while it is still off as we left it. Done AS mobile in a child of this
 // helper (--ptranim-giveback): Apple's own setter, as Settings' switch and SpringBoard call it, writes mobile's value and tells every process.
 static void GiveBackPointerAnimations(NSString *why) {
-    const char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
+    char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
@@ -1116,7 +1116,7 @@ static int OptPerfGiveBackAsMobile(void) {
     return restores.count ? 10 : 11;
 }
 static void GiveBackOptPerf(NSString *why) {
-    const char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
+    char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
@@ -1133,7 +1133,7 @@ static void GiveBackOptPerf(NSString *why) {
 // path the domains are used through, never root's view of mobile's.
 static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatusbar.prewarm", "com.besiktasliseba.macstatusbar.prewarm.diag" };
 static void ForgetPrewarmPrefs(NSString *why) {
-    const char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
+    char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
