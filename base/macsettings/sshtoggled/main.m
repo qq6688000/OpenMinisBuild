@@ -320,7 +320,7 @@ static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 static void ELog(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt); NSString *line = [[NSString alloc] initWithFormat:fmt arguments:ap]; va_end(ap);
     struct stat st;
-    if (stat(ELOGFILE, &st) == 0 && st.st_size > 64 * 1024) rename(ELOGFILE, ELOGFILE ".old");
+    if (stat(ELOGFILE, &st) == 0 && st.st_size > 64 * 1024) { char old[PATH_MAX]; snprintf(old, sizeof(old), "%s.old", ELOGFILE); rename(ELOGFILE, old); };
     FILE *f = fopen(ELOGFILE, "a"); if (!f) return;
     char when[32]; time_t now = time(NULL); struct tm tm; localtime_r(&now, &tm); strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);   // (no date formatter made per line)
     fprintf(f, "%s %s\n", when, line.UTF8String); fclose(f);
@@ -793,7 +793,7 @@ static NSDictionary *MobilePlist(NSString *path) {   // (as NSDictionary's dicti
 // postinst's own cp ran as root, so a link planted at the set's file was followed and the file it named copied where mobile reads it (audit L22).
 // 0 copied; 1 nothing to do (dasd's file is there already -- SpringBoard's own, or anything at its name, a link too, is left alone --, or there is
 // no plain file of the set); 2 not written.
-#define QUITSETPREFS PREFSDIR "/com.besiktasliseba.macstatusbar.prewarm.plist"
+#define QUITSETPREFS jbroot("/var/mobile/Library/Preferences/com.besiktasliseba.macstatusbar.prewarm.plist")
 static BOOL PrewarmAppsOffForMobile(void) {
     CFStringRef dom = CFSTR("com.besiktasliseba.macstatusbar");
     CFPreferencesSynchronize(dom, CFSTR("mobile"), kCFPreferencesAnyHost);
@@ -1188,7 +1188,7 @@ static void RestoreForOff(NSString *how, NSString *why) {
 static void PrepareForOn(NSString *why) {
     NSString *status = DpkgStatus();
     unlink(OFFMARKER);
-    unlink(ESTATEDIR "/msb-off-alert");   // (plan 3d-7: switched on again, so no "Mac Status Bar Is Off" alert may be shown any more)
+    unlink(jbroot("/var/lib/sshtoggled-engines/msb-off-alert"));   // (plan 3d-7: switched on again, so no "Mac Status Bar Is Off" alert may be shown any more)
     notify_post(MS_AUTOLOCK_CHECK);   // (2 hours lowered at the switch-off: given back by the SpringBoard that keeps it)
     notify_post(MSBD_GATE_STATE);
     if (!TweakMeantToRun()) { ELog(@"%@: MacStatusBar&Dock is off (untested iPadOS or safe mode) -- no engine choice applied", why); return; }
@@ -1210,7 +1210,7 @@ static void CheckMacStatusBarOff(NSString *reason) {
     NSString *how = nil;
     BOOL off = MacStatusBarSwitchedOff(status, &how);
     if (alive == (uint64_t)sbpid || !off) return;   // running, or not switched off: nothing to do
-    if (Exists(OFFMARKER)) return;   // already given back for this switch-off (by the watcher)
+    if (Exists(OFFMARKER_NS)) return;   // already given back for this switch-off (by the watcher)
     RestoreForOff(how, [NSString stringWithFormat:@"%@, fallback: not loaded in SpringBoard %d, heartbeat %llu", reason, sbpid, alive]);
     OfferRespring(how);
 }
@@ -1225,7 +1225,7 @@ static BOOL ConfigMayHaveChanged(void) {
         struct stat st;
         if (stat(paths[i], &st) == 0) { now.m[i] = st.st_mtimespec; now.i[i] = st.st_ino; now.z[i] = st.st_size; }
     }
-    now.e[0] = Exists(OFFMARKER); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists([ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"]);
+    now.e[0] = Exists(OFFMARKER_NS); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists([ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"]);
     BOOL changed = !have || memcmp(&now, &last, sizeof(now)) != 0;
     last = now; have = YES;
     return changed;
@@ -1245,13 +1245,13 @@ static void EvaluateMacStatusBarConfig(NSString *source) {
         BOOL off = MacStatusBarSwitchedOff(statusCache, &how);
         NSString *last = [NSString stringWithContentsOfFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] encoding:NSUTF8StringEncoding error:nil];
         NSString *now = off ? @"off" : @"on";
-        if (!off && Exists(OFFMARKER)) { unlink(OFFMARKER); unlink(ESTATEDIR "/msb-off-alert"); notify_post(MS_AUTOLOCK_CHECK); notify_post(MSBD_GATE_STATE); }   // (a stale marker must never keep a running Mac Status Bar from holding its engine)
+        if (!off && Exists(OFFMARKER_NS)) { unlink(OFFMARKER); unlink(jbroot("/var/lib/sshtoggled-engines/msb-off-alert")); notify_post(MS_AUTOLOCK_CHECK); notify_post(MSBD_GATE_STATE); }   // (a stale marker must never keep a running Mac Status Bar from holding its engine)
         if ([last isEqualToString:now]) return;
         mkdir(ESTATEDIR, 0755);
         [now writeToFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
         if (!last) { ELog(@"MSB watcher: Mac Status Bar is %@ (first look)", now); return; }
         ELog(@"MSB watcher: Mac Status Bar switched %@ (noticed by %@)", now, source);
-        if (off) { if (!Exists(OFFMARKER)) RestoreForOff(how, source); }
+        if (off) { if (!Exists(OFFMARKER_NS)) RestoreForOff(how, source); }
         else PrepareForOn(@"switched on again");
     }
 }
