@@ -82,18 +82,21 @@ extern char **environ;
 // ---- 1. SSH ----------------------------------------------------------------------------------------------------------------------------------------
 static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 #define LAUNCHCTL jbroot("/usr/bin/launchctl")
+#define LAUNCHCTL_NS jbroot(@"/usr/bin/launchctl")
 #define SSHD_PLIST jbroot("/Library/LaunchDaemons/com.openssh.sshd.plist")
+#define SSHD_PLIST_NS jbroot(@"/Library/LaunchDaemons/com.openssh.sshd.plist")
 #define STATE_FILE jbroot("/var/mobile/.sshtoggle-state")
+#define STATE_FILE_NS jbroot(@"/var/mobile/.sshtoggle-state")
 
-static int run(char *const argv[]) {
+static int run(const char *const argv[]) {
     pid_t pid;
-    if (posix_spawn(&pid, argv[0], NULL, NULL, argv, environ) != 0) return -1;
+    if (posix_spawn(&pid, (char *)argv[0], NULL, NULL, (char *const *)argv, environ) != 0) return -1;
     int status = 0;
     waitpid(pid, &status, 0);
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 static int sshdLoaded(void) {
-    char *argv[] = { LAUNCHCTL, "list", "com.openssh.sshd", NULL };
+    const char *argv[] = { LAUNCHCTL, "list", "com.openssh.sshd", NULL };
     FILE *dn = freopen("/dev/null", "w", stdout); (void)dn;
     int rc = run(argv);
     return rc == 0;
@@ -102,7 +105,9 @@ static int sshdLoaded(void) {
 // mobile's home is still written for one release (Mac Status Bar's menu bar reads it), but only through a descriptor opened with O_NOFOLLOW and checked
 // to be a plain file with one link before anything is changed: a symlink or hard link planted there by mobile is refused, never followed.
 #define STATE_DIR jbroot("/var/lib/sshtoggled-engines")
-#define STATE_FILE_NEW STATE_DIR "/ssh-state"
+#define STATE_DIR_NS jbroot(@"/var/lib/sshtoggled-engines")
+#define STATE_FILE_NEW jbroot("/var/lib/sshtoggled-engines/ssh-state")
+#define STATE_FILE_NEW_NS jbroot(@"/var/lib/sshtoggled-engines/ssh-state")
 // (1.7.6: the line common/SSHSwitch.h reads -- 1 or 0 first, as before, then the wish acted on, the result and a count of answers -- and then
 // kMSBDSSHStateNote, so Settings' row, the menu bar's icon and the Control Center control show the new state at once)
 static unsigned long gSSHAnswers = 0;   // (the count goes on from the file's at the daemon's start: a switch tells a new answer from an old one)
@@ -111,7 +116,8 @@ static unsigned long gSSHAnswers = 0;   // (the count goes on from the file's at
 // legacy file, which has the new state (1.7.6 review n1).
 static BOOL writeStateNew(int on, int wish, int result) {
     mkdir(STATE_DIR, 0755);
-    char tmp[] = STATE_DIR "/.ssh-state.XXXXXX";
+    char tmp[PATH_MAX];
+    snprintf(tmp, sizeof(tmp), "%s/.ssh-state.XXXXXX", STATE_DIR);
     int fd = mkstemp(tmp);
     if (fd < 0) { unlink(STATE_FILE_NEW); return NO; }
     if (!gSSHAnswers) gSSHAnswers = MSBDSSHReadStateFrom(STATE_FILE_NEW, NULL).count;
@@ -141,8 +147,8 @@ static void writeState(int on) { writeStateAnswer(on, -1, kMSBDSSHResultNone); }
 static void SSHBackOnLater(const char *why);
 static void apply(int on) {
     BOOL plist = access(SSHD_PLIST, F_OK) == 0;
-    if (on) { char *argv[] = { LAUNCHCTL, "load", "-w", SSHD_PLIST, NULL }; run(argv); }
-    else    { char *argv[] = { LAUNCHCTL, "unload", "-w", SSHD_PLIST, NULL }; run(argv); }
+    if (on) { const char *argv[] = { LAUNCHCTL, "load", "-w", SSHD_PLIST, NULL }; run(argv); }
+    else    { const char *argv[] = { LAUNCHCTL, "unload", "-w", SSHD_PLIST, NULL }; run(argv); }
     int now = sshdLoaded();
     int result = now == on ? kMSBDSSHResultDone : (!plist ? kMSBDSSHResultNotInstalled : (on ? kMSBDSSHResultNoStart : kMSBDSSHResultNoStop));
     writeStateAnswer(now, on ? 1 : 0, result);
@@ -210,7 +216,8 @@ static NSString *PrefsDaemonSignature(void) {   // every running cfprefsd as "pi
     return [found componentsJoinedByString:@","];
 }
 static NSString *gPrefsDaemons = nil;   // (the cfprefsd processes this helper's settings copy belongs to; set when the daemon starts)
-static char gSelfPath[PATH_MAX] = jbroot("/usr/libexec/sshtoggled");
+static char gSelfPath[PATH_MAX];
+static void InitSelfPath(void) { strlcpy(gSelfPath, jbroot("/usr/libexec/sshtoggled"), sizeof(gSelfPath)); }
 // The work that can be asked for, and is still to be done (a request waiting out its 2 s burst limit, or a package transaction): it is done again
 // after starting over too, whoever notices the restart first (the 10 s check included).
 enum { kWorkEngines = 1, kWorkLines = 2, kWorkSSH = 4, kWorkEject = 8, kWorkIClean = 16, kWorkWebApp = 32 };
@@ -374,7 +381,7 @@ static BOOL Exists(NSString *path) { struct stat st; return lstat(path.fileSyste
 static BOOL OwnedByPackage(NSString *pkg, NSString *name) {
     NSString *list = [NSString stringWithContentsOfFile:[jbroot(@"/var/lib/dpkg/info") stringByAppendingPathComponent:[pkg stringByAppendingPathExtension:@"list"]] encoding:NSUTF8StringEncoding error:nil];
     if (!list) return NO;
-    NSString *a = [jbroot(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *b = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", name];
+    NSString *a = [jbroot(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *b = [TWEAKDIR_NS stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]];
     for (NSString *line in [list componentsSeparatedByString:@"\n"]) if ([line isEqualToString:a] || [line isEqualToString:b]) return YES;
     return NO;
 }
@@ -393,7 +400,7 @@ static NSString *LibraryOwner(NSString *name) {
         owners = [NSMutableDictionary dictionary]; ino = st.st_ino; size = st.st_size; mtime = st.st_mtimespec;
     }
     if (owners[name]) return owners[name].length ? owners[name] : nil;
-    NSString *a = [jbroot(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *b = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", name];
+    NSString *a = [jbroot(@"/Library/MobileSubstrate/DynamicLibraries") stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *b = [TWEAKDIR_NS stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]];
     NSString *dir = jbroot(@"/var/lib/dpkg/info"), *owner = @"", *file = [NSString stringWithFormat:@"/%@.dylib", name];
     for (NSString *f in [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil] sortedArrayUsingSelector:@selector(compare:)]) {
         if (![f hasSuffix:@".list"]) continue;
@@ -457,20 +464,20 @@ static NSString *EngineToKeep(NSString *status, BOOL *windowing, BOOL *picked) {
     NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyPrefs_NS], *record = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyRecord_NS];
     NSArray<NSString *> *renamed = [LoadRecord() array];
     NSString *(^path)(NSString *) = ^NSString *(NSString *lib) {
-        NSString *dylib = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", lib];
-        return Exists(dylib) ? dylib : [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", lib];
+        NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]];
+        return Exists(dylib) ? dylib : [TWEAKDIR_NS stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"disabled"]];
     };
     return MSBDDefaultEngine(^BOOL(NSString *e) {
         if (!MSBDPackageOnDisk(status, pkgs[e])) return NO;
         NSString *lib = libs[e][0];
-        return MSBDExEngineCanBeDefault(lib, choicy, record, renamed, Exists([NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", lib]), Exists([NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", lib]));
+        return MSBDExEngineCanBeDefault(lib, choicy, record, renamed, Exists([TWEAKDIR_NS stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"dylib"]]), Exists([TWEAKDIR_NS stringByAppendingPathComponent:[lib stringByAppendingPathExtension:@"disabled"]]));
     }, path);
 }
 // Control Center Style (1.8.0, common/CCStyle.h): the style for mobile by the one rule, from the real state -- BigSurCenter installed (its library,
 // .dylib or our .disabled, owned by a package on disk) and not switched off by the user themselves (in Choicy, or iCleaner Pro's rename, not ours:
 // ExclusiveChoice.h). *bscPackage: BigSurCenter's package, nil when it is not installed. BigSurCenter loads only with its own style.
 static int ChosenCCStyle(NSString *status, NSString **bscPackage) {
-    BOOL there = Exists(TWEAKDIR_NS "/BigSurCenter.dylib") || Exists(TWEAKDIR_NS "/BigSurCenter.disabled");
+    BOOL there = Exists([TWEAKDIR_NS stringByAppendingPathComponent:@"BigSurCenter.dylib"]) || Exists([TWEAKDIR_NS stringByAppendingPathComponent:@"BigSurCenter.disabled"]);
     NSString *owner = there ? LibraryOwner(@"BigSurCenter") : nil;
     BOOL installed = owner && MSBDPackageOnDisk(status, owner);
     if (bscPackage) *bscPackage = installed ? owner : nil;
@@ -483,7 +490,7 @@ static int ChosenCCStyle(NSString *status, NSString **bscPackage) {
 // or not (KT 3 Nov), so Destra is kept out then. *destraPackage: Destra's package, nil when it is not installed. Destra loads only with its own
 // style.
 static int ChosenBannerStyle(NSString *status, NSString **destraPackage) {
-    BOOL there = Exists(TWEAKDIR_NS "/MacOSNotifications.dylib") || Exists(TWEAKDIR_NS "/MacOSNotifications.disabled");
+    BOOL there = Exists([TWEAKDIR_NS stringByAppendingPathComponent:@"MacOSNotifications.dylib"]) || Exists([TWEAKDIR_NS stringByAppendingPathComponent:@"MacOSNotifications.disabled"]);
     NSString *owner = there ? LibraryOwner(@"MacOSNotifications") : nil;
     BOOL installed = owner && MSBDPackageOnDisk(status, owner);
     if (destraPackage) *destraPackage = installed ? owner : nil;
@@ -505,7 +512,7 @@ static void TellSpringBoardChanged(unsigned what) {
 }
 static void EnableOurs(NSString *name, NSMutableOrderedSet *record, NSString *why) {   // only a library WE disabled is renamed back
     if (![record containsObject:name]) return;
-    NSString *dylib = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", name], *disabled = [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", name];
+    NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *disabled = [TWEAKDIR_NS stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"disabled"]];
     if (IsRegular(disabled) && !Exists(dylib)) {
         if (rename(disabled.fileSystemRepresentation, dylib.fileSystemRepresentation) != 0) { ELog(@"%@: could not enable (%s) -- left as it is", name, strerror(errno)); return; }
         ELog(@"%@: enabled again (%@)", name, why);
@@ -523,7 +530,7 @@ static void GiveBackAll(NSString *why) {
 // A library of `pkg` renamed to .disabled, as iCleaner Pro does, and recorded as ours (the checks below; anything unexpected is left alone, said
 // in the log). why: whose choice keeps it out. YES when it was renamed now.
 static BOOL DisableOurs(NSString *name, NSString *pkg, NSMutableOrderedSet *record, NSString *why) {
-    NSString *dylib = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", name], *disabled = [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", name];
+    NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"dylib"]], *disabled = [TWEAKDIR_NS stringByAppendingPathComponent:[name stringByAppendingPathExtension:@"disabled"]];
     if (!Exists(dylib)) return NO;   // (already disabled, by us or by the user)
     if (!IsRegular(dylib)) { ELog(@"%@: not a plain file -- left alone", name); return NO; }
     if (!OwnedByPackage(pkg, name)) { ELog(@"%@: not in %@'s file list -- left alone", name, pkg); return NO; }
@@ -644,7 +651,7 @@ static void ApplyEngineRenames(NSString *reason, NSString *status) {
     NSMutableOrderedSet *record = LoadRecord();
     // (what loads before the renames, from the libraries' files themselves: what SpringBoard is told changed -- not the record: a library of ours the
     //  user renamed back in iCleaner Pro and the helper renamed again is the same record and a different SpringBoard)
-    BOOL (^loads)(NSString *) = ^BOOL(NSString *n) { return Exists([NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", n]); };
+    BOOL (^loads)(NSString *) = ^BOOL(NSString *n) { return Exists([TWEAKDIR_NS stringByAppendingPathComponent:[n stringByAppendingPathExtension:@"dylib"]]); };
     NSMutableSet *loadedBefore = [NSMutableSet set];
     for (NSString *n in MSBDExAllLibs()) if (loads(n)) [loadedBefore addObject:n];
     BOOL (^moved)(NSArray *) = ^BOOL(NSArray *l) { for (NSString *n in l) if (loads(n) != [loadedBefore containsObject:n]) return YES; return NO; };
@@ -716,10 +723,10 @@ static NSInteger ChoicyMode(NSDictionary *sb) {   // Choicy's allow/deny mode: 1
     return (v == 1 || v == 2) ? v : 0;
 }
 static BOOL MacStatusBarSwitchedOff(NSString *status, NSString **how) {
-    NSString *dylib = TWEAKDIR_NS "/MacStatusBar.dylib", *disabled = TWEAKDIR_NS "/MacStatusBar.disabled";
+    NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:@"MacStatusBar.dylib"], *disabled = [TWEAKDIR_NS stringByAppendingPathComponent:@"MacStatusBar.disabled"];
     if (!Exists(dylib) && IsRegular(disabled)) { *how = @"iCleaner Pro"; return YES; }
     if (!MSBDPackageOnDisk(status, @"com.opa334.choicy")) return NO;
-    NSDictionary *c = [NSDictionary dictionaryWithContentsOfFile:PREFSDIR_NS "/com.opa334.choicyprefs.plist"];
+    NSDictionary *c = [NSDictionary dictionaryWithContentsOfFile:[PREFSDIR_NS stringByAppendingPathComponent:@"com.opa334.choicyprefs.plist"]];
     if ([c[@"globalDeniedTweaks"] isKindOfClass:[NSArray class]] && [c[@"globalDeniedTweaks"] containsObject:@"MacStatusBar"]) { *how = @"Choicy (all processes)"; return YES; }
     NSDictionary *sb = [c[@"appSettings"] isKindOfClass:[NSDictionary class]] ? c[@"appSettings"][@"com.apple.springboard"] : nil;
     if ([sb isKindOfClass:[NSDictionary class]] && MSBDExChoicyBool(sb[@"customTweakConfigurationEnabled"])) {   // (ExclusiveChoice.h: a value that is no switch is off, never an exception)
@@ -794,7 +801,7 @@ static BOOL PrewarmAppsOffForMobile(void) {
     int stored = MSBDPrewarmAppsStored(v);
     if (v) CFRelease(v);
     if (stored < 0) {
-        NSDictionary *msb = MobilePlist(PREFSDIR_NS "/com.besiktasliseba.macstatusbar.plist");
+        NSDictionary *msb = MobilePlist([PREFSDIR_NS stringByAppendingPathComponent:@"com.besiktasliseba.macstatusbar.plist"]);
         id pv = msb[@"prewarmApps"];
         if (pv) stored = MSBDPrewarmAppsStored((__bridge CFTypeRef)pv);
     }
@@ -830,7 +837,7 @@ static void SetMobilePrefs(NSString *domain, NSDictionary *user) {   // the doma
     if (keys) CFRelease(keys);
     for (NSString *k in user) CFPreferencesSetValue((__bridge CFStringRef)k, (__bridge CFPropertyListRef)user[k], d, CFSTR("mobile"), kCFPreferencesAnyHost);
     CFPreferencesSynchronize(d, CFSTR("mobile"), kCFPreferencesAnyHost);
-    NSString *path = [NSString stringWithFormat:PREFSDIR_NS "/%@.plist", domain];
+    NSString *path = [PREFSDIR_NS stringByAppendingPathComponent:[domain stringByAppendingPathExtension:@"plist"]];
     AsMobile(^BOOL{ return [user writeToFile:path atomically:YES]; });
 }
 static BOOL GiveBackDomain(NSString *dir, NSString *domain, NSString *notifyName) {
@@ -849,7 +856,7 @@ static void CopyAsMobile(NSString *from, NSString *to) {
 }
 static void GiveBackEngineSettings(void) {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *a = PREFSDIR_NS "/MacStatusBar-AerialUserSettings";   // Aerial 5.0: its settings and its two per-app lists
+    NSString *a = [PREFSDIR_NS stringByAppendingPathComponent:@"MacStatusBar-AerialUserSettings"];   // Aerial 5.0: its settings and its two per-app lists
     if (GiveBackDomain(a, @"jp.uzra.aerial", @"jp.uzra.aerial/ReloadPrefs")) {
         for (NSString *f in @[@"FlexResizeBlacklist.plist", @"KeyboardAvoidanceWhitelist.plist"]) {
             NSString *saved = [a stringByAppendingPathComponent:f], *live = [jbroot(@"/var/mobile/Library/Aerial") stringByAppendingPathComponent:f];
@@ -857,30 +864,32 @@ static void GiveBackEngineSettings(void) {
         }
         AsMobile(^BOOL{ return [fm removeItemAtPath:a error:nil]; });
     }
-    NSString *m = PREFSDIR_NS "/MacStatusBar-MilkyWayUserSettings";
+    NSString *m = [PREFSDIR_NS stringByAppendingPathComponent:@"MacStatusBar-MilkyWayUserSettings"];
     if (GiveBackDomain(m, @"jp.akusio.milkyway4.scalemode", nil)) AsMobile(^BOOL{ return [fm removeItemAtPath:m error:nil]; });
-    NSString *z = PREFSDIR_NS "/MacStatusBar-ZetsuUserSettings";
+    NSString *z = [PREFSDIR_NS stringByAppendingPathComponent:@"MacStatusBar-ZetsuUserSettings"];
     BOOL z1 = GiveBackDomain(z, @"jp.dcsyhi.zetsu", @"jp.dcsyhi.zetsuprefs/prefsupdated"), z2 = GiveBackDomain(z, @"jp.dcsyhi.zetsuothers", @"jp.dcsyhi.zetsuprefs/prefsupdated");
     if (z1 || z2) AsMobile(^BOOL{ return [fm removeItemAtPath:z error:nil]; });
 }
 // Choicy: our own changes only. Mac Status Bar's Settings records every change it makes to Choicy's lists (MacStatusBar-ChoicyChanges.plist:
 // list -> entry -> "added"/"removed", the net effect). Each is undone only if the entry is still as we left it; nothing else in Choicy is touched
 // (entries the user added, removed or changed later stay as they are). No record = Choicy is left alone.
-#define CHOICYPREFS PREFSDIR "/com.opa334.choicyprefs.plist"
-#define CHOICYRECORD PREFSDIR "/MacStatusBar-ChoicyChanges.plist"
+#define CHOICYPREFS jbroot("/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define CHOICYPREFS_NS jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define CHOICYRECORD jbroot("/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
+#define CHOICYRECORD_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
 // (the lists a record names and the give-back itself: common/ExclusiveChoice.h, the table's libraries only -- the window engines, BigSurCenter,
 //  Destra's: 1.8.0, so a switch-off or the removal never leaves BigSurCenter kept out of SpringBoard by us)
 static NSArray *UndoOurChoicyChanges(NSMutableDictionary *prefs, NSDictionary *record) { return MSBDExChoicyUndo(prefs, record); }   // (what was undone, and what was left as the user has it)
 static void GiveBackChoicyEngines(void) {
-    NSDictionary *record = MobilePlist(@CHOICYRECORD);
+    NSDictionary *record = MobilePlist(CHOICYRECORD_NS);
     if (!record) { ELog(@"MSB off: no record of our Choicy changes -- Choicy left as it is"); return; }
-    NSMutableDictionary *cur = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *cur = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     if (!cur) { ELog(@"MSB off: Choicy's settings unreadable -- left as they are"); return; }
     NSDictionary *before = [cur copy];
     NSArray *log = UndoOurChoicyChanges(cur, record);
     ELog(@"MSB off: Choicy: %@", log.count ? [log componentsJoinedByString:@"; "] : @"nothing recorded");
     if (![cur isEqualToDictionary:before]) {
-        AsMobile(^BOOL{ return [cur writeToFile:@CHOICYPREFS atomically:YES]; });
+        AsMobile(^BOOL{ return [cur writeToFile:CHOICYPREFS_NS atomically:YES]; });
         notify_post("com.opa334.choicyprefs/ReloadPrefs");
     }
     AsMobile(^BOOL{ return unlink(CHOICYRECORD) == 0; });   // (Mac Status Bar makes a new record when it is on again and an engine is applied)
@@ -890,19 +899,19 @@ static void GiveBackChoicyEngines(void) {
 // iPadOS (every library of the table, ApplyEngines). The record is written back, never deleted: without one, Settings makes a new one from its copy
 // of Choicy's settings from before our first change (MSBRootListController.m MSBLoadChoicyRecord).
 static void GiveBackChoicyEntriesOf(NSArray<NSString *> *libs, NSString *why) {
-    NSMutableDictionary *record = [MobilePlist(@CHOICYRECORD) mutableCopy];
+    NSMutableDictionary *record = [MobilePlist(CHOICYRECORD_NS) mutableCopy];
     if (!record) return;   // (no record: nothing of ours in Choicy)
-    NSMutableDictionary *cur = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *cur = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     if (!cur) { ELog(@"%@: Choicy's settings unreadable -- left as they are", why); return; }
     NSDictionary *before = [cur copy], *recordBefore = [record copy];
     NSArray *log = MSBDExChoicyUndoOnly(cur, record, libs);
     if ([record isEqualToDictionary:recordBefore]) return;   // (no entry of ours for them)
     ELog(@"%@: Choicy: %@", why, [log componentsJoinedByString:@"; "]);
     if (![cur isEqualToDictionary:before]) {
-        AsMobile(^BOOL{ return [cur writeToFile:@CHOICYPREFS atomically:YES]; });
+        AsMobile(^BOOL{ return [cur writeToFile:CHOICYPREFS_NS atomically:YES]; });
         notify_post("com.opa334.choicyprefs/ReloadPrefs");
     }
-    AsMobile(^BOOL{ return [record writeToFile:@CHOICYRECORD atomically:YES]; });
+    AsMobile(^BOOL{ return [record writeToFile:CHOICYRECORD_NS atomically:YES]; });
 }
 // A downgrade to a version before 1.8.0 (the prerm, --giveback-styles <version>): what this version keeps out of SpringBoard for Control Center
 // Style and Banner Style -- BigSurCenter and Destra -- given back from our records, our Choicy entries for them and their iCleaner Pro renames; the
@@ -948,7 +957,7 @@ static void ChoicyApplyChoices(NSString *why) {
     else if (!picked) ELog(@"MSB on (%@): no engine picked -- %@ is the default, as in SpringBoard", why, chosen);
     NSString *bsc = nil, *destra = nil;
     int style = ChosenCCStyle(status, &bsc), banners = ChosenBannerStyle(status, &destra);
-    NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     // (no settings file yet -- Choicy installed but never configured: it starts with our list, as Settings' engine pick and the line switches
     //  already did. Only a file that is there but can't be read is left alone. With none, nothing was kept from loading: KT installed Zetsu and
     //  Aerial with Stage Manager as the engine and both loaded next to it, 24 Oct, "Choicy's settings unreadable -- left as they are")
@@ -957,7 +966,7 @@ static void ChoicyApplyChoices(NSString *why) {
         prefs = [NSMutableDictionary dictionaryWithObject:@1 forKey:@"preferenceVersion"];
         ELog(@"MSB on (%@): Choicy has no settings file yet -- it starts with our list", why);
     }
-    NSMutableDictionary *record = [MobilePlist(@CHOICYRECORD) mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *record = [MobilePlist(CHOICYRECORD_NS) mutableCopy] ?: [NSMutableDictionary dictionary];
     NSArray *engineLibs = MSBDExLibs(@"windowEngine", nil);
     // (what loads before the change, from Choicy's lists themselves -- ExclusiveChoice.h MSBDExChoicyEntriesOf: what SpringBoard is told changed)
     NSDictionary *prefsBefore = (__bridge_transfer NSDictionary *)CFPropertyListCreateDeepCopy(NULL, (__bridge CFDictionaryRef)prefs, kCFPropertyListImmutable);
@@ -976,12 +985,12 @@ static void ChoicyApplyChoices(NSString *why) {
     NSMutableArray *log = [NSMutableArray array];
     BOOL changed = MSBDExChoicyApply(prefs, record, keep, deny, notInstalled, log);
     for (NSString *l in log) ELog(@"MSB on (%@): %@", why, l);
-    AsMobile(^BOOL{ return [record writeToFile:@CHOICYRECORD atomically:YES]; });
+    AsMobile(^BOOL{ return [record writeToFile:CHOICYRECORD_NS atomically:YES]; });
     NSString *what = [NSString stringWithFormat:@"%@%@%@", engines ? (chosen ? [@"only " stringByAppendingString:chosen] : @"no engine") : @"the engines as they are",
                       bsc ? (MSBDCCStyleLoadsBigSurCenter(style) ? @", BigSurCenter" : [NSString stringWithFormat:@", not BigSurCenter (Control Center Style %s)", MSBDCCStyleName(style)]) : @"",
                       destra ? (MSBDBannerLoadsDestra(banners) ? @", Destra" : [NSString stringWithFormat:@", not Destra (Banner Style %s)", MSBDBannerStyleName(banners)]) : @""];
     if (!changed) { ELog(@"MSB on (%@): Choicy already loads %@", why, what); return; }
-    AsMobile(^BOOL{ return [prefs writeToFile:@CHOICYPREFS atomically:YES]; });
+    AsMobile(^BOOL{ return [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; });
     notify_post("com.opa334.choicyprefs/ReloadPrefs");
     BOOL (^moved)(NSArray *) = ^BOOL(NSArray *l) { return ![MSBDExChoicyEntriesOf(prefs, l) isEqualToString:MSBDExChoicyEntriesOf(prefsBefore, l)]; };
     unsigned told = moved(engineLibs) ? kChangedEngines : 0;
@@ -994,7 +1003,7 @@ static void ChoicyApplyChoices(NSString *why) {
 // with the reason in the file below.
 static void OfferRespring(NSString *how) {
     NSString *msg = [NSString stringWithFormat:@"MacStatusBar is switched off in %@. Your window engine's own settings are back. Respring to finish.", how];
-    if ([msg writeToFile:ESTATEDIR_NS "/msb-off-alert" atomically:YES encoding:NSUTF8StringEncoding error:nil]) chmod(ESTATEDIR "/msb-off-alert", 0644);
+    if ([msg writeToFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-off-alert"] atomically:YES encoding:NSUTF8StringEncoding error:nil]) chmod(jbroot("/var/lib/sshtoggled-engines/msb-off-alert"), 0644);
     notify_post("com.besiktasliseba.msb.offrestored");
     ELog(@"MSB off: asked SpringBoard to offer a respring");
 }
@@ -1004,7 +1013,7 @@ static void OfferRespring(NSString *how) {
 static void GiveBackStageManager(NSString *why) {
     CFStringRef ours = CFSTR("com.besiktasliseba.macstatusbar"), sb = CFSTR("com.apple.springboard");
     CFPreferencesSynchronize(ours, CFSTR("mobile"), kCFPreferencesAnyHost);
-    BOOL trollPad = Exists(TWEAKDIR_NS "/TrollPadSB.dylib");
+    BOOL trollPad = Exists([TWEAKDIR_NS stringByAppendingPathComponent:@"TrollPadSB.dylib"]);
     // (on only because Stage Manager was OUR engine: given back OFF -- logic test F5; this could only ever write "on")
     CFPropertyListRef mine = CFPreferencesCopyValue(CFSTR("stageManagerOnForEngine"), ours, CFSTR("mobile"), kCFPreferencesAnyHost);
     if (mine) {
@@ -1035,7 +1044,7 @@ static void GiveBackStageManager(NSString *why) {
 // happened; logic test B1). The same rule (common/PointerAnim.h): only while it is still off as we left it. Done AS mobile in a child of this
 // helper (--ptranim-giveback): Apple's own setter, as Settings' switch and SpringBoard call it, writes mobile's value and tells every process.
 static void GiveBackPointerAnimations(NSString *why) {
-    char *const argv[] = { gSelfPath, "--ptranim-giveback", NULL };
+    const char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
@@ -1107,7 +1116,7 @@ static int OptPerfGiveBackAsMobile(void) {
     return restores.count ? 10 : 11;
 }
 static void GiveBackOptPerf(NSString *why) {
-    char *const argv[] = { gSelfPath, "--optperf-giveback", NULL };
+    const char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
@@ -1124,7 +1133,7 @@ static void GiveBackOptPerf(NSString *why) {
 // path the domains are used through, never root's view of mobile's.
 static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatusbar.prewarm", "com.besiktasliseba.macstatusbar.prewarm.diag" };
 static void ForgetPrewarmPrefs(NSString *why) {
-    char *const argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
+    const char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
@@ -1201,7 +1210,7 @@ static void CheckMacStatusBarOff(NSString *reason) {
     NSString *how = nil;
     BOOL off = MacStatusBarSwitchedOff(status, &how);
     if (alive == (uint64_t)sbpid || !off) return;   // running, or not switched off: nothing to do
-    if (Exists(OFFMARKER_NS)) return;   // already given back for this switch-off (by the watcher)
+    if (Exists(OFFMARKER)) return;   // already given back for this switch-off (by the watcher)
     RestoreForOff(how, [NSString stringWithFormat:@"%@, fallback: not loaded in SpringBoard %d, heartbeat %llu", reason, sbpid, alive]);
     OfferRespring(how);
 }
@@ -1216,7 +1225,7 @@ static BOOL ConfigMayHaveChanged(void) {
         struct stat st;
         if (stat(paths[i], &st) == 0) { now.m[i] = st.st_mtimespec; now.i[i] = st.st_ino; now.z[i] = st.st_size; }
     }
-    now.e[0] = Exists(OFFMARKER_NS); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists(ESTATEDIR_NS "/msb-config");
+    now.e[0] = Exists(OFFMARKER); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists([ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"]);
     BOOL changed = !have || memcmp(&now, &last, sizeof(now)) != 0;
     last = now; have = YES;
     return changed;
@@ -1234,15 +1243,15 @@ static void EvaluateMacStatusBarConfig(NSString *source) {
         if (!installed || Exists(@"/var/mobile/.eksafemode")) return;
         NSString *how = nil;
         BOOL off = MacStatusBarSwitchedOff(statusCache, &how);
-        NSString *last = [NSString stringWithContentsOfFile:ESTATEDIR_NS "/msb-config" encoding:NSUTF8StringEncoding error:nil];
+        NSString *last = [NSString stringWithContentsOfFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] encoding:NSUTF8StringEncoding error:nil];
         NSString *now = off ? @"off" : @"on";
-        if (!off && Exists(OFFMARKER_NS)) { unlink(OFFMARKER); unlink(ESTATEDIR "/msb-off-alert"); notify_post(MS_AUTOLOCK_CHECK); notify_post(MSBD_GATE_STATE); }   // (a stale marker must never keep a running Mac Status Bar from holding its engine)
+        if (!off && Exists(OFFMARKER)) { unlink(OFFMARKER); unlink(ESTATEDIR "/msb-off-alert"); notify_post(MS_AUTOLOCK_CHECK); notify_post(MSBD_GATE_STATE); }   // (a stale marker must never keep a running Mac Status Bar from holding its engine)
         if ([last isEqualToString:now]) return;
         mkdir(ESTATEDIR, 0755);
-        [now writeToFile:ESTATEDIR_NS "/msb-config" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [now writeToFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
         if (!last) { ELog(@"MSB watcher: Mac Status Bar is %@ (first look)", now); return; }
         ELog(@"MSB watcher: Mac Status Bar switched %@ (noticed by %@)", now, source);
-        if (off) { if (!Exists(OFFMARKER_NS)) RestoreForOff(how, source); }
+        if (off) { if (!Exists(OFFMARKER)) RestoreForOff(how, source); }
         else PrepareForOn(@"switched on again");
     }
 }
@@ -1383,7 +1392,8 @@ static void PointerRestartRequest(void) {
 #define OURDOMAIN CFSTR("com.besiktasliseba.macstatusbaranddock")
 #define MIGDIR jbroot("/var/lib/macstatusbaranddock")
 #define MIGDIR_NS jbroot(@"/var/lib/macstatusbaranddock")
-#define LINERECORD PREFSDIR "/MacStatusBar-LineChanges.plist"
+#define LINERECORD jbroot("/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
+#define LINERECORD_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
 static NSArray<NSString *> *OurLines(void) { return @[@"MacStatusBar", @"MacDock"]; }
 static BOOL TweakFolderIsSane(void) {   // (DynamicLibraries must be the same folder as TweakInject; /var/jb itself is a symlink into /private/preboot)
     char real[PATH_MAX], tweakdir[PATH_MAX];
@@ -1411,7 +1421,7 @@ static void ApplyLines(NSString *why) {
     for (NSString *line in OurLines()) {
         int want = LineWanted(line);
         if (want < 0) continue;
-        NSString *dylib = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", line], *disabled = [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", line];
+        NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"dylib"]], *disabled = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"disabled"]];
         if (want == 0 && IsRegular(dylib) && !Exists(disabled) && OwnedByPackage(OURPKG, line)) {
             if (rename(dylib.fileSystemRepresentation, disabled.fileSystemRepresentation) == 0) ELog(@"lines (%@): %@ switched off (renamed to .disabled, as iCleaner Pro does)", why, line);
             else ELog(@"lines (%@): %@ could not be switched off (%s)", why, line, strerror(errno));
@@ -1427,7 +1437,7 @@ static void ApplyLines(NSString *why) {
 static void KeepLinesDisabledAfterUpdate(void) {
     if (!TweakFolderIsSane()) return;
     for (NSString *line in OurLines()) {
-        NSString *dylib = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", line], *disabled = [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", line];
+        NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"dylib"]], *disabled = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"disabled"]];
         if (IsRegular(dylib) && IsRegular(disabled) && OwnedByPackage(OURPKG, line) && rename(dylib.fileSystemRepresentation, disabled.fileSystemRepresentation) == 0)
             ELog(@"install: %@ was switched off in iCleaner Pro -- the new build stays switched off", line);
     }
@@ -1509,9 +1519,9 @@ static void RecordLineChange(NSMutableDictionary *record, NSString *listKey, NSS
 static NSSet<NSString *> *MigrateChoicy(void) {   // returns the old small-feature libraries denied for every process
     NSMutableSet *globallyOff = [NSMutableSet set];
     if (!ChoicyInstalled(DpkgStatus())) return globallyOff;
-    NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     if (!prefs) { ELog(@"migrate: Choicy's settings unreadable -- left as they are"); return globallyOff; }
-    NSMutableDictionary *record = [MobilePlist(@LINERECORD) mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *record = [MobilePlist(LINERECORD_NS) mutableCopy] ?: [NSMutableDictionary dictionary];
     NSArray *small = [MigSmallFeatures() allKeys], *others = MigOtherOldLibraries();
     __block BOOL changed = NO;
     // one list: DockMagnification -> MacDock added; old parts logged
@@ -1538,8 +1548,8 @@ static NSSet<NSString *> *MigrateChoicy(void) {   // returns the old small-featu
     }
     if (apps) prefs[@"appSettings"] = apps;
     if (changed) {
-        AsMobile(^BOOL{ return [record writeToFile:@LINERECORD atomically:YES]; });
-        AsMobile(^BOOL{ return [prefs writeToFile:@CHOICYPREFS atomically:YES]; });
+        AsMobile(^BOOL{ return [record writeToFile:LINERECORD_NS atomically:YES]; });
+        AsMobile(^BOOL{ return [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; });
         notify_post("com.opa334.choicyprefs/ReloadPrefs");
     }
     return globallyOff;
@@ -1547,7 +1557,7 @@ static NSSet<NSString *> *MigrateChoicy(void) {   // returns the old small-featu
 static NSSet<NSString *> *MigrateICleaner(void) {   // returns the old small-feature libraries that were switched off in iCleaner Pro
     NSMutableSet *off = [NSMutableSet set];
     if (!TweakFolderIsSane()) return off;
-    NSString *(^path)(NSString *, NSString *) = ^NSString *(NSString *n, NSString *ext) { return [NSString stringWithFormat:TWEAKDIR_NS "/%@.%@", n, ext]; };
+    NSString *(^path)(NSString *, NSString *) = ^NSString *(NSString *n, NSString *ext) { return [TWEAKDIR_NS stringByAppendingPathComponent:[n stringByAppendingPathExtension:ext]]; };
     if (IsRegular(path(@"DockMagnification", @"disabled")) && !Exists(path(@"DockMagnification", @"dylib"))) {
         if (IsRegular(path(@"MacDock", @"dylib")) && !Exists(path(@"MacDock", @"disabled")) && rename(path(@"MacDock", @"dylib").fileSystemRepresentation, path(@"MacDock", @"disabled").fileSystemRepresentation) == 0)
             ELog(@"migrate: iCleaner Pro had DockMagnification off -> MacDock switched off the same way");
@@ -1565,11 +1575,11 @@ static NSSet<NSString *> *MigrateICleaner(void) {   // returns the old small-fea
 static void MigrateOldOnOff(void);
 static void Migrate(void) {
     mkdir(MIGDIR, 0755);
-    if (Exists(MIGDIR_NS "/migrated")) { MigrateOldOnOff(); ELog(@"migrate: done before -- nothing else to do"); return; }   // (the old on/off: also after the move, below)
+    if (Exists([MIGDIR_NS stringByAppendingPathComponent:@"migrated"])) { MigrateOldOnOff(); ELog(@"migrate: done before -- nothing else to do"); return; }   // (the old on/off: also after the move, below)
     MigratePrefFiles();
     NSMutableSet *off = [NSMutableSet setWithSet:MigrateChoicy()];
     [off unionSet:MigrateICleaner()];
-    NSString *recorded = [NSString stringWithContentsOfFile:MIGDIR_NS "/old-packages" encoding:NSUTF8StringEncoding error:nil] ?: @"";
+    NSString *recorded = [NSString stringWithContentsOfFile:[MIGDIR_NS stringByAppendingPathComponent:@"old-packages"] encoding:NSUTF8StringEncoding error:nil] ?: @"";
     NSArray *was = [recorded componentsSeparatedByString:@"\n"];
     NSDictionary *features = MigSmallFeatures();
     for (NSString *lib in features) {
@@ -1584,7 +1594,7 @@ static void Migrate(void) {
         }
     }
     MigrateOldOnOff();
-    [@"1" writeToFile:MIGDIR_NS "/migrated" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [@"1" writeToFile:[MIGDIR_NS stringByAppendingPathComponent:@"migrated"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     ELog(@"migrate: finished");
 }
 // The old separate on/off entries (MacStatusBarToggle / DockMagnificationToggle) wrote tweakEnabled = NO; the lines replace them: a part switched off so
@@ -1604,8 +1614,8 @@ static void MigrateOldOnOff(void) {
         NSString *line = p[1];
         BOOL done = NO;
         if (ChoicyInstalled(DpkgStatus())) {
-            NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
-            NSMutableDictionary *record = [MobilePlist(@LINERECORD) mutableCopy] ?: [NSMutableDictionary dictionary];
+            NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
+            NSMutableDictionary *record = [MobilePlist(LINERECORD_NS) mutableCopy] ?: [NSMutableDictionary dictionary];
             // (no settings file yet -- Choicy installed but never configured: it starts with this line switched off, as ChoicyApplyChoices starts
             //  it with our list. It stayed switched off the old way, which only the parts read: off for good while Settings showed it on, audit
             //  L106. Only a file that is there but can't be read is left alone)
@@ -1617,11 +1627,11 @@ static void MigrateOldOnOff(void) {
                 NSMutableArray *global = [prefs[@"globalDeniedTweaks"] isKindOfClass:[NSArray class]] ? [prefs[@"globalDeniedTweaks"] mutableCopy] : [NSMutableArray array];
                 if (![global containsObject:line]) { [global addObject:line]; RecordLineChange(record, @"globalDeniedTweaks", line); }
                 prefs[@"globalDeniedTweaks"] = global;
-                done = AsMobile(^BOOL{ return [record writeToFile:@LINERECORD atomically:YES] && [prefs writeToFile:@CHOICYPREFS atomically:YES]; });
+                done = AsMobile(^BOOL{ return [record writeToFile:LINERECORD_NS atomically:YES] && [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; });
                 notify_post("com.opa334.choicyprefs/ReloadPrefs");
             }
         } else if (TweakFolderIsSane()) {
-            NSString *dylib = [NSString stringWithFormat:TWEAKDIR_NS "/%@.dylib", line], *disabled = [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", line];
+            NSString *dylib = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"dylib"]], *disabled = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"disabled"]];
             done = IsRegular(dylib) && !Exists(disabled) && rename(dylib.fileSystemRepresentation, disabled.fileSystemRepresentation) == 0;
         }
         if (done) WriteMobilePrefsKey(p[0], @"tweakEnabled", nil, NO);
@@ -1634,7 +1644,8 @@ static void MigrateOldOnOff(void) {
 // of ours or of the old com.kaan.* tweaks -- marks it as already shown instead (welcomeShown), silently. A marker still pending from the first
 // install is kept on an update, unless that install has run on an untested iPadOS version (Enable Anyway): then it is consumed (common/WelcomeRule.h;
 // 1.6.0: the update that made iPadOS 18 tested greeted every 18 user as a new one).
-#define WELCOMEFILE MIGDIR "/welcome-pending"
+#define WELCOMEFILE jbroot("/var/lib/macstatusbaranddock/welcome-pending")
+#define WELCOMEFILE_NS jbroot(@"/var/lib/macstatusbaranddock/welcome-pending")
 static BOOL EnableAnywaySet(void) {   // (our "Enable Anyway" key exists, on or off: VersionGate.h; read as mobile, this helper runs as root)
     CFStringRef domain = CFSTR(MSBD_GATE_DOMAIN);
     CFPreferencesSynchronize(domain, CFSTR("mobile"), kCFPreferencesAnyHost);
@@ -1644,8 +1655,8 @@ static BOOL EnableAnywaySet(void) {   // (our "Enable Anyway" key exists, on or 
 }
 static NSString *NotFirstInstallReason(const char *oldVersion) {   // nil: a first install (nothing of ours or of the old packages was here)
     if (oldVersion && *oldVersion) return [NSString stringWithFormat:@"upgrade from %s", oldVersion];
-    if (Exists(MIGDIR_NS "/migrated")) return @"installed before";
-    if ([[NSString stringWithContentsOfFile:MIGDIR_NS "/old-packages" encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].length) return @"the old packages were installed";
+    if (Exists([MIGDIR_NS stringByAppendingPathComponent:@"migrated"])) return @"installed before";
+    if ([[NSString stringWithContentsOfFile:[MIGDIR_NS stringByAppendingPathComponent:@"old-packages"] encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].length) return @"the old packages were installed";
     NSString *old = MigOldPrefix();
     for (NSString *dir in @[PREFSDIR_NS, @"/var/mobile/Library/Preferences"])
         for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
@@ -1654,7 +1665,7 @@ static NSString *NotFirstInstallReason(const char *oldVersion) {   // nil: a fir
 }
 static void WelcomeCheck(const char *oldVersion) {
     mkdir(MIGDIR, 0755);
-    BOOL pending = Exists(@WELCOMEFILE);
+    BOOL pending = Exists(WELCOMEFILE);
     NSString *why = pending ? nil : NotFirstInstallReason(oldVersion);
     switch (MSBDWelcomeAtInstall(pending, pending && EnableAnywaySet(), why != nil)) {
         case kMSBDWelcomeKeep:
@@ -1666,7 +1677,7 @@ static void WelcomeCheck(const char *oldVersion) {
             else ELog(@"welcome: not a first install (%@) -- marked as shown", why);
             return;
         case kMSBDWelcomeMarkPending: {
-            BOOL ok = [@"1" writeToFile:@WELCOMEFILE atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            BOOL ok = [@"1" writeToFile:WELCOMEFILE_NS atomically:YES encoding:NSUTF8StringEncoding error:nil];
             ELog(@"welcome: first install -- the welcome alert %@", ok ? @"will be shown once" : @"could NOT be marked (not shown)");
             return;
         }
@@ -1694,7 +1705,8 @@ static void EnableAnywayClearIfTested(void) {
 #define DEFAULTSVERSION 6   // (4: 1.8.6, Show Trash in Dock on for new installs; Show Apps' Own Menus on for everyone;
                             //  5: 1.8.7, Window Tiling Shortcuts and Custom Shortcuts on for new installs;
                             //  6: 1.8.9.6, Magnify Icons off for new installs: common/MagnifyIconsDefault.h)
-#define DEFAULTSDECISION MIGDIR "/defaults-decision"
+#define DEFAULTSDECISION jbroot("/var/lib/macstatusbaranddock/defaults-decision")
+#define DEFAULTSDECISION_NS jbroot(@"/var/lib/macstatusbaranddock/defaults-decision")
 static NSArray<NSArray *> *OldDefaults(void) {   // domain, key, the value it had before, the version that changed it
     // (the Go menu's old app list is not frozen: the only devices that ever had it have their list stored, so new installs get the neutral seed)
     return @[ @[@"com.besiktasliseba.macstatusbar", @"showSeconds", @YES, @2],
@@ -1715,7 +1727,7 @@ static NSArray<NSArray *> *DefaultsForAll(void) {   // domain, key, the value ev
     // (1.8.6: Show Apps' Own Menus on for everyone, also where 1.8.5 had it off -- it shipped off; switched off after that, it stays off)
     return @[ @[@"com.besiktasliseba.macstatusbar", @"appOwnMenus", @YES, @4] ];
 }
-static NSString *DefaultsMarker(int version) { return [NSString stringWithFormat:MIGDIR_NS "/defaults-v%d", version]; }
+static NSString *DefaultsMarker(int version) { return [MIGDIR_NS stringByAppendingPathComponent:[NSString stringWithFormat:@"defaults-v%d", version]]; }
 static NSInteger DefaultsDone(void) {   // the newest defaults version this device has settled (0: none)
     CFPreferencesSynchronize(OURDOMAIN, CFSTR("mobile"), kCFPreferencesAnyHost);
     CFPropertyListRef v = CFPreferencesCopyValue(CFSTR("defaultsVersion"), OURDOMAIN, CFSTR("mobile"), kCFPreferencesAnyHost);
@@ -1731,7 +1743,7 @@ static BOOL DefaultsSettled(void) { return DefaultsDone() >= DEFAULTSVERSION; }
 // defaultsVersion) get the new defaults.
 static NSString *FreezeReason(const char *oldVersion) {
     if (oldVersion && *oldVersion) return [NSString stringWithFormat:@"upgrade from %s", oldVersion];
-    if ([[NSString stringWithContentsOfFile:MIGDIR_NS "/old-packages" encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].length) return @"the old packages were installed";
+    if ([[NSString stringWithContentsOfFile:[MIGDIR_NS stringByAppendingPathComponent:@"old-packages"] encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].length) return @"the old packages were installed";
     NSString *old = MigOldPrefix();
     for (NSString *dir in @[PREFSDIR_NS, @"/var/mobile/Library/Preferences"])
         for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
@@ -1743,7 +1755,7 @@ static void DefaultsCheck(const char *oldVersion) {
     unlink(DEFAULTSDECISION);
     if (DefaultsSettled()) return;
     NSString *why = FreezeReason(oldVersion);
-    [(why ? [@"freeze: " stringByAppendingString:why] : @"fresh") writeToFile:@DEFAULTSDECISION atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [(why ? [@"freeze: " stringByAppendingString:why] : @"fresh") writeToFile:DEFAULTSDECISION_NS atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 static void FreezeOldDefaults(void) {
     NSInteger done = DefaultsDone();
@@ -1751,7 +1763,7 @@ static void FreezeOldDefaults(void) {
     //  the versions after the one it settled, no Stage Manager default and, on iPadOS 16, the "update" notice instead of the first-install welcome
     //  -- intended: that iPad had the tweak before, logic test F12; review of 1.8.6: a 1.8.5 reinstall kept the Trash off)
     if (done >= DEFAULTSVERSION) { ELog(@"defaults: v%d settled before (an update, or a reinstall after removal) -- nothing to do", DEFAULTSVERSION); return; }
-    NSString *decision = [NSString stringWithContentsOfFile:@DEFAULTSDECISION encoding:NSUTF8StringEncoding error:nil];
+    NSString *decision = [NSString stringWithContentsOfFile:DEFAULTSDECISION_NS encoding:NSUTF8StringEncoding error:nil];
     unlink(DEFAULTSDECISION);
     if (!decision) decision = @"freeze: no decision recorded";   // (when in doubt, the user keeps what they had)
     BOOL fresh = MSBDDefaultsFirstInstall([decision isEqualToString:@"fresh"], (long)done);
@@ -1765,8 +1777,8 @@ static void FreezeOldDefaults(void) {
     NSString *list = frozen.count ? [[frozen componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"] : @"";
     [list writeToFile:DefaultsMarker(DEFAULTSVERSION) atomically:YES encoding:NSUTF8StringEncoding error:nil];
     if (frozen.count) {   // (added to the list of earlier versions)
-        NSString *before = [NSString stringWithContentsOfFile:MIGDIR_NS "/defaults-frozen" encoding:NSUTF8StringEncoding error:nil] ?: @"";
-        [[before stringByAppendingString:list] writeToFile:MIGDIR_NS "/defaults-frozen" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        NSString *before = [NSString stringWithContentsOfFile:[MIGDIR_NS stringByAppendingPathComponent:@"defaults-frozen"] encoding:NSUTF8StringEncoding error:nil] ?: @"";
+        [[before stringByAppendingString:list] writeToFile:[MIGDIR_NS stringByAppendingPathComponent:@"defaults-frozen"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     }
     if (fresh) {
         // 1.5.0: on a first install, Stage Manager is the window engine where this iPad can run it -- the engine graduated from "Experimental"
@@ -1879,8 +1891,8 @@ static void Uninstall(void) {
     NSString *status = DpkgStatus();
     if (MSBDPackageOnDisk(status, @"com.opa334.choicy")) {
         GiveBackChoicyEngines();
-        NSDictionary *record = MobilePlist(@LINERECORD);
-        NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
+        NSDictionary *record = MobilePlist(LINERECORD_NS);
+        NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
         if (record && prefs) {
             BOOL changed = NO;
             for (NSString *listKey in record) {
@@ -1903,7 +1915,7 @@ static void Uninstall(void) {
                 for (NSString *e in entries) if ([entries[e] isEqual:@"added"] && [OurLines() containsObject:e] && [list containsObject:e]) { [list removeObject:e]; changed = YES; }
                 prefs[listKey] = list;
             }
-            if (changed) { AsMobile(^BOOL{ return [prefs writeToFile:@CHOICYPREFS atomically:YES]; }); notify_post("com.opa334.choicyprefs/ReloadPrefs"); ELog(@"removal: our Choicy entries for the lines taken out"); }
+            if (changed) { AsMobile(^BOOL{ return [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; }); notify_post("com.opa334.choicyprefs/ReloadPrefs"); ELog(@"removal: our Choicy entries for the lines taken out"); }
         }
         AsMobile(^BOOL{ return unlink(LINERECORD) == 0; });
     }
@@ -1931,7 +1943,7 @@ static void Uninstall(void) {
         if (none && WriteMobilePrefsKey(@"com.apple.springboard", @"SBRecentsEnabled", nil, NO)) ELog(@"removal: Apple's recent apps in the Dock back to its default (on)");
     }
     if (TweakFolderIsSane()) for (NSString *line in OurLines()) {
-        NSString *d = [NSString stringWithFormat:TWEAKDIR_NS "/%@.disabled", line];
+        NSString *d = [TWEAKDIR_NS stringByAppendingPathComponent:[line stringByAppendingPathExtension:@"disabled"]];
         if (IsRegular(d) && unlink(d.fileSystemRepresentation) == 0) ELog(@"removal: %@.disabled removed", line);
     }
 }
@@ -2044,7 +2056,7 @@ static NSString *ICleanUnusable(void) {
 static NSData *ICleanDryRunOutput(void) {
     struct stat st;
     if (lstat(ESTATEDIR "/iclean-dryrun", &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > 4096) return nil;
-    return [NSData dataWithContentsOfFile:ESTATEDIR_NS "/iclean-dryrun"] ?: [NSData data];
+    return [NSData dataWithContentsOfFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"iclean-dryrun"]] ?: [NSData data];
 }
 #else
 static NSData *ICleanDryRunOutput(void) { return nil; }
@@ -2183,7 +2195,7 @@ static void ChargeJobKick(NSString *why) {
     uint64_t state = 0; int stTok = 0;
     if (!want && notify_register_check(MSBD_CHARGE_STATE, &stTok) == NOTIFY_STATUS_OK) { notify_get_state(stTok, &state); notify_cancel(stTok); }
     if (!want && !turnedOff && !state) return;
-    char *argv[] = { LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
+    const char *argv[] = { LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
     int rc = run(argv);
     if (rc != 0) ELog(@"%@: the Charge Limit's job could not be started (launchctl %d)", why, rc);
 }
@@ -2316,6 +2328,7 @@ static void WebAppStartCheck(void) {
 #endif
 
 int main(int argc, char **argv) {
+    InitSelfPath();
     @autoreleasepool {
         // (this helper's own child, as mobile: first, so nothing at all -- no preferences read -- runs as root in this process before it drops to mobile)
         if (argc > 1 && strcmp(argv[1], "--ptranim-giveback") == 0) return PointerAnimationsGiveBackAsMobile();
