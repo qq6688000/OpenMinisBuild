@@ -210,7 +210,8 @@ static NSString *PrefsDaemonSignature(void) {   // every running cfprefsd as "pi
     return [found componentsJoinedByString:@","];
 }
 static NSString *gPrefsDaemons = nil;   // (the cfprefsd processes this helper's settings copy belongs to; set when the daemon starts)
-static char gSelfPath[PATH_MAX] = jbroot("/usr/libexec/sshtoggled");
+static char gSelfPath[PATH_MAX];
+static void InitSelfPath(void) { strlcpy(gSelfPath, jbroot("/usr/libexec/sshtoggled"), sizeof(gSelfPath)); }
 // The work that can be asked for, and is still to be done (a request waiting out its 2 s burst limit, or a package transaction): it is done again
 // after starting over too, whoever notices the restart first (the 10 s check included).
 enum { kWorkEngines = 1, kWorkLines = 2, kWorkSSH = 4, kWorkEject = 8, kWorkIClean = 16, kWorkWebApp = 32 };
@@ -866,21 +867,23 @@ static void GiveBackEngineSettings(void) {
 // Choicy: our own changes only. Mac Status Bar's Settings records every change it makes to Choicy's lists (MacStatusBar-ChoicyChanges.plist:
 // list -> entry -> "added"/"removed", the net effect). Each is undone only if the entry is still as we left it; nothing else in Choicy is touched
 // (entries the user added, removed or changed later stay as they are). No record = Choicy is left alone.
-#define CHOICYPREFS PREFSDIR "/com.opa334.choicyprefs.plist"
-#define CHOICYRECORD PREFSDIR "/MacStatusBar-ChoicyChanges.plist"
+#define CHOICYPREFS jbroot("/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define CHOICYPREFS_NS jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
+#define CHOICYRECORD jbroot("/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
+#define CHOICYRECORD_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
 // (the lists a record names and the give-back itself: common/ExclusiveChoice.h, the table's libraries only -- the window engines, BigSurCenter,
 //  Destra's: 1.8.0, so a switch-off or the removal never leaves BigSurCenter kept out of SpringBoard by us)
 static NSArray *UndoOurChoicyChanges(NSMutableDictionary *prefs, NSDictionary *record) { return MSBDExChoicyUndo(prefs, record); }   // (what was undone, and what was left as the user has it)
 static void GiveBackChoicyEngines(void) {
-    NSDictionary *record = MobilePlist(@CHOICYRECORD);
+    NSDictionary *record = MobilePlist(CHOICYRECORD_NS);
     if (!record) { ELog(@"MSB off: no record of our Choicy changes -- Choicy left as it is"); return; }
-    NSMutableDictionary *cur = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *cur = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     if (!cur) { ELog(@"MSB off: Choicy's settings unreadable -- left as they are"); return; }
     NSDictionary *before = [cur copy];
     NSArray *log = UndoOurChoicyChanges(cur, record);
     ELog(@"MSB off: Choicy: %@", log.count ? [log componentsJoinedByString:@"; "] : @"nothing recorded");
     if (![cur isEqualToDictionary:before]) {
-        AsMobile(^BOOL{ return [cur writeToFile:@CHOICYPREFS atomically:YES]; });
+        AsMobile(^BOOL{ return [cur writeToFile:CHOICYPREFS_NS atomically:YES]; });
         notify_post("com.opa334.choicyprefs/ReloadPrefs");
     }
     AsMobile(^BOOL{ return unlink(CHOICYRECORD) == 0; });   // (Mac Status Bar makes a new record when it is on again and an engine is applied)
@@ -890,19 +893,19 @@ static void GiveBackChoicyEngines(void) {
 // iPadOS (every library of the table, ApplyEngines). The record is written back, never deleted: without one, Settings makes a new one from its copy
 // of Choicy's settings from before our first change (MSBRootListController.m MSBLoadChoicyRecord).
 static void GiveBackChoicyEntriesOf(NSArray<NSString *> *libs, NSString *why) {
-    NSMutableDictionary *record = [MobilePlist(@CHOICYRECORD) mutableCopy];
+    NSMutableDictionary *record = [MobilePlist(CHOICYRECORD_NS) mutableCopy];
     if (!record) return;   // (no record: nothing of ours in Choicy)
-    NSMutableDictionary *cur = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *cur = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     if (!cur) { ELog(@"%@: Choicy's settings unreadable -- left as they are", why); return; }
     NSDictionary *before = [cur copy], *recordBefore = [record copy];
     NSArray *log = MSBDExChoicyUndoOnly(cur, record, libs);
     if ([record isEqualToDictionary:recordBefore]) return;   // (no entry of ours for them)
     ELog(@"%@: Choicy: %@", why, [log componentsJoinedByString:@"; "]);
     if (![cur isEqualToDictionary:before]) {
-        AsMobile(^BOOL{ return [cur writeToFile:@CHOICYPREFS atomically:YES]; });
+        AsMobile(^BOOL{ return [cur writeToFile:CHOICYPREFS_NS atomically:YES]; });
         notify_post("com.opa334.choicyprefs/ReloadPrefs");
     }
-    AsMobile(^BOOL{ return [record writeToFile:@CHOICYRECORD atomically:YES]; });
+    AsMobile(^BOOL{ return [record writeToFile:CHOICYRECORD_NS atomically:YES]; });
 }
 // A downgrade to a version before 1.8.0 (the prerm, --giveback-styles <version>): what this version keeps out of SpringBoard for Control Center
 // Style and Banner Style -- BigSurCenter and Destra -- given back from our records, our Choicy entries for them and their iCleaner Pro renames; the
@@ -948,7 +951,7 @@ static void ChoicyApplyChoices(NSString *why) {
     else if (!picked) ELog(@"MSB on (%@): no engine picked -- %@ is the default, as in SpringBoard", why, chosen);
     NSString *bsc = nil, *destra = nil;
     int style = ChosenCCStyle(status, &bsc), banners = ChosenBannerStyle(status, &destra);
-    NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     // (no settings file yet -- Choicy installed but never configured: it starts with our list, as Settings' engine pick and the line switches
     //  already did. Only a file that is there but can't be read is left alone. With none, nothing was kept from loading: KT installed Zetsu and
     //  Aerial with Stage Manager as the engine and both loaded next to it, 24 Oct, "Choicy's settings unreadable -- left as they are")
@@ -957,7 +960,7 @@ static void ChoicyApplyChoices(NSString *why) {
         prefs = [NSMutableDictionary dictionaryWithObject:@1 forKey:@"preferenceVersion"];
         ELog(@"MSB on (%@): Choicy has no settings file yet -- it starts with our list", why);
     }
-    NSMutableDictionary *record = [MobilePlist(@CHOICYRECORD) mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *record = [MobilePlist(CHOICYRECORD_NS) mutableCopy] ?: [NSMutableDictionary dictionary];
     NSArray *engineLibs = MSBDExLibs(@"windowEngine", nil);
     // (what loads before the change, from Choicy's lists themselves -- ExclusiveChoice.h MSBDExChoicyEntriesOf: what SpringBoard is told changed)
     NSDictionary *prefsBefore = (__bridge_transfer NSDictionary *)CFPropertyListCreateDeepCopy(NULL, (__bridge CFDictionaryRef)prefs, kCFPropertyListImmutable);
@@ -976,12 +979,12 @@ static void ChoicyApplyChoices(NSString *why) {
     NSMutableArray *log = [NSMutableArray array];
     BOOL changed = MSBDExChoicyApply(prefs, record, keep, deny, notInstalled, log);
     for (NSString *l in log) ELog(@"MSB on (%@): %@", why, l);
-    AsMobile(^BOOL{ return [record writeToFile:@CHOICYRECORD atomically:YES]; });
+    AsMobile(^BOOL{ return [record writeToFile:CHOICYRECORD_NS atomically:YES]; });
     NSString *what = [NSString stringWithFormat:@"%@%@%@", engines ? (chosen ? [@"only " stringByAppendingString:chosen] : @"no engine") : @"the engines as they are",
                       bsc ? (MSBDCCStyleLoadsBigSurCenter(style) ? @", BigSurCenter" : [NSString stringWithFormat:@", not BigSurCenter (Control Center Style %s)", MSBDCCStyleName(style)]) : @"",
                       destra ? (MSBDBannerLoadsDestra(banners) ? @", Destra" : [NSString stringWithFormat:@", not Destra (Banner Style %s)", MSBDBannerStyleName(banners)]) : @""];
     if (!changed) { ELog(@"MSB on (%@): Choicy already loads %@", why, what); return; }
-    AsMobile(^BOOL{ return [prefs writeToFile:@CHOICYPREFS atomically:YES]; });
+    AsMobile(^BOOL{ return [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; });
     notify_post("com.opa334.choicyprefs/ReloadPrefs");
     BOOL (^moved)(NSArray *) = ^BOOL(NSArray *l) { return ![MSBDExChoicyEntriesOf(prefs, l) isEqualToString:MSBDExChoicyEntriesOf(prefsBefore, l)]; };
     unsigned told = moved(engineLibs) ? kChangedEngines : 0;
@@ -1035,7 +1038,7 @@ static void GiveBackStageManager(NSString *why) {
 // happened; logic test B1). The same rule (common/PointerAnim.h): only while it is still off as we left it. Done AS mobile in a child of this
 // helper (--ptranim-giveback): Apple's own setter, as Settings' switch and SpringBoard call it, writes mobile's value and tells every process.
 static void GiveBackPointerAnimations(NSString *why) {
-    char *const argv[] = { gSelfPath, "--ptranim-giveback", NULL };
+    const char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
@@ -1107,7 +1110,7 @@ static int OptPerfGiveBackAsMobile(void) {
     return restores.count ? 10 : 11;
 }
 static void GiveBackOptPerf(NSString *why) {
-    char *const argv[] = { gSelfPath, "--optperf-giveback", NULL };
+    const char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
@@ -1124,7 +1127,7 @@ static void GiveBackOptPerf(NSString *why) {
 // path the domains are used through, never root's view of mobile's.
 static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatusbar.prewarm", "com.besiktasliseba.macstatusbar.prewarm.diag" };
 static void ForgetPrewarmPrefs(NSString *why) {
-    char *const argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
+    const char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
     if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
@@ -1201,7 +1204,7 @@ static void CheckMacStatusBarOff(NSString *reason) {
     NSString *how = nil;
     BOOL off = MacStatusBarSwitchedOff(status, &how);
     if (alive == (uint64_t)sbpid || !off) return;   // running, or not switched off: nothing to do
-    if (Exists(OFFMARKER_NS)) return;   // already given back for this switch-off (by the watcher)
+    if (Exists(OFFMARKER)) return;   // already given back for this switch-off (by the watcher)
     RestoreForOff(how, [NSString stringWithFormat:@"%@, fallback: not loaded in SpringBoard %d, heartbeat %llu", reason, sbpid, alive]);
     OfferRespring(how);
 }
@@ -1216,7 +1219,7 @@ static BOOL ConfigMayHaveChanged(void) {
         struct stat st;
         if (stat(paths[i], &st) == 0) { now.m[i] = st.st_mtimespec; now.i[i] = st.st_ino; now.z[i] = st.st_size; }
     }
-    now.e[0] = Exists(OFFMARKER_NS); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists([ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"]);
+    now.e[0] = Exists(OFFMARKER); now.e[1] = Exists(@"/var/mobile/.eksafemode"); now.e[2] = Exists([ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"]);
     BOOL changed = !have || memcmp(&now, &last, sizeof(now)) != 0;
     last = now; have = YES;
     return changed;
@@ -1236,13 +1239,13 @@ static void EvaluateMacStatusBarConfig(NSString *source) {
         BOOL off = MacStatusBarSwitchedOff(statusCache, &how);
         NSString *last = [NSString stringWithContentsOfFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] encoding:NSUTF8StringEncoding error:nil];
         NSString *now = off ? @"off" : @"on";
-        if (!off && Exists(OFFMARKER_NS)) { unlink(OFFMARKER); unlink(ESTATEDIR "/msb-off-alert"); notify_post(MS_AUTOLOCK_CHECK); notify_post(MSBD_GATE_STATE); }   // (a stale marker must never keep a running Mac Status Bar from holding its engine)
+        if (!off && Exists(OFFMARKER)) { unlink(OFFMARKER); unlink(ESTATEDIR "/msb-off-alert"); notify_post(MS_AUTOLOCK_CHECK); notify_post(MSBD_GATE_STATE); }   // (a stale marker must never keep a running Mac Status Bar from holding its engine)
         if ([last isEqualToString:now]) return;
         mkdir(ESTATEDIR, 0755);
         [now writeToFile:[ESTATEDIR_NS stringByAppendingPathComponent:@"msb-config"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
         if (!last) { ELog(@"MSB watcher: Mac Status Bar is %@ (first look)", now); return; }
         ELog(@"MSB watcher: Mac Status Bar switched %@ (noticed by %@)", now, source);
-        if (off) { if (!Exists(OFFMARKER_NS)) RestoreForOff(how, source); }
+        if (off) { if (!Exists(OFFMARKER)) RestoreForOff(how, source); }
         else PrepareForOn(@"switched on again");
     }
 }
@@ -1383,7 +1386,8 @@ static void PointerRestartRequest(void) {
 #define OURDOMAIN CFSTR("com.besiktasliseba.macstatusbaranddock")
 #define MIGDIR jbroot("/var/lib/macstatusbaranddock")
 #define MIGDIR_NS jbroot(@"/var/lib/macstatusbaranddock")
-#define LINERECORD PREFSDIR "/MacStatusBar-LineChanges.plist"
+#define LINERECORD jbroot("/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
+#define LINERECORD_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-LineChanges.plist")
 static NSArray<NSString *> *OurLines(void) { return @[@"MacStatusBar", @"MacDock"]; }
 static BOOL TweakFolderIsSane(void) {   // (DynamicLibraries must be the same folder as TweakInject; /var/jb itself is a symlink into /private/preboot)
     char real[PATH_MAX], tweakdir[PATH_MAX];
@@ -1509,9 +1513,9 @@ static void RecordLineChange(NSMutableDictionary *record, NSString *listKey, NSS
 static NSSet<NSString *> *MigrateChoicy(void) {   // returns the old small-feature libraries denied for every process
     NSMutableSet *globallyOff = [NSMutableSet set];
     if (!ChoicyInstalled(DpkgStatus())) return globallyOff;
-    NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
+    NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
     if (!prefs) { ELog(@"migrate: Choicy's settings unreadable -- left as they are"); return globallyOff; }
-    NSMutableDictionary *record = [MobilePlist(@LINERECORD) mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *record = [MobilePlist(LINERECORD_NS) mutableCopy] ?: [NSMutableDictionary dictionary];
     NSArray *small = [MigSmallFeatures() allKeys], *others = MigOtherOldLibraries();
     __block BOOL changed = NO;
     // one list: DockMagnification -> MacDock added; old parts logged
@@ -1538,8 +1542,8 @@ static NSSet<NSString *> *MigrateChoicy(void) {   // returns the old small-featu
     }
     if (apps) prefs[@"appSettings"] = apps;
     if (changed) {
-        AsMobile(^BOOL{ return [record writeToFile:@LINERECORD atomically:YES]; });
-        AsMobile(^BOOL{ return [prefs writeToFile:@CHOICYPREFS atomically:YES]; });
+        AsMobile(^BOOL{ return [record writeToFile:LINERECORD_NS atomically:YES]; });
+        AsMobile(^BOOL{ return [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; });
         notify_post("com.opa334.choicyprefs/ReloadPrefs");
     }
     return globallyOff;
@@ -1604,8 +1608,8 @@ static void MigrateOldOnOff(void) {
         NSString *line = p[1];
         BOOL done = NO;
         if (ChoicyInstalled(DpkgStatus())) {
-            NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
-            NSMutableDictionary *record = [MobilePlist(@LINERECORD) mutableCopy] ?: [NSMutableDictionary dictionary];
+            NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
+            NSMutableDictionary *record = [MobilePlist(LINERECORD_NS) mutableCopy] ?: [NSMutableDictionary dictionary];
             // (no settings file yet -- Choicy installed but never configured: it starts with this line switched off, as ChoicyApplyChoices starts
             //  it with our list. It stayed switched off the old way, which only the parts read: off for good while Settings showed it on, audit
             //  L106. Only a file that is there but can't be read is left alone)
@@ -1617,7 +1621,7 @@ static void MigrateOldOnOff(void) {
                 NSMutableArray *global = [prefs[@"globalDeniedTweaks"] isKindOfClass:[NSArray class]] ? [prefs[@"globalDeniedTweaks"] mutableCopy] : [NSMutableArray array];
                 if (![global containsObject:line]) { [global addObject:line]; RecordLineChange(record, @"globalDeniedTweaks", line); }
                 prefs[@"globalDeniedTweaks"] = global;
-                done = AsMobile(^BOOL{ return [record writeToFile:@LINERECORD atomically:YES] && [prefs writeToFile:@CHOICYPREFS atomically:YES]; });
+                done = AsMobile(^BOOL{ return [record writeToFile:LINERECORD_NS atomically:YES] && [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; });
                 notify_post("com.opa334.choicyprefs/ReloadPrefs");
             }
         } else if (TweakFolderIsSane()) {
@@ -1634,7 +1638,8 @@ static void MigrateOldOnOff(void) {
 // of ours or of the old com.kaan.* tweaks -- marks it as already shown instead (welcomeShown), silently. A marker still pending from the first
 // install is kept on an update, unless that install has run on an untested iPadOS version (Enable Anyway): then it is consumed (common/WelcomeRule.h;
 // 1.6.0: the update that made iPadOS 18 tested greeted every 18 user as a new one).
-#define WELCOMEFILE MIGDIR "/welcome-pending"
+#define WELCOMEFILE jbroot("/var/lib/macstatusbaranddock/welcome-pending")
+#define WELCOMEFILE_NS jbroot(@"/var/lib/macstatusbaranddock/welcome-pending")
 static BOOL EnableAnywaySet(void) {   // (our "Enable Anyway" key exists, on or off: VersionGate.h; read as mobile, this helper runs as root)
     CFStringRef domain = CFSTR(MSBD_GATE_DOMAIN);
     CFPreferencesSynchronize(domain, CFSTR("mobile"), kCFPreferencesAnyHost);
@@ -1654,7 +1659,7 @@ static NSString *NotFirstInstallReason(const char *oldVersion) {   // nil: a fir
 }
 static void WelcomeCheck(const char *oldVersion) {
     mkdir(MIGDIR, 0755);
-    BOOL pending = Exists(@WELCOMEFILE);
+    BOOL pending = Exists(WELCOMEFILE);
     NSString *why = pending ? nil : NotFirstInstallReason(oldVersion);
     switch (MSBDWelcomeAtInstall(pending, pending && EnableAnywaySet(), why != nil)) {
         case kMSBDWelcomeKeep:
@@ -1666,7 +1671,7 @@ static void WelcomeCheck(const char *oldVersion) {
             else ELog(@"welcome: not a first install (%@) -- marked as shown", why);
             return;
         case kMSBDWelcomeMarkPending: {
-            BOOL ok = [@"1" writeToFile:@WELCOMEFILE atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            BOOL ok = [@"1" writeToFile:WELCOMEFILE_NS atomically:YES encoding:NSUTF8StringEncoding error:nil];
             ELog(@"welcome: first install -- the welcome alert %@", ok ? @"will be shown once" : @"could NOT be marked (not shown)");
             return;
         }
@@ -1694,7 +1699,8 @@ static void EnableAnywayClearIfTested(void) {
 #define DEFAULTSVERSION 6   // (4: 1.8.6, Show Trash in Dock on for new installs; Show Apps' Own Menus on for everyone;
                             //  5: 1.8.7, Window Tiling Shortcuts and Custom Shortcuts on for new installs;
                             //  6: 1.8.9.6, Magnify Icons off for new installs: common/MagnifyIconsDefault.h)
-#define DEFAULTSDECISION MIGDIR "/defaults-decision"
+#define DEFAULTSDECISION jbroot("/var/lib/macstatusbaranddock/defaults-decision")
+#define DEFAULTSDECISION_NS jbroot(@"/var/lib/macstatusbaranddock/defaults-decision")
 static NSArray<NSArray *> *OldDefaults(void) {   // domain, key, the value it had before, the version that changed it
     // (the Go menu's old app list is not frozen: the only devices that ever had it have their list stored, so new installs get the neutral seed)
     return @[ @[@"com.besiktasliseba.macstatusbar", @"showSeconds", @YES, @2],
@@ -1743,7 +1749,7 @@ static void DefaultsCheck(const char *oldVersion) {
     unlink(DEFAULTSDECISION);
     if (DefaultsSettled()) return;
     NSString *why = FreezeReason(oldVersion);
-    [(why ? [@"freeze: " stringByAppendingString:why] : @"fresh") writeToFile:@DEFAULTSDECISION atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [(why ? [@"freeze: " stringByAppendingString:why] : @"fresh") writeToFile:DEFAULTSDECISION_NS atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 static void FreezeOldDefaults(void) {
     NSInteger done = DefaultsDone();
@@ -1751,7 +1757,7 @@ static void FreezeOldDefaults(void) {
     //  the versions after the one it settled, no Stage Manager default and, on iPadOS 16, the "update" notice instead of the first-install welcome
     //  -- intended: that iPad had the tweak before, logic test F12; review of 1.8.6: a 1.8.5 reinstall kept the Trash off)
     if (done >= DEFAULTSVERSION) { ELog(@"defaults: v%d settled before (an update, or a reinstall after removal) -- nothing to do", DEFAULTSVERSION); return; }
-    NSString *decision = [NSString stringWithContentsOfFile:@DEFAULTSDECISION encoding:NSUTF8StringEncoding error:nil];
+    NSString *decision = [NSString stringWithContentsOfFile:DEFAULTSDECISION_NS encoding:NSUTF8StringEncoding error:nil];
     unlink(DEFAULTSDECISION);
     if (!decision) decision = @"freeze: no decision recorded";   // (when in doubt, the user keeps what they had)
     BOOL fresh = MSBDDefaultsFirstInstall([decision isEqualToString:@"fresh"], (long)done);
@@ -1879,8 +1885,8 @@ static void Uninstall(void) {
     NSString *status = DpkgStatus();
     if (MSBDPackageOnDisk(status, @"com.opa334.choicy")) {
         GiveBackChoicyEngines();
-        NSDictionary *record = MobilePlist(@LINERECORD);
-        NSMutableDictionary *prefs = [MobilePlist(@CHOICYPREFS) mutableCopy];
+        NSDictionary *record = MobilePlist(LINERECORD_NS);
+        NSMutableDictionary *prefs = [MobilePlist(CHOICYPREFS_NS) mutableCopy];
         if (record && prefs) {
             BOOL changed = NO;
             for (NSString *listKey in record) {
@@ -1903,7 +1909,7 @@ static void Uninstall(void) {
                 for (NSString *e in entries) if ([entries[e] isEqual:@"added"] && [OurLines() containsObject:e] && [list containsObject:e]) { [list removeObject:e]; changed = YES; }
                 prefs[listKey] = list;
             }
-            if (changed) { AsMobile(^BOOL{ return [prefs writeToFile:@CHOICYPREFS atomically:YES]; }); notify_post("com.opa334.choicyprefs/ReloadPrefs"); ELog(@"removal: our Choicy entries for the lines taken out"); }
+            if (changed) { AsMobile(^BOOL{ return [prefs writeToFile:CHOICYPREFS_NS atomically:YES]; }); notify_post("com.opa334.choicyprefs/ReloadPrefs"); ELog(@"removal: our Choicy entries for the lines taken out"); }
         }
         AsMobile(^BOOL{ return unlink(LINERECORD) == 0; });
     }
@@ -2316,6 +2322,7 @@ static void WebAppStartCheck(void) {
 #endif
 
 int main(int argc, char **argv) {
+    InitSelfPath();
     @autoreleasepool {
         // (this helper's own child, as mobile: first, so nothing at all -- no preferences read -- runs as root in this process before it drops to mobile)
         if (argc > 1 && strcmp(argv[1], "--ptranim-giveback") == 0) return PointerAnimationsGiveBackAsMobile();
