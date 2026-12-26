@@ -1,6 +1,6 @@
 workflows:
   macstatusbar-iphone-roothide:
-    name: MacStatusBarAndDock iPhone RootHide 1.9.5-1
+    name: MacStatusBarAndDock iPhone RootHide 精简首包 1.9.5-3
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
@@ -29,7 +29,7 @@ workflows:
           mkdir -p dist
           make -C base clean > /tmp/msbd-clean.log 2>&1 || true
           set +e
-          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide messages=yes COLOR=no > /tmp/msbd-build.log 2>&1
+          make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide SUBPROJECTS="statusbar macsettings dock" messages=yes COLOR=no > /tmp/msbd-build.log 2>&1
           rc=$?
           set -e
           cp -f /tmp/msbd-build.log dist/编译日志.txt
