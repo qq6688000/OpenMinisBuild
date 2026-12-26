@@ -123,7 +123,7 @@ static void SGWriteState(SGScan s, const char *why) {
                          @"why": @(why ?: ""), @"lastClearFailed": @(gSGLastClearFailed),
                          @"cantSleep": @(MSBDSGShowCantSleep(s.stuck > 0, gSGLastAction, gSGLastClearFailed)) };
     [d writeToFile:MSBD_SG_STATE_NS atomically:YES];
-    chmod(MSBD_SG_STATE, 0644);
+    chmod(jbroot("/var/lib/sshtoggled-engines/sleepguard.plist"), 0644);
     notify_post(MSBD_SG_UPDATED);
 }
 // The wakes powerd has scheduled, and those to schedule again after a restart: each one still ahead (a few seconds' margin) that is not back
