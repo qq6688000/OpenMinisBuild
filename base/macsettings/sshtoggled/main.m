@@ -1082,7 +1082,7 @@ static int OptPerfGiveBackAsMobile(void) {
     }
     if (getuid() != 501 || geteuid() != 501 || getgid() != 501 || getegid() != 501) return 3;
     setenv("HOME", "/var/mobile", 1); setenv("CFFIXED_USER_HOME", "/var/mobile", 1);
-    NSDictionary *raw = [NSDictionary dictionaryWithContentsOfFile:MSBD_OPTPERF_STATE_PATH_NS_NS];
+    NSDictionary *raw = [NSDictionary dictionaryWithContentsOfFile:MSBD_OPTPERF_STATE_PATH_NS];
     if (!MSBDOptPerfHasOwnedChanges(raw)) { unlink(MSBD_OPTPERF_STATE_PATH); return 0; }
     void *ax = dlopen("/usr/lib/libAccessibility.dylib", RTLD_LAZY);
     unsigned char (*getRT)(void) = ax ? (unsigned char (*)(void))dlsym(ax, "_AXSEnhanceBackgroundContrastEnabled") : NULL;

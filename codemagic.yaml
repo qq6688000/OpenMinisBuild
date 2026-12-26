@@ -20,44 +20,43 @@ workflows:
           fi
       - name: Build arm64 and arm64e package
         script: |
-          set +e
+          set -euo pipefail
           export THEOS="$HOME/theos"
           export PATH="$THEOS/bin:$PATH"
-          chmod +x base/tools/*.sh base/tool-config/*.sh 2>/dev/null || true
+          chmod +x base/tools/*.sh 2>/dev/null || true
           chmod +x "$THEOS/bin/dm.pl" 2>/dev/null || true
-          make -C base clean >/tmp/msbd-clean.log 2>&1 || true
+          rm -rf dist
+          mkdir -p dist
+          make -C base clean > /tmp/msbd-clean.log 2>&1 || true
           set +e
-          rm -rf /tmp/msbd-build.log dist
           make -C base package FINALPACKAGE=1 ARCHS="arm64 arm64e" THEOS_PACKAGE_SCHEME=roothide > /tmp/msbd-build.log 2>&1
           rc=$?
-          echo "MAKE_EXIT=$rc"
-          mkdir -p dist
+          set -e
           cp -f /tmp/msbd-build.log dist/编译日志.txt
-          echo "--- compiler diagnostics ---"
-          grep -E 'error:|fatal error:|Error:|No such file|undefined|Stop|make:' /tmp/msbd-build.log | tail -120 || true
-          echo "--- build log tail ---"
-          tail -160 /tmp/msbd-build.log
-          exit 0
-      - name: Verify package
-        script: |
-          set +e
-          mkdir -p dist
-          find . -type f -name '*.deb' -not -path './dist/*' -not -path './artifacts/*' -exec cp -f {} dist/ \;
-          DEB=$(find dist -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)
-          if [ -n "$DEB" ]; then
-            dpkg-deb -I "$DEB" > dist/验包信息.txt 2>&1
-            dpkg-deb -c "$DEB" >> dist/验包信息.txt 2>&1
-          else
-            echo '未生成目标插件 deb；编译日志见 编译日志.txt' > dist/验包信息.txt
+          echo "MAKE_EXIT=$rc"
+          if [ "$rc" -ne 0 ]; then
+            grep -E 'error:|fatal error|Error:|No such file|undefined|Stop|make:' /tmp/msbd-build.log | tail -120 || true
+            exit "$rc"
           fi
-          : > dist/禁区选择器检查.txt
+          DEB=$(find base/packages -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)
+          if [ -z "$DEB" ]; then echo '目标 deb 不存在' >&2; exit 2; fi
+          cp -f "$DEB" dist/
+          dpkg-deb -I "$DEB" > dist/验包信息.txt
+          dpkg-deb -c "$DEB" >> dist/验包信息.txt
+          test "$(dpkg-deb -f "$DEB" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$DEB" Version)" = 1.9.5-2
+          ar t "$DEB" | cmp -s - <(printf 'debian-binary\ncontrol.tar.gz\ndata.tar.lzma\n')
           for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
             n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
-            echo "$f forbidden_selector_count=$n" >> dist/禁区选择器检查.txt
+            test "$n" = 0 || { echo "first responder redline: $f count=$n" >&2; exit 3; }
           done
-          exit 0
+      - name: Publish verified package
+        script: |
+          set -euo pipefail
+          test -n "$(find dist -maxdepth 1 -type f -name 'com.besiktasliseba.macstatusbaranddock_*.deb' -print -quit)"
+          test -f dist/验包信息.txt
+          dpkg-deb -f dist/com.besiktasliseba.macstatusbaranddock_*.deb Package Version Architecture Description
     artifacts:
-      - dist/*.deb
+      - dist/com.besiktasliseba.macstatusbaranddock_*.deb
       - dist/编译日志.txt
       - dist/验包信息.txt
-      - dist/禁区选择器检查.txt

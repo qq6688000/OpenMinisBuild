@@ -50,7 +50,7 @@ static void MSBSetMemLease(BOOL active, BOOL postNow) {
 
 static void MSBPostMemAction(NSDictionary *actionDict) {
 	if (!actionDict.count) return;
-	[[NSFileManager defaultManager] createDirectoryAtPath:MSBD_MEM_CACHE_DIR withIntermediateDirectories:YES attributes:nil error:nil];
+	[[NSFileManager defaultManager] createDirectoryAtPath:jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar") withIntermediateDirectories:YES attributes:nil error:nil];
 	[actionDict writeToFile:MSBD_MEM_ACTION_PATH_NS atomically:YES];
 	notify_post(MSBD_MEM_ACTION_NOTE);
 }
