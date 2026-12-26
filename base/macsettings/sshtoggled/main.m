@@ -1670,7 +1670,7 @@ static NSString *NotFirstInstallReason(const char *oldVersion) {   // nil: a fir
 }
 static void WelcomeCheck(const char *oldVersion) {
     mkdir(MIGDIR, 0755);
-    BOOL pending = Exists(WELCOMEFILE_NS);
+    BOOL pending = Exists(WELCOMEFILE);
     NSString *why = pending ? nil : NotFirstInstallReason(oldVersion);
     switch (MSBDWelcomeAtInstall(pending, pending && EnableAnywaySet(), why != nil)) {
         case kMSBDWelcomeKeep:
