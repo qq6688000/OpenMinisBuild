@@ -39,7 +39,7 @@ static inline BOOL MSALGBLeaving(BOOL *removing) {
     struct stat st;
     *removing = NO;
     if (lstat(MS_AUTOLOCK_OFF_MARKER, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0) return NO;
-    NSString *how = [NSString stringWithContentsOfFile:@MS_AUTOLOCK_OFF_MARKER encoding:NSUTF8StringEncoding error:nil];
+    NSString *how = [NSString stringWithContentsOfFile:MS_AUTOLOCK_OFF_MARKER_NS encoding:NSUTF8StringEncoding error:nil];
     *removing = [how hasPrefix:@"removal"];
     return YES;
 }
