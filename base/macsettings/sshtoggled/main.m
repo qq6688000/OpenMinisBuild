@@ -90,13 +90,13 @@ static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 
 static int run(const char *const argv[]) {
     pid_t pid;
-    if (posix_spawn(&pid, (char *)argv[0], NULL, NULL, argv, environ) != 0) return -1;
+    if (posix_spawn(&pid, (char *)argv[0], NULL, NULL, (char *const *)argv, environ) != 0) return -1;
     int status = 0;
     waitpid(pid, &status, 0);
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 static int sshdLoaded(void) {
-    char *argv[] = { LAUNCHCTL, "list", "com.openssh.sshd", NULL };
+    char *argv[] = { (char *)LAUNCHCTL, "list", "com.openssh.sshd", NULL };
     FILE *dn = freopen("/dev/null", "w", stdout); (void)dn;
     int rc = run((const char *const *)argv);
     return rc == 0;
@@ -147,8 +147,8 @@ static void writeState(int on) { writeStateAnswer(on, -1, kMSBDSSHResultNone); }
 static void SSHBackOnLater(const char *why);
 static void apply(int on) {
     BOOL plist = access(SSHD_PLIST, F_OK) == 0;
-    if (on) { char *argv[] = { LAUNCHCTL, "load", "-w", SSHD_PLIST, NULL }; run((const char *const *)argv); }
-    else    { char *argv[] = { LAUNCHCTL, "unload", "-w", SSHD_PLIST, NULL }; run((const char *const *)argv); }
+    if (on) { char *argv[] = { (char *)LAUNCHCTL, "load", "-w", (char *)SSHD_PLIST, NULL }; run((const char *const *)argv); }
+    else    { char *argv[] = { (char *)LAUNCHCTL, "unload", "-w", (char *)SSHD_PLIST, NULL }; run((const char *const *)argv); }
     int now = sshdLoaded();
     int result = now == on ? kMSBDSSHResultDone : (!plist ? kMSBDSSHResultNotInstalled : (on ? kMSBDSSHResultNoStart : kMSBDSSHResultNoStop));
     writeStateAnswer(now, on ? 1 : 0, result);
@@ -1051,7 +1051,7 @@ static void GiveBackStageManager(NSString *why) {
 static void GiveBackPointerAnimations(NSString *why) {
     char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: Pointer Animations -- the give-back did not finish, stopped", why); return; }
@@ -1123,7 +1123,7 @@ static int OptPerfGiveBackAsMobile(void) {
 static void GiveBackOptPerf(NSString *why) {
     char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) return;
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); return; }
@@ -1140,7 +1140,7 @@ static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatus
 static void ForgetPrewarmPrefs(NSString *why) {
     char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: the prewarm settings -- the child did not finish, stopped", why); return; }
@@ -2202,7 +2202,7 @@ static void ChargeJobKick(NSString *why) {
     uint64_t state = 0; int stTok = 0;
     if (!want && notify_register_check(MSBD_CHARGE_STATE, &stTok) == NOTIFY_STATUS_OK) { notify_get_state(stTok, &state); notify_cancel(stTok); }
     if (!want && !turnedOff && !state) return;
-    char *argv[] = { LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
+    char *argv[] = { (char *)LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
     int rc = run((const char *const *)argv);
     if (rc != 0) ELog(@"%@: the Charge Limit's job could not be started (launchctl %d)", why, rc);
 }
