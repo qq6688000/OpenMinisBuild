@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <notify.h>
+#include <roothide.h>
 
 #define MSBD_MP_STATUS "com.besiktasliseba.macpointer.status"
 #define MSBD_MP_PROCESS "com.besiktasliseba.macpointer.process"
