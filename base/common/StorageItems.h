@@ -36,9 +36,13 @@
 #define MSBD_SI_MEASURE  "com.besiktasliseba.storageitems.measure"            // (Settings -> helper: measure now)
 #define MSBD_SI_UPDATED  "com.besiktasliseba.storageitems.updated"            // (helper -> Settings: a new result is written)
 #ifndef MSBD_SI_STATEDIR   // (tools/test-storageitems.sh points these three at a scratch folder)
-#define MSBD_SI_STATEDIR jbroot(@"/var/lib/sshtoggled-engines")
-#define MSBD_SI_STATE    MSBD_SI_STATEDIR "/storageitems.plist"                   // (written by the helper, root, 0644; read by Settings)
-#define MSBD_SI_LOG      jbroot(@"/var/log/msbd-storageitems.log")
+#define MSBD_SI_STATEDIR jbroot("/var/lib/sshtoggled-engines")
+#define MSBD_SI_LOG      jbroot("/var/log/msbd-storageitems.log")
+#endif
+#ifdef __OBJC__
+#define MSBD_SI_STATEDIR_NS jbroot(@"/var/lib/sshtoggled-engines")
+#define MSBD_SI_STATE_NS jbroot(@"/var/lib/sshtoggled-engines/storageitems.plist")
+#define MSBD_SI_LOG_NS jbroot(@"/var/log/msbd-storageitems.log")
 #endif
 #define MSBD_SI_ID_PREFIX "com.besiktasliseba.storageitems."                  // (our rows' ids on the page; never an installed app's)
 #define MSBD_SI_MARKER   ".storagename"
@@ -90,13 +94,15 @@ static NSString *const kMSBDSIJBParentsNS[] = {
     jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt"), nil };
 #else
 static const char *const kMSBDSITweakDirs[] = {
-    jbroot("/Library/MobileSubstrate"), jbroot("/usr/lib/TweakInject"), jbroot("/Library/PreferenceBundles"), jbroot("/Library/PreferenceLoader"),
-    jbroot("/Library/Application Support"), jbroot("/Library/Themes"), jbroot("/usr/lib/MacStatusBarAndDock"), NULL };
+    JBROOT_PATH_CSTRING("/Library/MobileSubstrate"), JBROOT_PATH_CSTRING("/usr/lib/TweakInject"), JBROOT_PATH_CSTRING("/Library/PreferenceBundles"), JBROOT_PATH_CSTRING("/Library/PreferenceLoader"),
+    JBROOT_PATH_CSTRING("/Library/Application Support"), JBROOT_PATH_CSTRING("/Library/Themes"), JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock"), NULL };
 static const char *const kMSBDSIPackageDirs[] = {
-    jbroot("/var/cache/apt"), jbroot("/var/lib/apt/lists"),
+    JBROOT_PATH_CSTRING("/var/cache/apt"), JBROOT_PATH_CSTRING("/var/lib/apt/lists"),
     "/var/mobile/Library/Caches/org.coolstar.SileoStore", "/var/mobile/Library/Caches/xyz.willy.Zebra",
-    jbroot("/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot("/var/mobile/Library/Caches/xyz.willy.Zebra"), NULL };
-static const char *const kMSBDSIJBParents[] = { jbroot("/var/mobile"), jbroot("/var/mobile/Library"), jbroot("/var/mobile/Library/Application Support"), jbroot("/var/mobile/Documents"), jbroot("/var/root"), jbroot("/opt"), NULL };
+    JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/org.coolstar.SileoStore"), JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/xyz.willy.Zebra"), NULL };
+static const char *const kMSBDSIJBParents[] = {
+    JBROOT_PATH_CSTRING("/var/mobile"), JBROOT_PATH_CSTRING("/var/mobile/Library"), JBROOT_PATH_CSTRING("/var/mobile/Library/Application Support"),
+    JBROOT_PATH_CSTRING("/var/mobile/Documents"), JBROOT_PATH_CSTRING("/var/root"), JBROOT_PATH_CSTRING("/opt"), NULL };
 #endif
 // Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak, each top folder may get a row.
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";

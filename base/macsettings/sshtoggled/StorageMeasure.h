@@ -463,14 +463,14 @@ static void SIMeasureOnce(void) {
                     jn ? [NSString stringWithFormat:@"Files of %@ and its command-line tools", jn] : @"Files of the jailbreak and its command-line tools", nil, 1);
         char p[PATH_MAX];
         int tw = row(SIRowID(@"tweaks"), kMSBDSITweaks, @"Tweaks", @"Tweaks with their settings and resources", nil, 1);
-        for (int i = 0; kMSBDSITweakDirs[i]; i++) {   // (jbroot("/...") -> the resolved folder; a link is never followed)
-            snprintf(p, sizeof p, "%s%s", jb, kMSBDSITweakDirs[i] + 7);
+        for (NSString *dir in kMSBDSITweakDirsNS) {
+            strlcpy(p, dir.fileSystemRepresentation, sizeof p);
             if (SIIsDir(p, NULL)) bucket(p, tw);
         }
         int pk = row(SIRowID(@"packages"), kMSBDSIPackages, @"Package Downloads", @"Downloaded packages and repo lists. Your package manager can clear them.", nil, 1);
-        for (int i = 0; kMSBDSIPackageDirs[i]; i++) {
-            const char *dir = kMSBDSIPackageDirs[i];
-            if (dir[0] == '/') { snprintf(p, sizeof p, "%s", dir); if (SIIsDir(p, NULL)) bucket(p, pk); }
+        for (NSString *dir in kMSBDSIPackageDirsNS) {
+            strlcpy(p, dir.fileSystemRepresentation, sizeof p);
+            if (SIIsDir(p, NULL)) bucket(p, pk);
         }
         // (1.9.0.1, brief 306) each web app a row of its own as an app is (App Size: its bundle, Documents & Data: its data and its Helper's
         // containers), the Web Engine one row, from the tool's sizes; each folder the tool measured in full is left out of this walk. A web app the
@@ -493,8 +493,9 @@ static void SIMeasureOnce(void) {
         }
         // the top folders of the jailbreak's home folders: an app's folder, or a named one (a parent itself is never a candidate)
         char parents[8][PATH_MAX]; int np = 0;
-        for (int i = 0; kMSBDSIJBParents[i] && np < 8; i++) {
-            snprintf(parents[np], PATH_MAX, "%s%s", jb, kMSBDSIJBParents[i] + 7);
+        for (NSString *parent in kMSBDSIJBParentsNS) {
+            if (np >= 8) break;
+            strlcpy(parents[np], parent.fileSystemRepresentation, PATH_MAX);
             if (SIIsDir(parents[np], NULL)) np++;
         }
         for (int i = 0; i < np; i++) {
