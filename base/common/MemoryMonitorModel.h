@@ -34,8 +34,8 @@
 #endif
 #ifndef MSBD_MEM_SNAP_PATH
 #define MSBD_MEM_SNAP_PATH         jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemorySnapshot.plist")
-#define MSBD_MEM_SNAP_PATH_NS      jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemorySnapshot.plist")
 #endif
+#define MSBD_MEM_SNAP_PATH_NS      jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemorySnapshot.plist")
 #ifndef MSBD_MEM_ACTION_PATH
 #define MSBD_MEM_ACTION_PATH       jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/MemoryAction.plist")
 #endif

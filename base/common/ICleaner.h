@@ -28,6 +28,9 @@
 #define kMSBDICleanRequestName  "com.besiktasliseba.msbd.iclean.request"
 #define kMSBDICleanAnswerName   "com.besiktasliseba.msbd.iclean.answered"
 #define kMSBDICleanAnswerFile   jbroot("/var/lib/sshtoggled-engines/iclean-answer")
+#ifdef __OBJC__
+#define kMSBDICleanAnswerFile_NS jbroot(@"/var/lib/sshtoggled-engines/iclean-answer")
+#endif
 static const double kMSBDICleanTimeout = 0.0;     // the helper never stops iCleaner (0: no limit). A clean may be removing packages through dpkg as
                                                   // root: stopped halfway, dpkg could be left half-configured (review 1.8.5-i M1)
 static const double kMSBDICleanWait = 620.0;      // Finder stops waiting after this long and says iCleaner is still cleaning (it finishes on its own)

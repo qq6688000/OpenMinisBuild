@@ -77,6 +77,18 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 #define MSBD_SI_WEBAPPS_RECORD jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")   // (= common/WebAppRecord.h kMSBDWebAppRecordFile; the Mac test checks)
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
+#ifdef __OBJC__
+static NSString *const kMSBDSITweakDirsNS[] = {
+    jbroot(@"/Library/MobileSubstrate"), jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/PreferenceBundles"), jbroot(@"/Library/PreferenceLoader"),
+    jbroot(@"/Library/Application Support"), jbroot(@"/Library/Themes"), jbroot(@"/usr/lib/MacStatusBarAndDock"), nil };
+static NSString *const kMSBDSIPackageDirsNS[] = {
+    jbroot(@"/var/cache/apt"), jbroot(@"/var/lib/apt/lists"),
+    @"/var/mobile/Library/Caches/org.coolstar.SileoStore", @"/var/mobile/Library/Caches/xyz.willy.Zebra",
+    jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra"), nil };
+static NSString *const kMSBDSIJBParentsNS[] = {
+    jbroot(@"/var/mobile"), jbroot(@"/var/mobile/Library"), jbroot(@"/var/mobile/Library/Application Support"),
+    jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt"), nil };
+#else
 static const char *const kMSBDSITweakDirs[] = {
     jbroot("/Library/MobileSubstrate"), jbroot("/usr/lib/TweakInject"), jbroot("/Library/PreferenceBundles"), jbroot("/Library/PreferenceLoader"),
     jbroot("/Library/Application Support"), jbroot("/Library/Themes"), jbroot("/usr/lib/MacStatusBarAndDock"), NULL };
@@ -84,11 +96,9 @@ static const char *const kMSBDSIPackageDirs[] = {
     jbroot("/var/cache/apt"), jbroot("/var/lib/apt/lists"),
     "/var/mobile/Library/Caches/org.coolstar.SileoStore", "/var/mobile/Library/Caches/xyz.willy.Zebra",
     jbroot("/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot("/var/mobile/Library/Caches/xyz.willy.Zebra"), NULL };
-// Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak every top folder may get a row; in /var/mobile/Media
-// only one that is an installed app's (Apple's own folders there -- the photo library, music -- are counted by iPadOS already).
-static const char *const kMSBDSIJBParents[] = {
-    jbroot("/var/mobile"), jbroot("/var/mobile/Library"), jbroot("/var/mobile/Library/Application Support"), jbroot("/var/mobile/Documents"),
-    jbroot("/var/root"), jbroot("/opt"), NULL };
+static const char *const kMSBDSIJBParents[] = { jbroot("/var/mobile"), jbroot("/var/mobile/Library"), jbroot("/var/mobile/Library/Application Support"), jbroot("/var/mobile/Documents"), jbroot("/var/root"), jbroot("/opt"), NULL };
+#endif
+// Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak, each top folder may get a row.
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";
 static const char *const kMSBDSIMacOSParent = "/var/mnt";
 // iPadOS's own folders in /var/mobile/Media (the photo library, music, books, recordings ...): never an app's folder, whatever an app is called.

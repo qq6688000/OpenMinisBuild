@@ -18,10 +18,14 @@
 // One address-space reading, asked of the root helper (once per open of the page, and on Refresh).
 #define MSBD_ASID_REQ_NOTE   "com.besiktasliseba.macstatusbar.asidRequest"
 #define MSBD_ADVDIAG_CACHE_DIR jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar")   // (= MSBD_MEM_CACHE_DIR)
+#ifndef MSBD_DIAG_COST_PATH
 #define MSBD_DIAG_COST_PATH  jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/TweakCost.plist")
-#define MSBD_DIAG_COST_PATH_NS jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/TweakCost.plist")      // (SpringBoard's numbers, overwritten every 2 s while the lease holds)
+#endif
+#define MSBD_DIAG_COST_PATH_NS jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/TweakCost.plist")
+#ifndef MSBD_ASID_PATH
 #define MSBD_ASID_PATH       jbroot("/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/AddressSpace.plist")
-#define MSBD_ASID_PATH_NS    jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/AddressSpace.plist")   // (the helper's last reading, overwritten)
+#endif
+#define MSBD_ASID_PATH_NS jbroot(@"/var/mobile/Library/Caches/com.besiktasliseba.macstatusbar/AddressSpace.plist")
 #define MSBD_DIAG_DOMAIN     "com.besiktasliseba.macstatusbar.diag"         // (the Performance Check's last results: numbers only)
 #define MSBD_DIAG_RESULTS_KEY "perfCheckResults"
 #define MSBD_DIAG_RESULTS_MAX 5

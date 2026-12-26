@@ -2379,7 +2379,7 @@ static dispatch_queue_t DMICleanQueue(void) {
 static NSString *DMICleanReadAnswer(NSString *rid) {   // (only root's own file in root's folder, only the answer with our request's id)
     struct stat st;
     if (lstat(kMSBDICleanAnswerFile, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > 4096) return nil;
-    return MSBDEjectAnswerLine([NSData dataWithContentsOfFile:@kMSBDICleanAnswerFile], rid);
+    return MSBDEjectAnswerLine([NSData dataWithContentsOfFile:kMSBDICleanAnswerFile_NS], rid);
 }
 // Asks the root helper for a clean and waits for its answer (a background queue): the answer line, or Finder's own error line.
 static NSString *DMICleanAsk(void) {
@@ -9056,7 +9056,7 @@ static dispatch_queue_t DMDriveEjectQueue(void) {
 static NSString *DMDriveEjectReadAnswer(NSString *rid) {
     struct stat st;
     if (lstat(kMSBDEjectAnswerFile, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > 4096) return nil;
-    return MSBDEjectAnswerLine([NSData dataWithContentsOfFile:@kMSBDEjectAnswerFile], rid);
+    return MSBDEjectAnswerLine([NSData dataWithContentsOfFile:kMSBDEjectAnswerFile_NS], rid);
 }
 static NSString *DMDriveEjectAsk(NSString *root) {
     if (!MSBDEjectHelperRunning()) return kMSBDEjectNoHelperLine;   // (said at once: no request is left behind for a helper that isn't there)

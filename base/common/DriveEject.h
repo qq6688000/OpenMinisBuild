@@ -43,6 +43,9 @@
 #define kMSBDEjectHelperState "com.besiktasliseba.msbd.eject.helper"       // state: the root helper's pid while it takes ejects
 #define kMSBDEjectHelperName  "sshtoggled"                                 // (that pid's process name: the root helper's launchd job)
 #define kMSBDEjectAnswerFile  jbroot("/var/lib/sshtoggled-engines/eject-answer")
+#ifdef __OBJC__
+#define kMSBDEjectAnswerFile_NS jbroot(@"/var/lib/sshtoggled-engines/eject-answer")
+#endif
 #define kMSBDEjectHelperPath  jbroot("/usr/libexec/msbdeject")
 #define kMSBDLiveFiles        "/var/mobile/Library/LiveFiles"             // (connected drives: <LiveFiles>/<provider>/<volume>)
 static const double kMSBDEjectHelperTimeout = 30.0;   // the root helper gives msbdeject this long, then stops it (an eject takes a few seconds)
@@ -197,7 +200,7 @@ static inline BOOL MSBDEjectHelperRunning(void) {
 static inline NSString *MSBDEjectReadAnswer(NSString *rid) {
     struct stat st;
     if (lstat(kMSBDEjectAnswerFile, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > 4096) return nil;
-    return MSBDEjectAnswerLine([NSData dataWithContentsOfFile:@kMSBDEjectAnswerFile], rid);
+    return MSBDEjectAnswerLine([NSData dataWithContentsOfFile:kMSBDEjectAnswerFile_NS], rid);
 }
 // Asks the root helper to eject the drive at `root` (its volume folder, Finder's spelling) as Finder does: the request in our
 // preferences and the post, the answer from root's file waited for kMSBDEjectWait seconds at most. Returns the helper's line, or
