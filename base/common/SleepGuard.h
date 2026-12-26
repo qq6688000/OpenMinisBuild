@@ -17,7 +17,9 @@
 #define MSBD_SG_KEY      "sleepGuard"                          // (missing = on)
 #define MSBD_SG_CHANGED  "com.besiktasliseba.sleepguard.changed"   // (Settings: the switch changed; the helper looks again)
 #define MSBD_SG_STATEDIR jbroot("/var/lib/sshtoggled-engines")
-#define MSBD_SG_STATE    MSBD_SG_STATEDIR "/sleepguard.plist"  // (written by the helper, read by Settings and by the helper's next start)
+#define MSBD_SG_STATEDIR_NS jbroot(@"/var/lib/sshtoggled-engines")
+#define MSBD_SG_STATE    jbroot("/var/lib/sshtoggled-engines/sleepguard.plist")
+#define MSBD_SG_STATE_NS jbroot(@"/var/lib/sshtoggled-engines/sleepguard.plist")
 #define MSBD_SG_LOG      jbroot("/var/log/msbd-sleepguard.log")
 #define MSBD_SG_CHARGEJOB "msbdcharge"                         // (the Charge Limit's job: re-raises its own after a powerd restart)
 #define MSBD_SG_POWERD   "com.besiktasliseba.sleepguard.powerd-restarted"   // (posted after the guard, or msbdcharge --reset, started powerd over: the
