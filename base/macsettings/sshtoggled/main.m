@@ -90,7 +90,7 @@ static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 
 static int run(const char *const argv[]) {
     pid_t pid;
-    if (posix_spawn(&pid, (char *)argv[0], NULL, NULL, (char *const *)argv, environ) != 0) return -1;
+    if (posix_spawn(&pid, (char *)argv[0], NULL, NULL, argv, environ) != 0) return -1;
     int status = 0;
     waitpid(pid, &status, 0);
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
@@ -98,7 +98,7 @@ static int run(const char *const argv[]) {
 static int sshdLoaded(void) {
     const char *argv[] = { LAUNCHCTL, "list", "com.openssh.sshd", NULL };
     FILE *dn = freopen("/dev/null", "w", stdout); (void)dn;
-    int rc = run(argv);
+    int rc = run((const char *const *)argv);
     return rc == 0;
 }
 // Hardening (release plan 3d-2): the state file now lives in a ROOT-owned folder (nothing to chown, mobile cannot swap in a link). The old file in
@@ -2195,7 +2195,7 @@ static void ChargeJobKick(NSString *why) {
     uint64_t state = 0; int stTok = 0;
     if (!want && notify_register_check(MSBD_CHARGE_STATE, &stTok) == NOTIFY_STATUS_OK) { notify_get_state(stTok, &state); notify_cancel(stTok); }
     if (!want && !turnedOff && !state) return;
-    const char *argv[] = { LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
+    char *argv[] = { LAUNCHCTL, "start", "com.besiktasliseba.chargelimit", NULL };
     int rc = run(argv);
     if (rc != 0) ELog(@"%@: the Charge Limit's job could not be started (launchctl %d)", why, rc);
 }
