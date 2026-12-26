@@ -323,8 +323,8 @@ static NSArray<NSDictionary *> *SIApps(void) {
         if (tail && *tail) [keys addObject:@(tail)];
         [apps addObject:@{ @"bid": bid, @"name": name, @"keys": [keys copy] }];
     } };
-    for (NSString *n in [fm contentsOfDirectoryAtPath:@SI_TEST_ROOT jbroot("/Applications") error:nil])
-        if ([n hasSuffix:@".app"]) add([@SI_TEST_ROOT jbroot("/Applications") stringByAppendingPathComponent:n]);
+    for (NSString *n in [fm contentsOfDirectoryAtPath:[SI_TEST_ROOT stringByAppendingPathComponent:jbroot(@"/Applications")] error:nil])
+        if ([n hasSuffix:@".app"]) add([SI_TEST_ROOT stringByAppendingPathComponent:[jbroot(@"/Applications") stringByAppendingPathComponent:n]]);
     NSString *cont = @SI_TEST_ROOT "/private/var/containers/Bundle/Application";
     for (NSString *u in [fm contentsOfDirectoryAtPath:cont error:nil]) @autoreleasepool {
         NSString *dir = [cont stringByAppendingPathComponent:u];
