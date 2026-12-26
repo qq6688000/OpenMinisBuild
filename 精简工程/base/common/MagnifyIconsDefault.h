@@ -5,6 +5,6 @@
 // and common/DisplayRows.h (the iPad's value on a display's page: the same 0, kept self-contained there; the test checks they agree); Mac test
 // tools/test-magnifydefault.sh (a new install and every kind of update).
 #pragma once
-#define MSBD_MAGNIFY_ICONS_DEFAULT 0
+#define MSBD_MAGNIFY_ICONS_DEFAULT 1
 // haveStored: a boolean is stored under "enabled" in com.besiktasliseba.dockmagnification (anything else reads as never set); stored: its value.
 static inline int MSBDMagnifyIconsOn(int haveStored, int stored) { return haveStored ? (stored != 0) : MSBD_MAGNIFY_ICONS_DEFAULT; }
