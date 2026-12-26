@@ -4,6 +4,9 @@ THEOS_PACKAGE_SCHEME = roothide
 
 include $(THEOS)/makefiles/common.mk
 
+# RootHide libroot has a per-jailbreak install name; these bundles cannot be dyld shared-cache eligible.
+LDFLAGS += -Wl,-not_for_dyld_shared_cache
+
 # MacRAMCPU: our own Control Center module (RAM & CPU, 2 x 1): used and available memory and the CPU load; a tap opens a small detail panel.
 # MacSSH (1.7.6): our SSH control (1 x 1, Apple's round toggle): a tap switches SSH, a press and hold shows On / Off and the iPad's address.
 # One bundle each for iPadOS 15-18, loaded by Control Center like Apple's modules, each from a folder of our own: common/CCModuleRegister.h puts
