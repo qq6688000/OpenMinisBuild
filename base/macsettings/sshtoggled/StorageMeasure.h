@@ -50,7 +50,7 @@ static void SILog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 static void SILog(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt); NSString *line = [[NSString alloc] initWithFormat:fmt arguments:ap]; va_end(ap);
     struct stat st;
-    if (stat(MSBD_SI_LOG, &st) == 0 && st.st_size > 32 * 1024) rename(MSBD_SI_LOG, MSBD_SI_LOG ".old");
+    if (stat(MSBD_SI_LOG, &st) == 0 && st.st_size > 32 * 1024) rename(MSBD_SI_LOG, jbroot("/var/log/msbd-storageitems.log.old"));
     FILE *f = fopen(MSBD_SI_LOG, "a"); if (!f) return;
     char when[32]; time_t now = time(NULL); struct tm tm; localtime_r(&now, &tm); strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", &tm);
     fprintf(f, "%s %s\n", when, line.UTF8String); fclose(f);
@@ -450,7 +450,7 @@ static void SIMeasureOnce(void) {
 
     // 1. the jailbreak's folder (rootless: /var/jb, resolved; none: no jailbreak rows), one walk with every row inside it as a bucket
     char jb[PATH_MAX]; struct stat jst;
-    BOOL haveJB = realpath(SI_TEST_ROOT jbroot(""), jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
+    BOOL haveJB = realpath([[SI_TEST_ROOT stringByAppendingPathComponent:jbroot(@"")] fileSystemRepresentation], jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
     // (1.8.9.9) the jailbreak's folder on the Preboot volume (Dopamine's is): each row says how many of its bytes lie there ("preboot": the jailbreak
     // walk's share; Package Downloads also has caches in mobile's folder, on the data volume), as iPadOS 16 and later count that volume as iPadOS,
     // not System Data (common/StorageItems.h MSBDSIPrebootInOS). The jailbreak's walk never leaves its volume.
