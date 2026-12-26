@@ -9,7 +9,7 @@ workflows:
       - name: Install Theos and tools
         script: |
           set -euo pipefail
-          brew install ldid || true
+          brew install ldid dpkg
           rm -rf "$HOME/theos"
           git clone --depth 1 --recurse-submodules https://github.com/roothide/theos.git "$HOME/theos"
           rm -rf "$HOME/theos/sdks"
