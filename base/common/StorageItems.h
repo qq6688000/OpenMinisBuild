@@ -82,27 +82,9 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
 #ifdef __OBJC__
-static NSString *const kMSBDSITweakDirsNS[] = {
-    jbroot(@"/Library/MobileSubstrate"), jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/PreferenceBundles"), jbroot(@"/Library/PreferenceLoader"),
-    jbroot(@"/Library/Application Support"), jbroot(@"/Library/Themes"), jbroot(@"/usr/lib/MacStatusBarAndDock"), nil };
-static NSString *const kMSBDSIPackageDirsNS[] = {
-    jbroot(@"/var/cache/apt"), jbroot(@"/var/lib/apt/lists"),
-    @"/var/mobile/Library/Caches/org.coolstar.SileoStore", @"/var/mobile/Library/Caches/xyz.willy.Zebra",
-    jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra"), nil };
-static NSString *const kMSBDSIJBParentsNS[] = {
-    jbroot(@"/var/mobile"), jbroot(@"/var/mobile/Library"), jbroot(@"/var/mobile/Library/Application Support"),
-    jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt"), nil };
-#else
-static const char *const kMSBDSITweakDirs[] = {
-    JBROOT_PATH_CSTRING("/Library/MobileSubstrate"), JBROOT_PATH_CSTRING("/usr/lib/TweakInject"), JBROOT_PATH_CSTRING("/Library/PreferenceBundles"), JBROOT_PATH_CSTRING("/Library/PreferenceLoader"),
-    JBROOT_PATH_CSTRING("/Library/Application Support"), JBROOT_PATH_CSTRING("/Library/Themes"), JBROOT_PATH_CSTRING("/usr/lib/MacStatusBarAndDock"), NULL };
-static const char *const kMSBDSIPackageDirs[] = {
-    JBROOT_PATH_CSTRING("/var/cache/apt"), JBROOT_PATH_CSTRING("/var/lib/apt/lists"),
-    "/var/mobile/Library/Caches/org.coolstar.SileoStore", "/var/mobile/Library/Caches/xyz.willy.Zebra",
-    JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/org.coolstar.SileoStore"), JBROOT_PATH_CSTRING("/var/mobile/Library/Caches/xyz.willy.Zebra"), NULL };
-static const char *const kMSBDSIJBParents[] = {
-    JBROOT_PATH_CSTRING("/var/mobile"), JBROOT_PATH_CSTRING("/var/mobile/Library"), JBROOT_PATH_CSTRING("/var/mobile/Library/Application Support"),
-    JBROOT_PATH_CSTRING("/var/mobile/Documents"), JBROOT_PATH_CSTRING("/var/root"), JBROOT_PATH_CSTRING("/opt"), NULL };
+static inline NSArray<NSString *> *MSBDSITweakDirsNS(void) { return @[jbroot(@"/Library/MobileSubstrate"), jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/PreferenceBundles"), jbroot(@"/Library/PreferenceLoader"), jbroot(@"/Library/Application Support"), jbroot(@"/Library/Themes"), jbroot(@"/usr/lib/MacStatusBarAndDock")]; }
+static inline NSArray<NSString *> *MSBDSIPackageDirsNS(void) { return @[jbroot(@"/var/cache/apt"), jbroot(@"/var/lib/apt/lists"), @"/var/mobile/Library/Caches/org.coolstar.SileoStore", @"/var/mobile/Library/Caches/xyz.willy.Zebra", jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra")]; }
+static inline NSArray<NSString *> *MSBDSIJBParentsNS(void) { return @[jbroot(@"/var/mobile"), jbroot(@"/var/mobile/Library"), jbroot(@"/var/mobile/Library/Application Support"), jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt")]; }
 #endif
 // Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak, each top folder may get a row.
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";

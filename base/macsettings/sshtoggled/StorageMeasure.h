@@ -463,12 +463,12 @@ static void SIMeasureOnce(void) {
                     jn ? [NSString stringWithFormat:@"Files of %@ and its command-line tools", jn] : @"Files of the jailbreak and its command-line tools", nil, 1);
         char p[PATH_MAX];
         int tw = row(SIRowID(@"tweaks"), kMSBDSITweaks, @"Tweaks", @"Tweaks with their settings and resources", nil, 1);
-        for (NSString *dir in kMSBDSITweakDirsNS) {
+        for (NSString *dir in MSBDSITweakDirsNS()) {
             strlcpy(p, dir.fileSystemRepresentation, sizeof p);
             if (SIIsDir(p, NULL)) bucket(p, tw);
         }
         int pk = row(SIRowID(@"packages"), kMSBDSIPackages, @"Package Downloads", @"Downloaded packages and repo lists. Your package manager can clear them.", nil, 1);
-        for (NSString *dir in kMSBDSIPackageDirsNS) {
+        for (NSString *dir in MSBDSIPackageDirsNS()) {
             strlcpy(p, dir.fileSystemRepresentation, sizeof p);
             if (SIIsDir(p, NULL)) bucket(p, pk);
         }
@@ -493,7 +493,7 @@ static void SIMeasureOnce(void) {
         }
         // the top folders of the jailbreak's home folders: an app's folder, or a named one (a parent itself is never a candidate)
         char parents[8][PATH_MAX]; int np = 0;
-        for (NSString *parent in kMSBDSIJBParentsNS) {
+        for (NSString *parent in MSBDSIJBParentsNS()) {
             if (np >= 8) break;
             strlcpy(parents[np], parent.fileSystemRepresentation, PATH_MAX);
             if (SIIsDir(parents[np], NULL)) np++;
@@ -530,9 +530,9 @@ static void SIMeasureOnce(void) {
     int nOut = nb;
     struct stat vst;
     if (SIIsDir(SI_TEST_ROOT "/private/var/mobile", &vst)) {
-        for (int i = 0; kMSBDSIPackageDirs[i]; i++) if (strncmp(kMSBDSIPackageDirs[i], "/var/mobile/", 12) == 0) {
+        for (NSString *dir in MSBDSIPackageDirsNS()) if ([dir hasPrefix:@"/var/mobile/"]) {
             char p[PATH_MAX]; struct stat st;
-            snprintf(p, sizeof p, SI_TEST_ROOT "/private%s", kMSBDSIPackageDirs[i]);
+            snprintf(p, sizeof p, SI_TEST_ROOT "/private%s", dir.fileSystemRepresentation);
             if (SIIsDir(p, &st) && st.st_dev == vst.st_dev) bucket(p, row(SIRowID(@"packages"), kMSBDSIPackages, @"Package Downloads",
                 @"Downloaded packages and repo lists. Your package manager can clear them.", nil, 0));
         }
