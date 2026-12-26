@@ -10,6 +10,7 @@
 // intended. Lists that fit in portrait are never touched, so ordinary layouts (and other users) are unaffected. Not while editing
 // (jiggle mode), so dragging icons keeps SpringBoard's own positions. Kill switch: /tmp/macsettings-noiconfix. Debug log: /tmp/macsettings.log.
 #import <UIKit/UIKit.h>
+#import <roothide.h>
 #if DEBUG
 #define MSTestFlag(path) (access((path), F_OK) == 0)   // a /tmp test switch (debug builds only; a release build behaves as if none existed)
 #else
