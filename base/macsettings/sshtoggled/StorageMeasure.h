@@ -412,7 +412,7 @@ static NSDictionary *SIAppWithID(NSString *bid, NSArray<NSDictionary *> *apps) {
     return nil;
 }
 // (375) The web-apps record now (what the result is made against; common/StorageItems.h MSBDSIRecordStamp).
-static MSBDSIRecordStamp SIWebAppsRecordStamp(void) { return MSBDSIRecordStampOfPath(SI_TEST_ROOT MSBD_SI_WEBAPPS_RECORD); }
+static MSBDSIRecordStamp SIWebAppsRecordStamp(void) { return MSBDSIRecordStampOfPath(SI_TEST_ROOT "/var/lib/macstatusbaranddock/webapps.plist"); }
 static void SIMeasureOnce(void) {
     double t0 = SINow();
     MSBDSIRecordStamp rec = SIWebAppsRecordStamp();   // (375: the record the rows are made against, before the tool reads it)
@@ -486,7 +486,7 @@ static void SIMeasureOnce(void) {
             if (r < 0 || !skip(p)) continue;
             waFixed[r] = [a[@"bundle"] unsignedLongLongValue]; waData[r] = [a[@"data"] unsignedLongLongValue]; nWA++;
         }
-        snprintf(p, sizeof p, "%s%s", jb, &MSBD_SI_WEBENGINE_DIR[7]);   // (jbroot("/...") -> the resolved folder)
+        snprintf(p, sizeof p, "%s%s", jb, "/var/lib/macstatusbaranddock/engine");   // (jbroot("/...") -> the resolved folder)
         if (wa && [wa[@"engineComplete"] boolValue] && [wa[@"engine"] unsignedLongLongValue] && SIIsDir(p, NULL)) {
             int r = row(SIRowID(@MSBD_SI_WEBENGINE_ID_PART), kMSBDSIWebEngine, @"Web Engine", @MSBD_SI_WEBENGINE_INFO, nil, 0);
             if (r >= 0 && skip(p)) waFixed[r] = [wa[@"engine"] unsignedLongLongValue];
@@ -607,14 +607,14 @@ static void SIMeasureOnce(void) {
 
 // (375) Does the last result's web-apps record stamp match the record now?
 static BOOL SIStateRecordMatchesNow(void) {
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/lib/sshtoggled-engines/storageitems.plist")];
     MSBDSIRecordStamp s;
     return [d isKindOfClass:NSDictionary.class] && MSBDSIRecordStampFromArray(d[@"webapps"], &s) && MSBDSIRecordStampEqual(s, SIWebAppsRecordStamp());
 }
 // (375) Is the last result current for the 30 s cache? A record change OR a walk where `msbdwebapp sizes` was busy (exit 75, e.g. during
 // uicache right after RecordWrite) makes it non-current so the follow-up MSBD_SI_MEASURE measures again at once.
 static BOOL SIStateRecordCurrent(void) {
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/lib/sshtoggled-engines/storageitems.plist")];
     MSBDSIRecordStamp s;
     return [d isKindOfClass:NSDictionary.class] && ![d[@"webappsBusy"] boolValue]
         && MSBDSIRecordStampFromArray(d[@"webapps"], &s) && MSBDSIRecordStampEqual(s, SIWebAppsRecordStamp());

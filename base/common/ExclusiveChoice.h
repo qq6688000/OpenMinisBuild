@@ -37,7 +37,8 @@ static const MSBDExclusiveEntry kMSBDExclusive[] = {
 #define kMSBDExChoicyPrefs_NS jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist")
 #define kMSBDExChoicyRecord jbroot("/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
 #define kMSBDExChoicyRecord_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist")
-#define kMSBDExRenameRecord jbroot(@"/var/lib/sshtoggled-engines/renamed")   // (the root helper's: the libraries it renamed for iCleaner Pro)
+#define kMSBDExRenameRecord jbroot("/var/lib/sshtoggled-engines/renamed")
+#define kMSBDExRenameRecord_NS jbroot(@"/var/lib/sshtoggled-engines/renamed")   // (the root helper's: the libraries it renamed for iCleaner Pro)
 #define kMSBDExTweakDir jbroot("/usr/lib/TweakInject")
 #define kMSBDExTweakDir_NS jbroot(@"/usr/lib/TweakInject")
 
@@ -243,13 +244,13 @@ static inline NSArray<NSString *> *MSBDExRenamesIn(NSString *text) {
 // ---- the readers (Settings and SpringBoard as mobile, the root helper as root: the same files) --------------------------------------------------
 // <lib>.dylib / <lib>.disabled in TweakInject (MobileSubstrate's DynamicLibraries is the same folder).
 static inline BOOL MSBDExLibraryFile(NSString *lib, NSString *ext) {
-    return [[NSFileManager defaultManager] fileExistsAtPath:[[kMSBDExTweakDir stringByAppendingPathComponent:lib] stringByAppendingPathExtension:ext]];
+    return [[NSFileManager defaultManager] fileExistsAtPath:[[kMSBDExTweakDir_NS stringByAppendingPathComponent:lib] stringByAppendingPathExtension:ext]];
 }
 // Installed: its .dylib, or iCleaner Pro's .disabled.
 static inline BOOL MSBDExInstalled(NSString *lib) { return MSBDExLibraryFile(lib, @"dylib") || MSBDExLibraryFile(lib, @"disabled"); }
 // The user switched it off themselves, read from the files.
 static inline BOOL MSBDExUserOffNow(NSString *lib) {
     NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyPrefs_NS], *record = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyRecord_NS];
-    NSString *renames = [NSString stringWithContentsOfFile:kMSBDExRenameRecord encoding:NSUTF8StringEncoding error:nil];
+    NSString *renames = [NSString stringWithContentsOfFile:kMSBDExRenameRecord_NS encoding:NSUTF8StringEncoding error:nil];
     return MSBDExUserOff(lib, choicy, record, MSBDExRenamesIn(renames ?: @""), MSBDExLibraryFile(lib, @"dylib"), MSBDExLibraryFile(lib, @"disabled"));
 }

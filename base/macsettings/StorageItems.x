@@ -99,7 +99,7 @@ static NSArray<NSDictionary *> *SIRowsNow(uint64_t *total) {
         if (lstat(MSBD_SI_STATE, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != 0 || st.st_size > 256 * 1024) { gSIRows = nil; gSIMtime.tv_sec = 0; return nil; }
         if (st.st_ino != gSIIno || st.st_mtimespec.tv_sec != gSIMtime.tv_sec || st.st_mtimespec.tv_nsec != gSIMtime.tv_nsec) {
             gSIIno = st.st_ino; gSIMtime = st.st_mtimespec; gSIRows = nil; gSIRowsTotal = 0;
-            NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE];
+            NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_STATE_NS];
             NSArray *rows = [d isKindOfClass:NSDictionary.class] ? d[@"rows"] : nil;
             gSIComplete = [d[@"complete"] isKindOfClass:NSNumber.class] && [d[@"complete"] boolValue];
             gSIUsedThen = [d[@"used"] isKindOfClass:NSNumber.class] ? [d[@"used"] unsignedLongLongValue] : 0;
@@ -124,7 +124,7 @@ static NSArray<NSDictionary *> *SIRowsNow(uint64_t *total) {
                                  @"info": [info isKindOfClass:NSString.class] ? info : @"", @"app": [app isKindOfClass:NSString.class] ? app : @"", @"fixed": fixed }];
                 sum += bytes.unsignedLongLongValue;
             }
-            MSBDSIRecordStamp rws, cur = MSBDSIRecordStampOfPath(MSBD_SI_WEBAPPS_RECORD);   // (375: another record now: the result is stale)
+            MSBDSIRecordStamp rws, cur = MSBDSIRecordStampOfPath(MSBD_SI_WEBAPPS_RECORD_NS.fileSystemRepresentation);   // (375: another record now: the result is stale)
             BOOL recOK = MSBDSIRecordStampFromArray(d[@"webapps"], &rws) && MSBDSIRecordStampEqual(rws, cur);
             gSIStateRecOK = recOK; gSIStateRec = rws;
             if (!bad && ok.count && recOK) { gSIRows = ok; gSIRowsTotal = sum; }
@@ -156,7 +156,7 @@ static void SITouch(void) {
     static double last = 0;
     static MSBDSIRecordStamp lastRec;
     double now = CFAbsoluteTimeGetCurrent();
-    MSBDSIRecordStamp rec = MSBDSIRecordStampOfPath(MSBD_SI_WEBAPPS_RECORD);
+    MSBDSIRecordStamp rec = MSBDSIRecordStampOfPath(MSBD_SI_WEBAPPS_RECORD_NS.fileSystemRepresentation);
     BOOL ask = NO;
     @synchronized (gSILock) {
         BOOL fresh = now - last > 60 || now < last || !MSBDSIRecordStampEqual(lastRec, rec);

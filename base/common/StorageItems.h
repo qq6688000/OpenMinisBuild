@@ -76,10 +76,20 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 #ifndef MSBD_SI_WEBAPP_TOOL_SECONDS               // (the Mac test sets a short one for the late case)
 #define MSBD_SI_WEBAPP_TOOL_SECONDS 90.0          // (the helper waits this long for the tool's sizes; later: no web app rows, 1.9.0's page)
 #endif
-#define MSBD_SI_WEBENGINE_DIR jbroot(@"/var/lib/macstatusbaranddock/engine")   // (= common/WebEngine.h kMSBDWebEngineRoot; the Mac test checks)
+#ifndef MSBD_SI_WEBENGINE_DIR
+#define MSBD_SI_WEBENGINE_DIR jbroot("/var/lib/macstatusbaranddock/engine")
+#endif
+#ifndef MSBD_SI_WEBENGINE_DIR_NS
+#define MSBD_SI_WEBENGINE_DIR_NS jbroot(@"/var/lib/macstatusbaranddock/engine")
+#endif
 #define MSBD_SI_WEBENGINE_ICON_APP "com.minh-ton.Reynard"                     // (= kMSBDReynardBundleID: the engine row's icon when Reynard is installed)
 #define MSBD_SI_WEBENGINE_INFO "Shared by your web apps"                      // (375: concise single-line vendor subtitle; never truncates in portrait)
-#define MSBD_SI_WEBAPPS_RECORD jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")   // (= common/WebAppRecord.h kMSBDWebAppRecordFile; the Mac test checks)
+#ifndef MSBD_SI_WEBAPPS_RECORD
+#define MSBD_SI_WEBAPPS_RECORD jbroot("/var/lib/macstatusbaranddock/webapps.plist")
+#endif
+#ifndef MSBD_SI_WEBAPPS_RECORD_NS
+#define MSBD_SI_WEBAPPS_RECORD_NS jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")
+#endif
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
 #ifdef __OBJC__
@@ -97,6 +107,16 @@ static inline NSArray<NSString *> *MSBDSIJBParentsNS(void) {
 }
 #endif
 // Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak, each top folder may get a row.
+#ifndef MSBD_SI_WEBENGINE_DIR
+#define MSBD_SI_WEBENGINE_DIR jbroot("/var/lib/macstatusbaranddock/engine")
+#endif
+#ifdef __OBJC__
+#define MSBD_SI_WEBENGINE_DIR_NS jbroot(@"/var/lib/macstatusbaranddock/engine")
+#define MSBD_SI_WEBAPPS_RECORD_NS jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")
+#endif
+#ifndef MSBD_SI_WEBAPPS_RECORD
+#define MSBD_SI_WEBAPPS_RECORD jbroot("/var/lib/macstatusbaranddock/webapps.plist")
+#endif
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";
 static const char *const kMSBDSIMacOSParent = "/var/mnt";
 // iPadOS's own folders in /var/mobile/Media (the photo library, music, books, recordings ...): never an app's folder, whatever an app is called.

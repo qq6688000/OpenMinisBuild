@@ -562,7 +562,8 @@ static void MSBWATellDock(NSString *appID) {
 }
 - (id)msb_get:(PSSpecifier *)s { return [s propertyForKey:@"msbdValue"]; }
 - (BOOL)msb_engineReady {
-    return access(kMSBDWebEngineRoot "/" kMSBDWebEngineOwnName "/.complete", F_OK) == 0;
+    NSString *path = [[kMSBDWebEngineRootNS stringByAppendingPathComponent:kMSBDWebEngineOwnName_NS] stringByAppendingPathComponent:@".complete"];
+    return access(path.fileSystemRepresentation, F_OK) == 0;
 }
 static NSString *MSBWAEngineDisplayLine(NSDictionary *st, BOOL *working) {
     NSString *line=MSBDWebEngineStateLine(st, working);
