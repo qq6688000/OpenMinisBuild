@@ -1,6 +1,6 @@
 workflows:
   macdock-iphone-roothide:
-    name: Mac Dock iPhone RootHide Seed 1.0.0
+    name: Mac Dock iPhone RootHide Seed 1.0.1
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
@@ -44,7 +44,7 @@ workflows:
           print('Verified archive:', sys.argv[1])
           PY
           grep -q '^Package: com.besiktasliseba.macdockiphone$' base/control
-          grep -q '^Version: 1.0.0$' base/control
+          grep -q '^Version: 1.0.1$' base/control
           grep -q '^Architecture: iphoneos-arm64e$' base/control
           for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
             n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
