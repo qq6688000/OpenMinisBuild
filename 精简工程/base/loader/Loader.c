@@ -48,7 +48,9 @@ typedef struct { const char *name; unsigned where; } Payload;
 static const Payload kPayloads[] = {
     { "DockMagnification", kSpringBoard },
     { "DockMagnificationSettings", kSettings | kRow },
+#if !MSBD_MINIMAL_DOCK
     { "MacStatusBarSettings", kSettings | kRow },
+#endif
 };
 #else
 // MacStatusBar: everything except the Dock. The old filters: springboard / Preferences = that app only, UIKit = every bundled process that has UIKit
@@ -77,7 +79,9 @@ static const Payload kPayloads[] = {
     { "MacSettingsBadge", kSpringBoard },
     { "MacSpotlight", kSpotlight },
     { "MacStatusBarCore", kSpringBoard },
+#if !MSBD_MINIMAL_DOCK
     { "MacStatusBarSettings", kSettings | kRow },
+#endif
     { "MixAudio", kUIKit },
     { "TabMuteTweak", kUIKit },
     { "VolumeGlobeTweak", kSpringBoard },
