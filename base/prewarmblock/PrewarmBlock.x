@@ -221,12 +221,13 @@ static void WriteLoadedStamp(void) {
     if (sysctl(mib, 4, &kp, &len, NULL, 0) != 0 || len < sizeof kp || kp.kp_proc.p_pid != getpid()) { Debug(@"[stamp] dasd's start time not readable: no stamp (the next install restarts dasd)"); return; }
     char line[96];
     MSBDPrewarmStampFormat(line, sizeof line, (long)getpid(), (long long)kp.kp_proc.p_starttime.tv_sec, (long)kp.kp_proc.p_starttime.tv_usec, kPartMark + sizeof(kMSBDPrewarmPartMarker) - 1);
-    FILE *f = fopen(kMSBDPrewarmLoadedFile ".new", "w");
+    char tmp[PATH_MAX]; snprintf(tmp, sizeof(tmp), "%s.new", kMSBDPrewarmLoadedFile);
+    FILE *f = fopen(tmp, "w");
     BOOL ok = f && fputs(line, f) >= 0;
     if (f) ok = fclose(f) == 0 && ok;
-    ok = ok && rename(kMSBDPrewarmLoadedFile ".new", kMSBDPrewarmLoadedFile) == 0;
+    ok = ok && rename(tmp, kMSBDPrewarmLoadedFile) == 0;
     int err = errno;
-    if (!ok) unlink(kMSBDPrewarmLoadedFile ".new");
+    if (!ok) unlink(tmp);
     if (ok) Debug([NSString stringWithFormat:@"[stamp] written: %@", [@(line) stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]]]);
     else Debug([NSString stringWithFormat:@"[stamp] could not be written (%s): the next install restarts dasd", strerror(err)]);
     (void)err;
@@ -239,12 +240,13 @@ static void WriteLoadedStamp(void) {
 static void WriteArmedRecord(const char *state) {
     char line[48];
     MSBDPrewarmArmedFormat(line, sizeof line, state, (long)getpid());
-    FILE *f = fopen(kMSBDPrewarmArmedFile ".new", "w");
+    char tmp[PATH_MAX]; snprintf(tmp, sizeof(tmp), "%s.new", kMSBDPrewarmArmedFile);
+    FILE *f = fopen(tmp, "w");
     BOOL ok = f && fputs(line, f) >= 0;
     if (f) ok = fclose(f) == 0 && ok;
-    ok = ok && rename(kMSBDPrewarmArmedFile ".new", kMSBDPrewarmArmedFile) == 0;
+    ok = ok && rename(tmp, kMSBDPrewarmArmedFile) == 0;
     int err = errno;
-    if (!ok) unlink(kMSBDPrewarmArmedFile ".new");
+    if (!ok) unlink(tmp);
     if (ok) notify_post(kMSBDPrewarmArmedNote);   // (a SpringBoard already running reads it again: Spotlight's rows, common/PrewarmArmed.h)
     if (ok) Debug([NSString stringWithFormat:@"[armed] recorded: %s", state]);
     else Debug([NSString stringWithFormat:@"[armed] could not be recorded (%s): Settings goes by the record already there", strerror(err)]);
