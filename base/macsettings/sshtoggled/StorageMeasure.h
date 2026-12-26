@@ -412,7 +412,7 @@ static NSDictionary *SIAppWithID(NSString *bid, NSArray<NSDictionary *> *apps) {
     return nil;
 }
 // (375) The web-apps record now (what the result is made against; common/StorageItems.h MSBDSIRecordStamp).
-static MSBDSIRecordStamp SIWebAppsRecordStamp(void) { return MSBDSIRecordStampOfPath(SI_TEST_ROOT "/var/lib/macstatusbaranddock/webapps.plist"); }
+static MSBDSIRecordStamp SIWebAppsRecordStamp(void) { return MSBDSIRecordStampOfPath([SI_TEST_ROOT stringByAppendingPathComponent:jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")].fileSystemRepresentation); }
 static void SIMeasureOnce(void) {
     double t0 = SINow();
     MSBDSIRecordStamp rec = SIWebAppsRecordStamp();   // (375: the record the rows are made against, before the tool reads it)
@@ -450,7 +450,7 @@ static void SIMeasureOnce(void) {
 
     // 1. the jailbreak's folder (rootless: /var/jb, resolved; none: no jailbreak rows), one walk with every row inside it as a bucket
     char jb[PATH_MAX]; struct stat jst;
-    BOOL haveJB = realpath(jbroot("/"), jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
+    BOOL haveJB = realpath([[SI_TEST_ROOT stringByAppendingPathComponent:jbroot(@"")] fileSystemRepresentation], jb) && SIIsDir(jb, &jst) && strcmp(jb, "/") != 0;
     // (1.8.9.9) the jailbreak's folder on the Preboot volume (Dopamine's is): each row says how many of its bytes lie there ("preboot": the jailbreak
     // walk's share; Package Downloads also has caches in mobile's folder, on the data volume), as iPadOS 16 and later count that volume as iPadOS,
     // not System Data (common/StorageItems.h MSBDSIPrebootInOS). The jailbreak's walk never leaves its volume.
