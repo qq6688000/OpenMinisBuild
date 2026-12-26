@@ -8232,14 +8232,14 @@ static void DMAerial5StartFrameWatcher(void) {
 // user's copy: AerialHeld.h). Per-app state really lives in two files of Aerial's own, read only when SpringBoard starts (found live on the M1): the
 // bundle-id arrays FlexResizeBlacklist.plist and KeyboardAvoidanceWhitelist.plist; the keys flexResizeDisabled_<id> / keyboardAvoidanceEnabled_<id>
 // in its preferences only mirror its Settings switches (Aerial itself ignores them). Both are emptied.
-// The user's own values are not thrown away: before the first change they are copied to kA5BackupDir (a full copy of Aerial's preferences as
+// The user's own values are not thrown away: before the first change they are copied to DMA5BackupDir() (a full copy of Aerial's preferences as
 // the user wants them, plus their two lists). A setting changed later in Aerial's own Settings page is recorded there as their new value before
 // ours is put back. Everything is given back when Aerial 5.0 stops being our engine (another engine, windowing off, Mac Status Bar switched off)
 // and, through the package's prerm script, when Mac Status Bar is removed. Applied at startup (before Aerial sets up its window) and whenever
 // Aerial reloads its settings (jp.uzra.aerial/ReloadPrefs). Debug: /tmp/msb-a5-noprefs leaves Aerial's settings alone.
 #define kA5Domain CFSTR("jp.uzra.aerial")
-static NSString *const kA5DataDir = jbroot(@"/var/mobile/Library/Aerial");
-static NSString *const kA5BackupDir = jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-AerialUserSettings");
+static NSString *DMA5DataDir(void) { return jbroot(@"/var/mobile/Library/Aerial"); }
+static NSString *DMA5BackupDir(void) { return jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-AerialUserSettings"); }
 static NSArray<NSString *> *DMA5ListFiles(void) { return @[@"FlexResizeBlacklist.plist", @"KeyboardAvoidanceWhitelist.plist"]; }
 static NSDictionary<NSString *, id> *DMA5WantedPrefs(void) {
     BOOL ios16 = [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:(NSOperatingSystemVersion){16, 0, 0}];
@@ -8263,21 +8263,21 @@ static void DMAerial5SwallowPrefs(NSString *why) {
     if (DMBeingSwitchedOff()) { static int n; if (n++ < 3) DMLog(@"[aerial5prefs] Mac Status Bar is being switched off: Aerial's settings left as the user has them"); return; }
     if (access(jbroot("/Library/MobileSubstrate/DynamicLibraries/MacStatusBar.dylib"), F_OK) != 0) return;   // being removed (its prerm gave the user's settings back): hands off until the respring
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *backupPrefs = [kA5BackupDir stringByAppendingPathComponent:@"jp.uzra.aerial.plist"];
+    NSString *backupPrefs = [DMA5BackupDir() stringByAppendingPathComponent:@"jp.uzra.aerial.plist"];
     NSDictionary *cur = DMA5CurrentPrefs(), *wanted = DMA5WantedPrefs();
     BOOL haveBackup = [fm fileExistsAtPath:backupPrefs];
     NSMutableDictionary *user = haveBackup ? [[NSDictionary dictionaryWithContentsOfFile:backupPrefs] mutableCopy] : nil;
     if (!user) { user = [cur mutableCopy]; haveBackup = NO; }   // first time (or an unreadable copy): what is there now is the user's own setup
     NSDictionary *userBefore = haveBackup ? [user copy] : nil;
     // (a value set in Aerial's own Settings since is the user's now; one an earlier build held is ours until the copy has this build's mark)
-    NSString *mark = [kA5BackupDir stringByAppendingPathComponent:MSBD_A5_COPY_MARK];
+    NSString *mark = [DMA5BackupDir() stringByAppendingPathComponent:MSBD_A5_COPY_MARK];
     BOOL marked = [fm fileExistsAtPath:mark], earlierRan = haveBackup && marked && MSBDA5EarlierBuildRan(cur);   // (down to an earlier build and back: AerialHeld.h)
     NSArray *recorded = haveBackup ? MSBDA5RecordUser(user, cur, wanted, !marked || earlierRan) : @[];
     if (earlierRan) { MSBDA5UserBackFromMark(user, [NSDictionary dictionaryWithContentsOfFile:mark]); DMLog(@"[aerial5prefs] an earlier build ran since: the two rows' \"on\" is not the user's, the copy has back what the mark kept"); }
-    [fm createDirectoryAtPath:kA5BackupDir withIntermediateDirectories:YES attributes:nil error:nil];
+    [fm createDirectoryAtPath:DMA5BackupDir() withIntermediateDirectories:YES attributes:nil error:nil];
     NSMutableArray *emptied = [NSMutableArray array];
     for (NSString *name in DMA5ListFiles()) {   // the per-app lists: the user's apps are kept in the copy, Aerial's file is emptied
-        NSString *path = [kA5DataDir stringByAppendingPathComponent:name], *saved = [kA5BackupDir stringByAppendingPathComponent:name];
+        NSString *path = [DMA5DataDir() stringByAppendingPathComponent:name], *saved = [DMA5BackupDir() stringByAppendingPathComponent:name];
         NSArray *now = [NSArray arrayWithContentsOfFile:path];
         if (!haveBackup && now) [now writeToFile:saved atomically:YES];
         else if (haveBackup && now.count) {
@@ -8305,7 +8305,7 @@ static void DMAerial5SwallowPrefs(NSString *why) {
 }
 static void DMAerial5GiveBackPrefs(NSString *why) {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *backupPrefs = [kA5BackupDir stringByAppendingPathComponent:@"jp.uzra.aerial.plist"];
+    NSString *backupPrefs = [DMA5BackupDir() stringByAppendingPathComponent:@"jp.uzra.aerial.plist"];
     if (![fm fileExistsAtPath:backupPrefs]) return;
     NSDictionary *user = [NSDictionary dictionaryWithContentsOfFile:backupPrefs];
     if (!user) { DMLog(@"[aerial5prefs] the copy of the user's Aerial settings is unreadable: left as it is"); return; }
@@ -8314,11 +8314,11 @@ static void DMAerial5GiveBackPrefs(NSString *why) {
     for (NSString *k in user) if (![cur[k] isEqual:user[k]]) DMA5SetPref(k, user[k]);
     CFPreferencesAppSynchronize(kA5Domain);
     for (NSString *name in DMA5ListFiles()) {
-        NSString *path = [kA5DataDir stringByAppendingPathComponent:name];
-        NSArray *saved = [NSArray arrayWithContentsOfFile:[kA5BackupDir stringByAppendingPathComponent:name]];
+        NSString *path = [DMA5DataDir() stringByAppendingPathComponent:name];
+        NSArray *saved = [NSArray arrayWithContentsOfFile:[DMA5BackupDir() stringByAppendingPathComponent:name]];
         if (saved) [saved writeToFile:path atomically:YES]; else [fm removeItemAtPath:path error:nil];
     }
-    [fm removeItemAtPath:kA5BackupDir error:nil];
+    [fm removeItemAtPath:DMA5BackupDir() error:nil];
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFSTR("jp.uzra.aerial/ReloadPrefs"), NULL, NULL, true);
     DMLog([NSString stringWithFormat:@"[aerial5prefs] %@: the user's own Aerial settings are back (%lu keys; Aerial reads its per-app lists when SpringBoard starts)", why, (unsigned long)user.count]);
 }
