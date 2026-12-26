@@ -451,7 +451,7 @@ static NSString *EngineToKeep(NSString *status, BOOL *windowing, BOOL *picked) {
     BOOL ios16 = [NSProcessInfo processInfo].operatingSystemVersion.majorVersion >= 16;
     *picked = stored && pkgs[stored] && MSBDPackageOnDisk(status, pkgs[stored]) && !(ios16 && [stored isEqualToString:@"milkyway"]);
     if (*picked) return stored;
-    NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyPrefs], *record = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyRecord];
+    NSDictionary *choicy = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyPrefs_NS], *record = [NSDictionary dictionaryWithContentsOfFile:kMSBDExChoicyRecord_NS];
     NSArray<NSString *> *renamed = [LoadRecord() array];
     NSString *(^path)(NSString *) = ^NSString *(NSString *lib) {
         NSString *dylib = [NSString stringWithFormat:@TWEAKDIR "/%@.dylib", lib];
