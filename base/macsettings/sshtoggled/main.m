@@ -88,9 +88,9 @@ static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 #define STATE_FILE jbroot("/var/mobile/.sshtoggle-state")
 #define STATE_FILE_NS jbroot(@"/var/mobile/.sshtoggle-state")
 
-static int run(const char *const argv[]) {
+static int run(char *const argv[]) {
     pid_t pid;
-    if (posix_spawn(&pid, (char *)argv[0], NULL, NULL, (char *const *)argv, environ) != 0) return -1;
+    if (posix_spawn(&pid, argv[0], NULL, NULL, argv, environ) != 0) return -1;
     int status = 0;
     waitpid(pid, &status, 0);
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
@@ -98,7 +98,7 @@ static int run(const char *const argv[]) {
 static int sshdLoaded(void) {
     char *argv[] = { (char *)LAUNCHCTL, "list", "com.openssh.sshd", NULL };
     FILE *dn = freopen("/dev/null", "w", stdout); (void)dn;
-    int rc = run((const char *const *)argv);
+    int rc = run(argv);
     return rc == 0;
 }
 // Hardening (release plan 3d-2): the state file now lives in a ROOT-owned folder (nothing to chown, mobile cannot swap in a link). The old file in
@@ -147,8 +147,8 @@ static void writeState(int on) { writeStateAnswer(on, -1, kMSBDSSHResultNone); }
 static void SSHBackOnLater(const char *why);
 static void apply(int on) {
     BOOL plist = access(SSHD_PLIST, F_OK) == 0;
-    if (on) { char *argv[] = { (char *)LAUNCHCTL, "load", "-w", (char *)SSHD_PLIST, NULL }; run((const char *const *)argv); }
-    else    { char *argv[] = { (char *)LAUNCHCTL, "unload", "-w", (char *)SSHD_PLIST, NULL }; run((const char *const *)argv); }
+    if (on) { char *argv[] = { (char *)LAUNCHCTL, "load", "-w", (char *)SSHD_PLIST, NULL }; run(argv); }
+    else    { char *argv[] = { (char *)LAUNCHCTL, "unload", "-w", (char *)SSHD_PLIST, NULL }; run(argv); }
     int now = sshdLoaded();
     int result = now == on ? kMSBDSSHResultDone : (!plist ? kMSBDSSHResultNotInstalled : (on ? kMSBDSSHResultNoStart : kMSBDSSHResultNoStop));
     writeStateAnswer(now, on ? 1 : 0, result);
@@ -1051,7 +1051,7 @@ static void GiveBackStageManager(NSString *why) {
 static void GiveBackPointerAnimations(NSString *why) {
     char *argv[] = { gSelfPath, "--ptranim-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: Pointer Animations -- the give-back could not start", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: Pointer Animations -- the give-back did not finish, stopped", why); return; }
@@ -1123,7 +1123,7 @@ static int OptPerfGiveBackAsMobile(void) {
 static void GiveBackOptPerf(NSString *why) {
     char *argv[] = { gSelfPath, "--optperf-giveback", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) return;
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) return;
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); return; }
@@ -1140,7 +1140,7 @@ static const char *const kPrewarmPrefDomains[] = { "com.besiktasliseba.macstatus
 static void ForgetPrewarmPrefs(NSString *why) {
     char *argv[] = { gSelfPath, "--forget-prewarm-prefs", NULL };
     pid_t pid;
-    if (posix_spawn(&pid, gSelfPath, NULL, NULL, (char *const *)argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
+    if (posix_spawn(&pid, gSelfPath, NULL, NULL, argv, environ) != 0) { ELog(@"%@: the prewarm settings -- the child could not start (the postrm removes their files)", why); return; }
     int status = 0; pid_t done = 0;
     for (int i = 0; i < 100 && (done = waitpid(pid, &status, WNOHANG)) == 0; i++) usleep(50000);   // (at most 5 s: a package removal never hangs on it)
     if (done == 0) { kill(pid, SIGKILL); waitpid(pid, &status, 0); ELog(@"%@: the prewarm settings -- the child did not finish, stopped", why); return; }
@@ -1670,7 +1670,7 @@ static NSString *NotFirstInstallReason(const char *oldVersion) {   // nil: a fir
 }
 static void WelcomeCheck(const char *oldVersion) {
     mkdir(MIGDIR, 0755);
-    BOOL pending = Exists(WELCOMEFILE_NS);
+    BOOL pending = Exists(WELCOMEFILE);
     NSString *why = pending ? nil : NotFirstInstallReason(oldVersion);
     switch (MSBDWelcomeAtInstall(pending, pending && EnableAnywaySet(), why != nil)) {
         case kMSBDWelcomeKeep:
