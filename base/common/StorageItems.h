@@ -93,30 +93,11 @@ enum MSBDSIKind { kMSBDSIJailbreak = 1, kMSBDSITweaks = 2, kMSBDSIPackages = 3, 
 
 // The folders tweaks install into, and the package managers' download folders (paths as a rootless jailbreak has them).
 #ifdef __OBJC__
-static inline NSArray<NSString *> *MSBDSITweakDirsNS(void) {
-    static NSArray *v; static dispatch_once_t once;
-    dispatch_once(&once, ^{ v = @[jbroot(@"/Library/MobileSubstrate"), jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/PreferenceBundles"), jbroot(@"/Library/PreferenceLoader"), jbroot(@"/Library/Application Support"), jbroot(@"/Library/Themes"), jbroot(@"/usr/lib/MacStatusBarAndDock")]; }); return v;
-}
-static inline NSArray<NSString *> *MSBDSIPackageDirsNS(void) {
-    static NSArray *v; static dispatch_once_t once;
-    dispatch_once(&once, ^{ v = @[jbroot(@"/var/cache/apt"), jbroot(@"/var/lib/apt/lists"), @"/var/mobile/Library/Caches/org.coolstar.SileoStore", @"/var/mobile/Library/Caches/xyz.willy.Zebra", jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra")]; }); return v;
-}
-static inline NSArray<NSString *> *MSBDSIJBParentsNS(void) {
-    static NSArray *v; static dispatch_once_t once;
-    dispatch_once(&once, ^{ v = @[jbroot(@"/var/mobile"), jbroot(@"/var/mobile/Library"), jbroot(@"/var/mobile/Library/Application Support"), jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt")]; }); return v;
-}
+static inline NSArray<NSString *> *MSBDSITweakDirsNS(void) { static NSArray *v; static dispatch_once_t once; dispatch_once(&once, ^{ v = @[jbroot(@"/Library/MobileSubstrate"), jbroot(@"/usr/lib/TweakInject"), jbroot(@"/Library/PreferenceBundles"), jbroot(@"/Library/PreferenceLoader"), jbroot(@"/Library/Application Support"), jbroot(@"/Library/Themes"), jbroot(@"/usr/lib/MacStatusBarAndDock")]; }); return v; }
+static inline NSArray<NSString *> *MSBDSIPackageDirsNS(void) { static NSArray *v; static dispatch_once_t once; dispatch_once(&once, ^{ v = @[jbroot(@"/var/cache/apt"), jbroot(@"/var/lib/apt/lists"), @"/var/mobile/Library/Caches/org.coolstar.SileoStore", @"/var/mobile/Library/Caches/xyz.willy.Zebra", jbroot(@"/var/mobile/Library/Caches/org.coolstar.SileoStore"), jbroot(@"/var/mobile/Library/Caches/xyz.willy.Zebra")]; }); return v; }
+static inline NSArray<NSString *> *MSBDSIJBParentsNS(void) { static NSArray *v; static dispatch_once_t once; dispatch_once(&once, ^{ v = @[jbroot(@"/var/mobile"), jbroot(@"/var/mobile/Library"), jbroot(@"/var/mobile/Library/Application Support"), jbroot(@"/var/mobile/Documents"), jbroot(@"/var/root"), jbroot(@"/opt")]; }); return v; }
 #endif
 // Folders whose top folders can be an app's folder or a named folder. Inside the jailbreak, each top folder may get a row.
-#ifndef MSBD_SI_WEBENGINE_DIR
-#define MSBD_SI_WEBENGINE_DIR jbroot("/var/lib/macstatusbaranddock/engine")
-#endif
-#ifdef __OBJC__
-#define MSBD_SI_WEBENGINE_DIR_NS jbroot(@"/var/lib/macstatusbaranddock/engine")
-#define MSBD_SI_WEBAPPS_RECORD_NS jbroot(@"/var/lib/macstatusbaranddock/webapps.plist")
-#endif
-#ifndef MSBD_SI_WEBAPPS_RECORD
-#define MSBD_SI_WEBAPPS_RECORD jbroot("/var/lib/macstatusbaranddock/webapps.plist")
-#endif
 static const char *const kMSBDSIMediaParent = "/var/mobile/Media";
 static const char *const kMSBDSIMacOSParent = "/var/mnt";
 // iPadOS's own folders in /var/mobile/Media (the photo library, music, books, recordings ...): never an app's folder, whatever an app is called.
