@@ -61,7 +61,8 @@
 #define MSBD_SI_DRIVE_SCAN    "com.besiktasliseba.storageitems.drivescan"
 #define MSBD_SI_DRIVE_UPDATED "com.besiktasliseba.storageitems.driveupdated"
 #ifndef MSBD_SI_DRIVE_STATE
-#define MSBD_SI_DRIVE_STATE   MSBD_SI_STATEDIR "/storageitems-drives.plist"
+#define MSBD_SI_DRIVE_STATE jbroot("/var/lib/sshtoggled-engines/storageitems-drives.plist")
+#define MSBD_SI_DRIVE_STATE_NS jbroot(@"/var/lib/sshtoggled-engines/storageitems-drives.plist")
 #endif
 
 enum {
