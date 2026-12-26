@@ -82,8 +82,11 @@ extern char **environ;
 // ---- 1. SSH ----------------------------------------------------------------------------------------------------------------------------------------
 static void ELog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 #define LAUNCHCTL jbroot("/usr/bin/launchctl")
+#define LAUNCHCTL_NS jbroot(@"/usr/bin/launchctl")
 #define SSHD_PLIST jbroot("/Library/LaunchDaemons/com.openssh.sshd.plist")
+#define SSHD_PLIST_NS jbroot(@"/Library/LaunchDaemons/com.openssh.sshd.plist")
 #define STATE_FILE jbroot("/var/mobile/.sshtoggle-state")
+#define STATE_FILE_NS jbroot(@"/var/mobile/.sshtoggle-state")
 
 static int run(const char *const argv[]) {
     pid_t pid;
@@ -102,7 +105,9 @@ static int sshdLoaded(void) {
 // mobile's home is still written for one release (Mac Status Bar's menu bar reads it), but only through a descriptor opened with O_NOFOLLOW and checked
 // to be a plain file with one link before anything is changed: a symlink or hard link planted there by mobile is refused, never followed.
 #define STATE_DIR jbroot("/var/lib/sshtoggled-engines")
-#define STATE_FILE_NEW STATE_DIR "/ssh-state"
+#define STATE_DIR_NS jbroot(@"/var/lib/sshtoggled-engines")
+#define STATE_FILE_NEW jbroot("/var/lib/sshtoggled-engines/ssh-state")
+#define STATE_FILE_NEW_NS jbroot(@"/var/lib/sshtoggled-engines/ssh-state")
 // (1.7.6: the line common/SSHSwitch.h reads -- 1 or 0 first, as before, then the wish acted on, the result and a count of answers -- and then
 // kMSBDSSHStateNote, so Settings' row, the menu bar's icon and the Control Center control show the new state at once)
 static unsigned long gSSHAnswers = 0;   // (the count goes on from the file's at the daemon's start: a switch tells a new answer from an old one)
@@ -111,7 +116,8 @@ static unsigned long gSSHAnswers = 0;   // (the count goes on from the file's at
 // legacy file, which has the new state (1.7.6 review n1).
 static BOOL writeStateNew(int on, int wish, int result) {
     mkdir(STATE_DIR, 0755);
-    char tmp[] = STATE_DIR "/.ssh-state.XXXXXX";
+    char tmp[PATH_MAX];
+    snprintf(tmp, sizeof(tmp), "%s/.ssh-state.XXXXXX", STATE_DIR);
     int fd = mkstemp(tmp);
     if (fd < 0) { unlink(STATE_FILE_NEW); return NO; }
     if (!gSSHAnswers) gSSHAnswers = MSBDSSHReadStateFrom(STATE_FILE_NEW, NULL).count;
@@ -1721,7 +1727,7 @@ static NSArray<NSArray *> *DefaultsForAll(void) {   // domain, key, the value ev
     // (1.8.6: Show Apps' Own Menus on for everyone, also where 1.8.5 had it off -- it shipped off; switched off after that, it stays off)
     return @[ @[@"com.besiktasliseba.macstatusbar", @"appOwnMenus", @YES, @4] ];
 }
-static NSString *DefaultsMarker(int version) { return [NSString stringWithFormat:@"%@/defaults-v%d", MIGDIR_NS, version]; }
+static NSString *DefaultsMarker(int version) { return [MIGDIR_NS stringByAppendingPathComponent:[NSString stringWithFormat:@"defaults-v%d", version]]; }
 static NSInteger DefaultsDone(void) {   // the newest defaults version this device has settled (0: none)
     CFPreferencesSynchronize(OURDOMAIN, CFSTR("mobile"), kCFPreferencesAnyHost);
     CFPropertyListRef v = CFPreferencesCopyValue(CFSTR("defaultsVersion"), OURDOMAIN, CFSTR("mobile"), kCFPreferencesAnyHost);
