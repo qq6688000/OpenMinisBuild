@@ -131,7 +131,7 @@ static NSArray<NSDictionary *> *SIRowsNow(uint64_t *total) {
             SISLog(@"result read: %lu rows, %.2f GB, complete %d, bad %d, rec %d", (unsigned long)ok.count, sum / 1e9, gSIComplete, bad, recOK);
         }
         // (375) the record can change while the state file stays the same (a web app just made or deleted): the cached rows are stale then
-        if (!gSIStateRecOK || !MSBDSIRecordStampEqual(gSIStateRec, MSBDSIRecordStampOfPath(MSBD_SI_WEBAPPS_RECORD))) { gSIRows = nil; }
+        if (!gSIStateRecOK || !MSBDSIRecordStampEqual(gSIStateRec, MSBDSIRecordStampOfPath(MSBD_SI_WEBAPPS_RECORD_NS.fileSystemRepresentation))) { gSIRows = nil; }
         if (!gSIRows || !MSBDSIFresh(SIUsedNow(), gSIUsedThen, gSIComplete)) return nil;
         return SIRowsPresent(gSIRows, gSIRowsTotal, total);
     }
