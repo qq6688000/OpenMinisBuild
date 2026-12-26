@@ -213,7 +213,7 @@ static NSDictionary *SDValidatedStateNow(void) {
         if (st.st_ino != gSDStateIno || st.st_mtimespec.tv_sec != gSDStateMtime.tv_sec || st.st_mtimespec.tv_nsec != gSDStateMtime.tv_nsec) {
             gSDStateIno = st.st_ino;
             gSDStateMtime = st.st_mtimespec;
-            NSDictionary *raw = [NSDictionary dictionaryWithContentsOfFile:@MSBD_SI_DRIVE_STATE];
+            NSDictionary *raw = [NSDictionary dictionaryWithContentsOfFile:MSBD_SI_DRIVE_STATE_NS];
             gSDParsedState = MSBDDSStateFrom(raw);
         }
         return gSDParsedState;
