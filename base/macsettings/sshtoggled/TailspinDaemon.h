@@ -44,7 +44,7 @@ static BOOL TGSupported(void) {
 }
 // tailspin's configuration as tailspind keeps it: on (1) / off (0) / unknown (-1), and who set it ("perfdiagsselfenabled [38726]").
 static int TGTailspinOn(NSString **modifier) {
-    NSDictionary *c = [NSDictionary dictionaryWithContentsOfFile:@kMSBDTailspinConfig];
+    NSDictionary *c = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/db/tailspin_config.plist")];
     if (modifier) *modifier = [c[@"EnabledModifier"] isKindOfClass:[NSString class]] ? c[@"EnabledModifier"] : @"";
     id e = c[@"Enabled"];
     return [e respondsToSelector:@selector(boolValue)] ? ([e boolValue] ? 1 : 0) : -1;
@@ -63,13 +63,13 @@ static int TGRunTool(const char *arg) {
     return WIFEXITED(st) ? WEXITSTATUS(st) : -3;
 }
 static NSDictionary *TGState(void) {
-    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@kMSBDTailspinStateFile];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:jbroot(@"/var/lib/sshtoggled-engines/tailspin.plist")];
     return [d isKindOfClass:[NSDictionary class]] ? d : @{};
 }
 static void TGWriteState(NSDictionary *d) {   // (for Settings, then its note)
     mkdir(ESTATEDIR, 0755);
-    [d writeToFile:@kMSBDTailspinStateFile atomically:YES];
-    chmod(kMSBDTailspinStateFile, 0644);
+    [d writeToFile:jbroot(@"/var/lib/sshtoggled-engines/tailspin.plist") atomically:YES];
+    chmod(jbroot("/var/lib/sshtoggled-engines/tailspin.plist"), 0644);
     notify_post(kMSBDTailspinUpdated);
 }
 // `tailspin disable` on a queue of its own: it returns in well under a second, but can take the tool's full 10 s when tailspind is slow (the
