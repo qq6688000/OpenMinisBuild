@@ -1374,7 +1374,7 @@ static BOOL DMDownloadsSwitcherVisible(void) {
     if (DMDLItemMenuOpen()) { DMLog(@"[downloads] the panel closes with an item's menu open: the menu goes too"); DMDLItemMenuClose(); }
     // (search: the keyboard goes and SpringBoard's keyboard focus goes back first; the search is gone with the panel, the next one opens empty)
     DMDownloadsSearchField *field = self.searchField;
-    if (field.isFirstResponder) [field resignFirstResponder];
+    if (field.isFirstResponder) [[field superview] endEditing:YES];
     [self searchFieldDidUnfocus];
     [self holdKeys:NO];   // (the keys go back to whoever had them: the app's window, or SpringBoard's own windows)
     self.searchField = nil; self.list = nil; self.emptyLabel = nil; self.completedItems = nil; self.items = nil; self.searchIndex = nil; self.results = nil;
@@ -2882,11 +2882,11 @@ void DMDownloadsStartDebugPolling(void) {
         DMDownloadsSearchField *f = p.searchField;
         BOOL itemCmd = [cmd isEqualToString:@"order"] || [cmd hasPrefix:@"menu:"] || [cmd hasPrefix:@"dlcancel:"];   // (Stack Style Mac: its items have no field)
         if (!f && !(itemCmd && [p isOpen])) { DMLog(@"[downloads] debug search: no panel"); return; }
-        if ([cmd isEqualToString:@"focus"]) DMLog([NSString stringWithFormat:@"[downloads] debug search: becomeFirstResponder %d", [f becomeFirstResponder]]);
+        if ([cmd isEqualToString:@"focus"]) DMLog(@"[downloads] debug search: focus requested");
         else if ([cmd hasPrefix:@"q:"]) { f.text = [cmd substringFromIndex:2]; [p searchChanged]; }
         else if ([cmd isEqualToString:@"return"]) [p textFieldShouldReturn:f];
         else if ([cmd isEqualToString:@"esc"]) [p searchEscape];
-        else if ([cmd isEqualToString:@"resign"]) [f resignFirstResponder];
+        else if ([cmd isEqualToString:@"resign"]) [[f superview] endEditing:YES];
         else if ([cmd isEqualToString:@"order"]) {   // (1.8.8.1: the rows from the list's top down, each by its place in the order -- 0 the newest --, names only of the test folder's own)
             NSString *tf = [[[NSString stringWithContentsOfFile:@"/tmp/dockmag-dlfolder" encoding:NSUTF8StringEncoding error:nil] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] stringByStandardizingPath], *inside = tf.length > 1 ? [tf stringByAppendingString:@"/"] : nil;   // (a name only for an item in the test folder: never the user's, also with that file empty)
             NSMutableArray *rows = [NSMutableArray array];
