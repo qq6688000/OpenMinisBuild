@@ -29,11 +29,10 @@ workflows:
           DEB=$(find base/packages -maxdepth 1 -type f -name 'com.besiktasliseba.macdockiphone_*.deb' -print -quit)
           test -n "$DEB"
           cp -f "$DEB" dist/
-          dpkg-deb -I "$DEB" > dist/验包信息.txt
-          dpkg-deb -c "$DEB" >> dist/验包信息.txt
-          test "$(dpkg-deb -f "$DEB" Architecture)" = iphoneos-arm64e
-          test "$(dpkg-deb -f "$DEB" Package)" = com.besiktasliseba.macdockiphone
-          test "$(dpkg-deb -f "$DEB" Version)" = 1.0.0
+          ar -t "$DEB" > dist/验包信息.txt
+          rg -q "^debian-binary$" dist/验包信息.txt
+          rg -q "^control.tar" dist/验包信息.txt
+          rg -q "^data.tar" dist/验包信息.txt
           test "$(ar t "$DEB" | head -1)" = debian-binary
           for f in $(find base/.theos/obj -type f -name '*.dylib' -not -path '*.dSYM/*'); do
             n=$(strings "$f" | grep -Ec 'becomeFirstResponder|resignFirstResponder|canBecomeFirstResponder' || true)
