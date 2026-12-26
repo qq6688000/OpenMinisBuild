@@ -38,7 +38,7 @@ static void SGLog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 static void SGLog(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt); NSString *line = [[NSString alloc] initWithFormat:fmt arguments:ap]; va_end(ap);
     struct stat st;
-    if (stat(MSBD_SG_LOG, &st) == 0 && st.st_size > 64 * 1024) rename(MSBD_SG_LOG, MSBD_SG_LOG ".old");
+    if (stat(MSBD_SG_LOG, &st) == 0 && st.st_size > 64 * 1024) { char old[PATH_MAX]; snprintf(old, sizeof(old), "%s.old", MSBD_SG_LOG); rename(MSBD_SG_LOG, old); }
     FILE *f = fopen(MSBD_SG_LOG, "a"); if (!f) return;
     char ts[32]; time_t now = time(NULL); strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%S", localtime(&now));
     fprintf(f, "%s %s\n", ts, line.UTF8String);
@@ -80,7 +80,7 @@ static SGScan SGLook(void) {
 #if DEBUG
             // (test switch, debug builds: with the root-owned file below, a live process's assertion named "MSBD test stuck..." counts as one whose
             //  owner is gone -- the whole clear can be run on purpose; a real leak cannot be made: powerd drops a killed process's assertions)
-            if ([name hasPrefix:@"MSBD test stuck"] && access(MSBD_SG_STATEDIR "/sg-test", F_OK) == 0) gone = YES;
+            if ([name hasPrefix:@"MSBD test stuck"] && access(jbroot("/var/lib/sshtoggled-engines/sg-test"), F_OK) == 0) gone = YES;
 #endif
             long level = [a[@"AssertLevel"] respondsToSelector:@selector(longValue)] ? [a[@"AssertLevel"] longValue] : 0;
             if (MSBDSGLiveOther(type.UTF8String, level, gone, !strcmp(proc, "powerd") || [owner isEqualToString:@"powerd"], owner.UTF8String)) {
@@ -122,7 +122,7 @@ static void SGWriteState(SGScan s, const char *why) {
                          @"lastClear": @(gSGLastClear), @"clearsToday": @(gSGClears.count), @"clearTimes": gSGClears ?: @[], @"action": @(gSGLastAction),
                          @"why": @(why ?: ""), @"lastClearFailed": @(gSGLastClearFailed),
                          @"cantSleep": @(MSBDSGShowCantSleep(s.stuck > 0, gSGLastAction, gSGLastClearFailed)) };
-    [d writeToFile:MSBD_SG_STATE atomically:YES];
+    [d writeToFile:MSBD_SG_STATE_NS atomically:YES];
     chmod(MSBD_SG_STATE, 0644);
     notify_post(MSBD_SG_UPDATED);
 }
@@ -238,7 +238,7 @@ static void SGScreenChanged(BOOL off) {
 // The clears of the last 24 h from the state file: the limits hold across this helper's restarts (sshtoggled starts over after a cfprefsd
 // restart, an upgrade, a userspace reboot). A state file with only lastClear (no clearTimes) counts that one.
 static void SGLoadClears(double now) {
-    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:MSBD_SG_STATE];
+    NSDictionary *st = [NSDictionary dictionaryWithContentsOfFile:MSBD_SG_STATE_NS];
     if (![st isKindOfClass:[NSDictionary class]]) st = nil;
     gSGClears = [NSMutableArray array];
     for (id t in [st[@"clearTimes"] isKindOfClass:[NSArray class]] ? st[@"clearTimes"] : @[])
