@@ -81,12 +81,13 @@ __attribute__((constructor)) static void MSBLoadAltList(void) {
 //    ones to switch off in iCleaner Pro and opens it.
 // 1.8.0: one table of the choices and their libraries for Settings and the root helper -- the window engines, Control Center Style's BigSurCenter
 // and, item 2, Destra -- with Choicy's lists recorded the same way (common/ExclusiveChoice.h).
-static NSString *const kMSBTweakDir = jbroot(@"/usr/lib/TweakInject");
-static NSString *const kMSBChoicyPrefs = kMSBDExChoicyPrefs;
-static NSString *const kMSBChoicyBackup = jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyBackup.plist");
+static NSString *MSBTweakDir(void) { return jbroot(@"/usr/lib/TweakInject"); }
+static NSString *MSBChoicyPrefs(void) { return jbroot(@"/var/mobile/Library/Preferences/com.opa334.choicyprefs.plist"); }
+static NSString *MSBChoicyBackup(void) { return jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyBackup.plist"); }
+static NSString *MSBChoicyChanges(void) { return jbroot(@"/var/mobile/Library/Preferences/MacStatusBar-ChoicyChanges.plist"); }
 static NSDictionary<NSString *, NSArray<NSString *> *> *MSBEngineLibraries(void) { return MSBDExValues(@"windowEngine"); }
 static BOOL MSBLibraryPresent(NSString *name, NSString *ext) {
-	return [[NSFileManager defaultManager] fileExistsAtPath:[[kMSBTweakDir stringByAppendingPathComponent:name] stringByAppendingPathExtension:ext]];
+	return [[NSFileManager defaultManager] fileExistsAtPath:[[MSBTweakDir() stringByAppendingPathComponent:name] stringByAppendingPathExtension:ext]];
 }
 static BOOL MSBChoicyInstalled(void) { return MSBLibraryPresent(@"ChoicySB", @"dylib") || MSBLibraryPresent(@"Choicy", @"dylib"); }
 static BOOL MSBiCleanerInstalled(void) { return [[NSFileManager defaultManager] fileExistsAtPath:jbroot(@"/Applications/iCleaner.app")]; }
@@ -100,17 +101,16 @@ static NSArray<NSString *> *MSBOtherChoiceLibraries(NSString *choice, NSString *
 	return [out sortedArrayUsingSelector:@selector(compare:)];
 }
 static NSArray<NSString *> *MSBOtherEngineLibraries(NSString *engine) { return MSBOtherChoiceLibraries(@"windowEngine", engine); }
-// Every change we make to Choicy's lists is RECORDED (kMSBChoicyChanges: list -> entry -> "added"/"removed", the net effect of all our changes), so
+// Every change we make to Choicy's lists is RECORDED (MSBChoicyChanges(): list -> entry -> "added"/"removed", the net effect of all our changes), so
 // that if Mac Status Bar is ever switched off without being removed, MacSettings' root helper (sshtoggled) can undo exactly our changes and nothing
 // else -- only where an entry is still as we left it; everything the user changes in Choicy is theirs (2026-09-24).
-static NSString *const kMSBChoicyChanges = kMSBDExChoicyRecord;
 // (Setups from before the record existed: it is made once from the copy of Choicy's settings we took before our first change, window-engine entries
 // only -- those were the only entries we changed before the record.)
 static NSMutableDictionary *MSBLoadChoicyRecord(NSDictionary *current) {
-	NSMutableDictionary *record = [[NSDictionary dictionaryWithContentsOfFile:kMSBChoicyChanges] mutableCopy];
+	NSMutableDictionary *record = [[NSDictionary dictionaryWithContentsOfFile:MSBChoicyChanges()] mutableCopy];
 	if (record) return record;
 	record = [NSMutableDictionary new];
-	NSDictionary *orig = [NSDictionary dictionaryWithContentsOfFile:kMSBChoicyBackup];
+	NSDictionary *orig = [NSDictionary dictionaryWithContentsOfFile:MSBChoicyBackup()];
 	if (!orig) return record;
 	NSArray *engines = MSBDExLibs(@"windowEngine", nil);
 	NSDictionary *pairs = @{ @"globalDeniedTweaks": @[@"globalDeniedTweaks"], @"springboard.allowedTweaks": @[@"appSettings", @"com.apple.springboard", @"allowedTweaks"], @"springboard.deniedTweaks": @[@"appSettings", @"com.apple.springboard", @"deniedTweaks"] };
@@ -128,20 +128,20 @@ static NSMutableDictionary *MSBLoadChoicyRecord(NSDictionary *current) {
 // Choicy: only `value` of `choice` loads -- its libraries allowed, the other installed options' denied (Stage Manager as the engine, Mac or iPadOS as
 // the Control Center Style: every installed one denied). Returns YES if Choicy's configuration had to change (a respring makes it real).
 static BOOL MSBChoicyApplyChoice(NSString *choice, NSString *value) {
-	NSMutableDictionary *prefs = [[NSDictionary dictionaryWithContentsOfFile:kMSBChoicyPrefs] mutableCopy];
+	NSMutableDictionary *prefs = [[NSDictionary dictionaryWithContentsOfFile:MSBChoicyPrefs()] mutableCopy];
 	// (a Choicy file that is there but can't be read is left alone: a new one would replace the user's whole Choicy setup with our entries -- as
 	//  LineSwitch.h and the root helper do since 1.3.3; only a missing file starts empty)
-	if (!prefs) { if (access(kMSBChoicyPrefs.fileSystemRepresentation, F_OK) == 0) return NO; prefs = [NSMutableDictionary new]; }
+	if (!prefs) { if (access(MSBChoicyPrefs().fileSystemRepresentation, F_OK) == 0) return NO; prefs = [NSMutableDictionary new]; }
 	NSMutableDictionary *record = MSBLoadChoicyRecord(prefs);
 	BOOL changed = MSBDExChoicyApply(prefs, record, MSBDExLibs(choice, value ?: @""), MSBOtherChoiceLibraries(choice, value), @[], nil);
-	if (!changed) { if (![[NSFileManager defaultManager] fileExistsAtPath:kMSBChoicyChanges]) [record writeToFile:kMSBChoicyChanges atomically:YES]; return NO; }
-	if (![[NSFileManager defaultManager] fileExistsAtPath:kMSBChoicyBackup]) {
-		NSDictionary *orig = [NSDictionary dictionaryWithContentsOfFile:kMSBChoicyPrefs];
-		if (orig) [orig writeToFile:kMSBChoicyBackup atomically:YES];
+	if (!changed) { if (![[NSFileManager defaultManager] fileExistsAtPath:MSBChoicyChanges()]) [record writeToFile:MSBChoicyChanges() atomically:YES]; return NO; }
+	if (![[NSFileManager defaultManager] fileExistsAtPath:MSBChoicyBackup()]) {
+		NSDictionary *orig = [NSDictionary dictionaryWithContentsOfFile:MSBChoicyPrefs()];
+		if (orig) [orig writeToFile:MSBChoicyBackup() atomically:YES];
 	}
-	[record writeToFile:kMSBChoicyChanges atomically:YES];
+	[record writeToFile:MSBChoicyChanges() atomically:YES];
 	if (!prefs[@"preferenceVersion"]) prefs[@"preferenceVersion"] = @1;
-	[prefs writeToFile:kMSBChoicyPrefs atomically:YES];
+	[prefs writeToFile:MSBChoicyPrefs() atomically:YES];
 	CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFSTR("com.opa334.choicyprefs/ReloadPrefs"), NULL, NULL, YES);
 	return YES;
 }

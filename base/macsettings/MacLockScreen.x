@@ -178,7 +178,7 @@ static void MLWriteState(void) {
         else if (was && !now) os_log(OS_LOG_DEFAULT, "Mac Lock Screen: %{public}s is ours again", MLPartKey(p));
     }
     gLastState = d;
-    [d writeToFile:@MLS_STATE_FILE atomically:YES];
+    [d writeToFile:MLS_STATE_FILE_NS atomically:YES];
 }
 
 // ---------------------------------------------------------------------------------------------------------------- coexistence checks (3.4)
@@ -514,13 +514,13 @@ static void MLProbePosterCap17IfNeeded(void) {
     if (!posterSrc.length) return;
     NSString *build = MLOSBuildString();
     BOOL known = NO;
-    (void)MLPosterCapLoadAt(@MLS_POSTER_CAP_FILE, build, posterSrc, &known);
+    (void)MLPosterCapLoadAt(MLS_POSTER_CAP_FILE_NS, build, posterSrc, &known);
     if (known) return;
     gProbingPosterCap = YES;
     MLFetchLockStill17(wc, ^(UIImage *img) {
         gProbingPosterCap = NO;
         BOOL ok = img.CGImage != NULL && !MLStillImageEmpty(img.CGImage);
-        MLPosterCapSaveAt(@MLS_POSTER_CAP_FILE, build, posterSrc, ok);
+        MLPosterCapSaveAt(MLS_POSTER_CAP_FILE_NS, build, posterSrc, ok);
         notify_post(MLS_CAP_NOTIFY);
         MLLog(@"poster capability probed (%@): stillOK %d", posterSrc, ok);
     });
@@ -547,7 +547,7 @@ static void MLBackdropMake(NSString *key, BOOL landscape, CGSize screen, BOOL co
     void (^done)(UIImage *) = ^(UIImage *src) {
         if (!src) {
             gBackdropMaking = NO;
-            if (gS.background == kMLBackBlurred && gOS >= 17 && posterSrcForCap.length) { MLPosterCapSaveAt(@MLS_POSTER_CAP_FILE, MLOSBuildString(), posterSrcForCap, NO); notify_post(MLS_CAP_NOTIFY); }
+            if (gS.background == kMLBackBlurred && gOS >= 17 && posterSrcForCap.length) { MLPosterCapSaveAt(MLS_POSTER_CAP_FILE_NS, MLOSBuildString(), posterSrcForCap, NO); notify_post(MLS_CAP_NOTIFY); }
             if (gS.background == kMLBackBlurred) MLNoStill(@"no source", NO);
             return;
         }
@@ -566,13 +566,13 @@ static void MLBackdropMake(NSString *key, BOOL landscape, CGSize screen, BOOL co
                 if (empty) {   // (the black backdrop, option b: not stored, not drawn; this key is not read again until the source changes)
                     if (!gEmptyKeys || gEmptyKeys.count >= 8) gEmptyKeys = [NSMutableSet set];
                     [gEmptyKeys addObject:key];
-                    if (wallpaperStill && gOS >= 17 && posterSrcForCap.length) { MLPosterCapSaveAt(@MLS_POSTER_CAP_FILE, MLOSBuildString(), posterSrcForCap, NO); notify_post(MLS_CAP_NOTIFY); }
+                    if (wallpaperStill && gOS >= 17 && posterSrcForCap.length) { MLPosterCapSaveAt(MLS_POSTER_CAP_FILE_NS, MLOSBuildString(), posterSrcForCap, NO); notify_post(MLS_CAP_NOTIFY); }
                     MLLog(@"the %.0f x %.0f still has no picture in it (every pixel black or clear): no backdrop, the wallpaper stays as iPadOS draws it", still.width, still.height);
                     return;
                 }
                 MLLog(@"backdrop made in %.1f ms (%@) from a %.0f x %.0f still, %@", ms, img ? @"stored" : @"failed", still.width, still.height, landscape ? @"landscape" : @"portrait");
                 if (!img) return;
-                if (wallpaperStill && gOS >= 17 && posterSrcForCap.length) { MLPosterCapSaveAt(@MLS_POSTER_CAP_FILE, MLOSBuildString(), posterSrcForCap, YES); notify_post(MLS_CAP_NOTIFY); }
+                if (wallpaperStill && gOS >= 17 && posterSrcForCap.length) { MLPosterCapSaveAt(MLS_POSTER_CAP_FILE_NS, MLOSBuildString(), posterSrcForCap, YES); notify_post(MLS_CAP_NOTIFY); }
                 if (wallpaperStill && gOS >= 17 && gS.enabled && !gStillRead) { gStillRead = YES; MLWriteState(); }   // (only 17/18 read it)
                 gBackdropImage = img; gBackdropKeyShown = key;
                 gBackdropHashShown = srcHash; gBackdropHashCheckedAt = CACurrentMediaTime();
@@ -1778,7 +1778,7 @@ static UIImage *MLMonogram(NSString *name, CGFloat d) {   // macOS's grey monogr
     }];
 }
 static UIImage *MLPictureImage(NSString *name, CGFloat d) {
-    UIImage *pic = gS.picture == kMLPictureFile ? [UIImage imageWithContentsOfFile:@MLS_PICTURE_FILE] : nil;
+    UIImage *pic = gS.picture == kMLPictureFile ? [UIImage imageWithContentsOfFile:MLS_PICTURE_FILE_NS] : nil;
     if (!pic) return MLMonogram(name, d);
     UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(d, d)];
     return [r imageWithActions:^(UIGraphicsImageRendererContext *rc) {

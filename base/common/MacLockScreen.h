@@ -20,9 +20,11 @@
 #define MLS_DOMAIN "com.besiktasliseba.maclockscreen"
 #define MLS_NOTIFY "com.besiktasliseba.maclockscreen/prefsChanged"
 #define MLS_STATE_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-LockParts.plist")
+#define MLS_STATE_FILE_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-LockParts.plist")
 #define MLS_BACKDROP_FILE_FMT "MacStatusBarAndDock-LockBackdrop-%c.png"   // (L / P)
 #define MLS_BACKDROP_KEY_FMT "MacStatusBarAndDock-LockBackdrop-%c.key"
 #define MLS_PICTURE_FILE jbroot("/var/mobile/Library/Preferences/MacStatusBarAndDock-LockPicture.png")
+#define MLS_PICTURE_FILE_NS jbroot(@"/var/mobile/Library/Preferences/MacStatusBarAndDock-LockPicture.png")
 
 // ---- the settings (3.1). Absent = default: no migration; an updater gets the feature off. ----
 enum { kMLClockMac = 0, kMLClockIPadOS = 1, kMLClockNone = 2 };

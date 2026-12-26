@@ -89,10 +89,10 @@ static NSDictionary *MLSStored(void) {
 	return d;
 }
 static NSDictionary *MLSState(void) {
-	NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:@MLS_STATE_FILE];
+	NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:MLS_STATE_FILE_NS];
 	NSMutableDictionary *m = [d isKindOfClass:[NSDictionary class]] ? [d mutableCopy] : [NSMutableDictionary dictionary];
 	if (!MLBoolOr(m[@"noStill"], NO) && !MLBoolOr(m[@"stillRead"], NO)) {
-		NSDictionary *cap = [NSDictionary dictionaryWithContentsOfFile:@MLS_POSTER_CAP_FILE];
+		NSDictionary *cap = [NSDictionary dictionaryWithContentsOfFile:MLS_POSTER_CAP_FILE_NS];
 		if ([cap isKindOfClass:[NSDictionary class]] && [cap[@"osBuild"] isEqual:MLSOSBuildString()]
 		    && [cap[@"posterKey"] isKindOfClass:[NSString class]] && [(NSString *)cap[@"posterKey"] length] > 0
 		    && MLBoolOr(cap[@"stillOK"], NO)) {
@@ -282,7 +282,7 @@ NSString *MSBMacLockScreenValue(void) { return MLSettingsFrom(MLSStored(), MLSOS
 			[img drawInRect:CGRectMake((side - s.width * k) / 2, (side - s.height * k) / 2, s.width * k, s.height * k)];
 		}];
 		NSData *png = UIImagePNGRepresentation(small);
-		if (![png writeToFile:@MLS_PICTURE_FILE atomically:YES]) return;
+		if (![png writeToFile:MLS_PICTURE_FILE_NS atomically:YES]) return;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			MSBMacLockScreenController *me = ws;
 			CFPreferencesSetAppValue(CFSTR("picture"), CFSTR("file"), CFSTR(MLS_DOMAIN));
