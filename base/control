@@ -1,8 +1,8 @@
 Package: com.besiktasliseba.macstatusbaranddock
 Name: MacStatusBar&Dock
-Version: 1.9.5-2
+Version: 1.9.5-3
 Architecture: iphoneos-arm64e
-Description: A macOS-style status bar, Dock, windows and desktop features adapted for iPhone on iOS 16.
+Description: Minimal iPhone status bar and Dock RootHide build. Helper-dependent features are not included in this test package.
 Maintainer: besiktasliseba
 Author: besiktasliseba
 Section: Tweaks
